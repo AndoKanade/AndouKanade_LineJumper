@@ -115,6 +115,9 @@ bool SoundManager::CreateEngine(){
 		return false;
 	}
 
+	// ミュートの状態をマスターボイスへ反映する(出力デバイスを失って作り直したときもミュートのままにする)
+	masterVoice_->SetVolume(isMuted_?kMutedMasterVolume:kMasterVolume);
+
 	isAvailable_ = true;
 	return true;
 }
@@ -347,5 +350,17 @@ void SoundManager::SetVolume(const std::string& filename,float volume){
 	auto it = activeVoices_.find(filename);
 	if(it != activeVoices_.end()){
 		it->second.voice->SetVolume(volume);
+	}
+}
+
+// ==========================================================================
+// ミュート切り替え (SetMute)
+// ==========================================================================
+void SoundManager::SetMute(bool isMuted){
+	isMuted_ = isMuted;
+
+	// 出力デバイスが使えない間はマスターボイスが無いため、状態だけ覚えておき、作り直したときに反映する
+	if(masterVoice_){
+		masterVoice_->SetVolume(isMuted_?kMutedMasterVolume:kMasterVolume);
 	}
 }

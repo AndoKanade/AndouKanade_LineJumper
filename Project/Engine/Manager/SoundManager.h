@@ -102,6 +102,19 @@ public: // --- 音声ロード・再生制御 ---
 	/// <param name="volume">音量 (0.0=無音, 1.0=最大)</param>
 	void SetVolume(const std::string& filename,float volume);
 
+public: // --- ミュート ---
+
+	/// <summary>
+	/// すべての音をミュートする / 解除する
+	/// マスターボイスの音量を0にするだけなので、ミュート中も再生は進む(解除すると鳴っている途中から聞こえる)
+	/// </summary>
+	void SetMute(bool isMuted);
+
+	/// <summary>
+	/// ミュート中かどうか
+	/// </summary>
+	bool IsMuted() const{ return isMuted_; }
+
 private: // --- コンストラクタ・デストラクタ (外部からの生成禁止) ---
 	SoundManager() = default;
 	~SoundManager() = default;
@@ -146,7 +159,22 @@ private: // --- 内部ヘルパー関数 ---
 	// 再生中のボイス・マスターボイス・XAudio2のエンジンをすべて破棄する
 	void DestroyEngine();
 
+private: // --- 定数 ---
+
+	// ミュートしていないときのマスターボイスの音量
+	static constexpr float kMasterVolume = 1.0f;
+	// ミュート中のマスターボイスの音量
+	static constexpr float kMutedMasterVolume = 0.0f;
+
 private: // --- メンバ変数 ---
+
+	// ミュート中か
+	// Developmentで起動したときは作業の邪魔にならないよう最初からミュートにする(ImGuiのツールバーで切り替えられる)
+#ifdef DEVELOPMENT_BUILD
+	bool isMuted_ = true;
+#else
+	bool isMuted_ = false;
+#endif
 
 	// XAudio2本体
 	Microsoft::WRL::ComPtr<IXAudio2> xAudio2_;
