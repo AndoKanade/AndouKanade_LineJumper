@@ -63,6 +63,11 @@ namespace{
 	constexpr Vector3 kWorldUp = {0.0f, 1.0f, 0.0f};
 	// 1周分の角度(ラジアン)
 	constexpr float kFullTurn = 2.0f * std::numbers::pi_v<float>;
+	// 連鎖の進み具合の範囲(0: 連鎖なし、1: 量が一番多くなる連鎖数に届いた)
+	constexpr float kComboRateMin = 0.0f;
+	constexpr float kComboRateMax = 1.0f;
+	// 連鎖なしのときに破片・しぶきの速さに掛ける倍率(そのままの速さ)
+	constexpr float kBaseSpeedRate = 1.0f;
 }
 
 // GPU のパーティクルは、Initialize() より前に SetLandingHandler() を呼ばれても受け取れるよう、先に作っておく
@@ -171,11 +176,18 @@ Vector3 InkEffectManager::RandomVector(){
 
 // 的を壊したときの演出
 // 的の色の破片とインクのしぶきを周りへ飛び散らせ、中心に一瞬だけ閃光を出す
-void InkEffectManager::EmitTargetBreak(const Vector3& position){
-	for(int i = 0; i < kBreakShardCount; ++i){
+// 連鎖なしでは控えめにし、連鎖が続くほど数・速さ・閃光の大きさを増やして、続けて壊す気持ちよさを見せる
+void InkEffectManager::EmitTargetBreak(const Vector3& position,int comboBeforeBreak){
+	// 連鎖の進み具合(0: 連鎖なし、1: 量が一番多くなる連鎖数に届いた)
+	const float comboRate = std::clamp(static_cast<float>(comboBeforeBreak) / static_cast<float>(kBreakComboFullCount),kComboRateMin,kComboRateMax);
+	const int shardCount = static_cast<int>(std::lround(Lerp(static_cast<float>(kBreakShardCountMin),static_cast<float>(kBreakShardCountMax),comboRate)));
+	const int dropletCount = static_cast<int>(std::lround(Lerp(static_cast<float>(kBreakDropletCountMin),static_cast<float>(kBreakDropletCountMax),comboRate)));
+	const float speedRate = Lerp(kBaseSpeedRate,kBreakComboSpeedRateMax,comboRate);
+
+	for(int i = 0; i < shardCount; ++i){
 		MeshParticleSystem::SpawnDesc shard;
 		shard.position = position;
-		shard.velocity = Normalize(RandomVector()) * RandomRange(kBreakShardSpeedMin,kBreakShardSpeedMax) + kWorldUp * kBreakShardUpSpeed;
+		shard.velocity = Normalize(RandomVector()) * RandomRange(kBreakShardSpeedMin,kBreakShardSpeedMax) * speedRate + kWorldUp * kBreakShardUpSpeed;
 		shard.angularVelocity = RandomVector() * kBreakShardSpinMax;
 		shard.color = kShardColors[static_cast<size_t>(i) % kShardColorCount];
 		shard.baseScale = RandomRange(kBreakShardScaleMin,kBreakShardScaleMax);
@@ -183,10 +195,10 @@ void InkEffectManager::EmitTargetBreak(const Vector3& position){
 		Spawn(Kind::Shard,shard);
 	}
 
-	for(int i = 0; i < kBreakDropletCount; ++i){
+	for(int i = 0; i < dropletCount; ++i){
 		MeshParticleSystem::SpawnDesc droplet;
 		droplet.position = position;
-		droplet.velocity = Normalize(RandomVector()) * RandomRange(kBreakDropletSpeedMin,kBreakDropletSpeedMax) + kWorldUp * kBreakDropletUpSpeed;
+		droplet.velocity = Normalize(RandomVector()) * RandomRange(kBreakDropletSpeedMin,kBreakDropletSpeedMax) * speedRate + kWorldUp * kBreakDropletUpSpeed;
 		droplet.color = kInkColor;
 		droplet.baseScale = RandomRange(kBreakDropletScaleMin,kBreakDropletScaleMax);
 		droplet.lifeTime = RandomRange(kBreakDropletLifeMin,kBreakDropletLifeMax);
@@ -197,7 +209,7 @@ void InkEffectManager::EmitTargetBreak(const Vector3& position){
 	MeshParticleSystem::SpawnDesc flash;
 	flash.position = position;
 	flash.color = kFlashColor;
-	flash.baseScale = kFlashScale;
+	flash.baseScale = Lerp(kFlashScale,kFlashScaleComboMax,comboRate);
 	flash.lifeTime = kFlashLife;
 	Spawn(Kind::Flash,flash);
 }
