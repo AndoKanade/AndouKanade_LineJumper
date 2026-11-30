@@ -15,8 +15,8 @@ namespace{
 	//   (例: 原点が底にある高さ 1 のモデルなら {0, -0.5, 0})
 	// ・しぶきは飛んでいる向きへモデルの +Z を向けて伸ばすため、しずく形などにするときは伸ばしたい向きを +Z にしておく
 	// インクのしぶき
-	// しぶき・閃光・火花は、凹凸の無いなめらかな球(tools/generate_smooth_sphere.ps1 で生成)を使う
-	const std::string kDropletModelPath = "SmoothSphere/smoothSphere.obj";
+	// 前が丸い頭・後ろがとがった尾のしずく形(tools/generate_ink_droplet.py で生成。頭は半径 1、原点は頭の中心)
+	const std::string kDropletModelPath = "InkDroplet/inkDroplet.obj";
 	constexpr float kDropletModelScale = 1.0f;
 	constexpr Vector3 kDropletModelOffset = {0.0f, 0.0f, 0.0f};
 	// 的の破片(薄い三角柱)
@@ -24,6 +24,7 @@ namespace{
 	constexpr float kShardModelScale = 1.0f;
 	constexpr Vector3 kShardModelOffset = {0.0f, 0.0f, 0.0f};
 	// 撃破時の閃光
+	// 閃光・火花・光の粒は、凹凸の無いなめらかな球(tools/generate_smooth_sphere.ps1 で生成)を使う
 	const std::string kFlashModelPath = "SmoothSphere/smoothSphere.obj";
 	constexpr float kFlashModelScale = 1.0f;
 	constexpr Vector3 kFlashModelOffset = {0.0f, 0.0f, 0.0f};
@@ -63,6 +64,11 @@ namespace{
 	constexpr Vector3 kWorldUp = {0.0f, 1.0f, 0.0f};
 	// 1周分の角度(ラジアン)
 	constexpr float kFullTurn = 2.0f * std::numbers::pi_v<float>;
+	// 連鎖の進み具合の範囲(0: 連鎖なし、1: 量が一番多くなる連鎖数に届いた)
+	constexpr float kComboRateMin = 0.0f;
+	constexpr float kComboRateMax = 1.0f;
+	// 連鎖なしのときに破片・しぶきの速さに掛ける倍率(そのままの速さ)
+	constexpr float kBaseSpeedRate = 1.0f;
 }
 
 // GPU のパーティクルは、Initialize() より前に SetLandingHandler() を呼ばれても受け取れるよう、先に作っておく
@@ -86,6 +92,7 @@ void InkEffectManager::Initialize(Obj3dCommon* objCommon){
 	droplet.maxStretch = kDropletMaxStretch;
 	droplet.minStretchSpeed = kMinStretchSpeed;
 	droplet.shrinkStartRate = kShrinkStartRate;
+	droplet.isLiquid = true;
 
 	// 的の破片: 重力で落ち、回転し、寿命の後半で小さくなる
 	MeshParticleSystem::KindDesc& shard = kinds[static_cast<size_t>(Kind::Shard)];
@@ -171,11 +178,18 @@ Vector3 InkEffectManager::RandomVector(){
 
 // 的を壊したときの演出
 // 的の色の破片とインクのしぶきを周りへ飛び散らせ、中心に一瞬だけ閃光を出す
-void InkEffectManager::EmitTargetBreak(const Vector3& position){
-	for(int i = 0; i < kBreakShardCount; ++i){
+// 連鎖なしでは控えめにし、連鎖が続くほど数・速さ・閃光の大きさを増やして、続けて壊す気持ちよさを見せる
+void InkEffectManager::EmitTargetBreak(const Vector3& position,int comboBeforeBreak){
+	// 連鎖の進み具合(0: 連鎖なし、1: 量が一番多くなる連鎖数に届いた)
+	const float comboRate = std::clamp(static_cast<float>(comboBeforeBreak) / static_cast<float>(kBreakComboFullCount),kComboRateMin,kComboRateMax);
+	const int shardCount = static_cast<int>(std::lround(Lerp(static_cast<float>(kBreakShardCountMin),static_cast<float>(kBreakShardCountMax),comboRate)));
+	const int dropletCount = static_cast<int>(std::lround(Lerp(static_cast<float>(kBreakDropletCountMin),static_cast<float>(kBreakDropletCountMax),comboRate)));
+	const float speedRate = Lerp(kBaseSpeedRate,kBreakComboSpeedRateMax,comboRate);
+
+	for(int i = 0; i < shardCount; ++i){
 		MeshParticleSystem::SpawnDesc shard;
 		shard.position = position;
-		shard.velocity = Normalize(RandomVector()) * RandomRange(kBreakShardSpeedMin,kBreakShardSpeedMax) + kWorldUp * kBreakShardUpSpeed;
+		shard.velocity = Normalize(RandomVector()) * RandomRange(kBreakShardSpeedMin,kBreakShardSpeedMax) * speedRate + kWorldUp * kBreakShardUpSpeed;
 		shard.angularVelocity = RandomVector() * kBreakShardSpinMax;
 		shard.color = kShardColors[static_cast<size_t>(i) % kShardColorCount];
 		shard.baseScale = RandomRange(kBreakShardScaleMin,kBreakShardScaleMax);
@@ -183,10 +197,10 @@ void InkEffectManager::EmitTargetBreak(const Vector3& position){
 		Spawn(Kind::Shard,shard);
 	}
 
-	for(int i = 0; i < kBreakDropletCount; ++i){
+	for(int i = 0; i < dropletCount; ++i){
 		MeshParticleSystem::SpawnDesc droplet;
 		droplet.position = position;
-		droplet.velocity = Normalize(RandomVector()) * RandomRange(kBreakDropletSpeedMin,kBreakDropletSpeedMax) + kWorldUp * kBreakDropletUpSpeed;
+		droplet.velocity = Normalize(RandomVector()) * RandomRange(kBreakDropletSpeedMin,kBreakDropletSpeedMax) * speedRate + kWorldUp * kBreakDropletUpSpeed;
 		droplet.color = kInkColor;
 		droplet.baseScale = RandomRange(kBreakDropletScaleMin,kBreakDropletScaleMax);
 		droplet.lifeTime = RandomRange(kBreakDropletLifeMin,kBreakDropletLifeMax);
@@ -197,7 +211,7 @@ void InkEffectManager::EmitTargetBreak(const Vector3& position){
 	MeshParticleSystem::SpawnDesc flash;
 	flash.position = position;
 	flash.color = kFlashColor;
-	flash.baseScale = kFlashScale;
+	flash.baseScale = Lerp(kFlashScale,kFlashScaleComboMax,comboRate);
 	flash.lifeTime = kFlashLife;
 	Spawn(Kind::Flash,flash);
 }

@@ -553,8 +553,9 @@ void GameScene::UpdateGameplay(){
 	homingShotManager_->Update(worldDeltaTime,*targetManager_,*goalTarget_);
 
 	// 壊れた的ごとに、破片・しぶき・閃光を出して連鎖数を増やす
+	// 演出の量は、その的を壊す前までの連鎖数で決める(連鎖が続いているほど派手にする)
 	for(const Vector3& destroyedPos : targetManager_->GetDestroyedPositions()){
-		inkEffect_->EmitTargetBreak(destroyedPos);
+		inkEffect_->EmitTargetBreak(destroyedPos,comboCounter_->GetCombo());
 		comboCounter_->AddHit();
 	}
 

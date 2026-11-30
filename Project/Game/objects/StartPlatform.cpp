@@ -93,7 +93,7 @@ void StartPlatform::Initialize(Obj3dCommon* objCommon){
 	};
 	// 目印・出発の輪は半透明の画像なので、透明な部分も捨てずに描いて縁をなめらかにする
 	auto createRing = [&createObj](){
-		auto ring = createObj(kRingModelPath,kInkColor);
+		auto ring = createObj(kRingModelPath,kMarkerColor);
 		SetUnlit(*ring);
 		if(Model::Material* material = ring->GetMaterial()){
 			material->alphaCutoff = kTranslucentAlphaCutoff;
@@ -335,7 +335,7 @@ void StartPlatform::Update(float deltaTime){
 
 	// 目印はゆっくり点滅させて、ここに立てばよいことを伝える(出発台の目印も同じように点滅させる)
 	const float blinkRate = (std::sin(markerTimer_ * kMarkerBlinkSpeed) + 1.0f) * kWaveToRateScale;
-	const Vector4 blinkColor = {kInkColor.x, kInkColor.y, kInkColor.z, kMarkerMinAlpha + (1.0f - kMarkerMinAlpha) * blinkRate};
+	const Vector4 blinkColor = {kMarkerColor.x, kMarkerColor.y, kMarkerColor.z, kMarkerMinAlpha + (1.0f - kMarkerMinAlpha) * blinkRate};
 	const float pillarOffsetX = kGateHalfWidth - kPillarSize.x * kHalf;
 	const float lampDistance = -(kPillarSize.z + kLampSize.z) * kHalf;
 	const float barHalfLength = pillarOffsetX - kPillarSize.x * kHalf;
@@ -403,7 +403,7 @@ void StartPlatform::Update(float deltaTime){
 			isLaunchRingActive_ = false;
 		} else{
 			float ringScale = Lerp(kLaunchRingStartRadius,kLaunchRingEndRadius,Easing::EaseOutCubic(ringProgress)) / kRingPlaneRadius;
-			SetColor(*launchRing_,{kInkColor.x, kInkColor.y, kInkColor.z, 1.0f - ringProgress});
+			SetColor(*launchRing_,{kMarkerColor.x, kMarkerColor.y, kMarkerColor.z, 1.0f - ringProgress});
 			launchRing_->SetTranslate({launchRingPosition_.x, launchRingPosition_.y + kDecalLift, launchRingPosition_.z});
 			launchRing_->SetRotate({0.0f, yaw_, 0.0f});
 			launchRing_->SetScale({ringScale, ringScale, ringScale});

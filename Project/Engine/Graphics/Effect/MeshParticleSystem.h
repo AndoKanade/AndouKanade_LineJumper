@@ -42,6 +42,8 @@ public:
 		float gravity = 0.0f;
 		// 光の当たり方を計算するか(false なら色をそのまま出す)
 		bool enableLighting = true;
+		// 液体の見た目にするか(強く鋭い照り返しと、縁に映る空で濡れたように見せる。enableLighting が true のときだけ効く)
+		bool isLiquid = false;
 		// 飛ぶ向きにモデルの +Z を向けて伸ばすか・速さ1あたりに伸ばす割合・伸ばす上限・伸ばし始める速さ
 		bool stretchesAlongVelocity = false;
 		float stretchPerSpeed = 0.0f;
@@ -140,6 +142,7 @@ private:
 		// 次に使う入れ物(この種類の中での番号。一番古いものから順に上書きする)
 		uint32_t nextSlot = 0;
 		bool enableLighting = true;
+		bool isLiquid = false;
 	};
 
 	// 指定の入れ物へ書き込む要求を積む(同じフレームに同じ入れ物へ2回出したときは、後の要求で上書きする)

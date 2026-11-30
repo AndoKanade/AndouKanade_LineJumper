@@ -97,6 +97,13 @@ void Framework::Update(){
 			ImGui::SameLine();
 			ImGui::TextDisabled("EDIT MODE");
 		}
+
+		// --- サウンドのミュート切り替え 両モードで表示 ---
+		ImGui::SameLine();
+		bool isMuted = SoundManager::GetInstance()->IsMuted();
+		if(ImGui::Checkbox("Mute",&isMuted)){
+			SoundManager::GetInstance()->SetMute(isMuted);
+		}
 		ImGui::End();
 
 		// --- 中央 Scene パネル(背景透過)。内側領域をゲームのビューポートとして記録する ---

@@ -31,6 +31,8 @@ void TargetEditor::SaveToJson(){
 			// NaN・無限大のまま保存すると null になり次に読めなくなるため、原点に置き換えて保存する
 			tj["position"] = EditorJson::WriteVector3(target.position);
 			tj["unlockRailIndex"] = target.unlockRailIndex;
+			tj["facesCamera"] = target.facesCamera;
+			tj["rotation"] = EditorJson::WriteVector3(target.rotation);
 			targetsJson.push_back(tj);
 		}
 		root["targets"] = targetsJson;
@@ -99,6 +101,11 @@ bool TargetEditor::LoadTargetsFromFile(int stageIndex){
 		point.position = EditorJson::ReadVector3(tj["position"]);
 		// 壊すと出るレール(旧フォーマットのJSONには無いため、value()で既定値-1を補う)
 		point.unlockRailIndex = tj.value("unlockRailIndex",-1);
+		// 向き(これより前に保存したJSONには無いため、カメラの方を向き続ける今までの的として読む)
+		point.facesCamera = tj.value("facesCamera",true);
+		if(tj.contains("rotation")){
+			point.rotation = EditorJson::ReadVector3(tj["rotation"]);
+		}
 		points.push_back(point);
 	}
 

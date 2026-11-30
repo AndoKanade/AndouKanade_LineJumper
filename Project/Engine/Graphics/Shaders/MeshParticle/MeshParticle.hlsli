@@ -118,6 +118,8 @@ struct DrawConstants
     uint32_t instanceOffset;
     // 光の当たり方を計算するか(0 なら色をそのまま出す)
     uint32_t enableLighting;
+    // 液体の見た目にするか(0 以外なら、強く鋭い照り返しと縁に映る空を足す)
+    uint32_t isLiquid;
 };
 
 // カメラと描き方の設定(頂点・ピクセルシェーダーで使う)

@@ -253,6 +253,17 @@ void TargetEditor::DrawSelectedTargetUI(){
 	// ドラッグで細かく、ダブルクリックで数値を直接入力できる
 	ImGui::DragFloat3("Position",&target.position.x,kPositionDragSpeed);
 
+	// 向き(Face CameraがONの間はカメラの方を向き続けるため、Rotationは使わない)
+	ImGui::Checkbox("Face Camera",&target.facesCamera);
+	ImGui::BeginDisabled(target.facesCamera);
+	// パネルでは度で見せて編集し、ラジアンに戻して持つ
+	Vector3 rotationDegree = target.rotation * kRadianToDegree;
+	if(ImGui::DragFloat3("Rotation",&rotationDegree.x,kRotationDragSpeed,0.0f,0.0f,"%.1f")){
+		target.rotation = rotationDegree * kDegreeToRadian;
+	}
+	ImGui::EndDisabled();
+	ImGui::TextDisabled("(OFFでRotationの向きに固定。X: 上下 / Y: 左右 / Z: ひねり、度)");
+
 	// 壊すと出るレール(-1より小さい値は意味が無いため-1に揃える)
 	if(ImGui::InputInt("Unlock Rail",&target.unlockRailIndex)){
 		if(target.unlockRailIndex < kNoUnlockRailIndex){
@@ -343,6 +354,22 @@ int TargetEditor::GetUnlockRailIndex(int index) const{
 		return -1;
 	}
 	return targets_[index].unlockRailIndex;
+}
+
+// 指定インデックスの的がカメラの方を向き続けるかを取得
+bool TargetEditor::IsTargetFacingCamera(int index) const{
+	if(index < 0 || index >= static_cast<int>(targets_.size())){
+		return true;
+	}
+	return targets_[index].facesCamera;
+}
+
+// 指定インデックスの的の固定した向きを取得(ラジアン)
+Vector3 TargetEditor::GetTargetRotation(int index) const{
+	if(index < 0 || index >= static_cast<int>(targets_.size())){
+		return {0.0f, 0.0f, 0.0f};
+	}
+	return targets_[index].rotation;
 }
 
 // 選択中の的のインデックスを取得(-1は未選択)

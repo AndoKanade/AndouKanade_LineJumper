@@ -46,9 +46,11 @@ public:
 
 	/// <summary>
 	/// 的を壊したときの演出(破片・インクのしぶき・閃光)
+	/// 連鎖が続いているほど、破片・しぶきを多く速くし、閃光を大きくする
 	/// </summary>
 	/// <param name="position">壊れた的の座標</param>
-	void EmitTargetBreak(const Vector3& position);
+	/// <param name="comboBeforeBreak">この的を壊す前までの連鎖数(連鎖と関係ない演出では0のままにして一番控えめな量で出す)</param>
+	void EmitTargetBreak(const Vector3& position,int comboBeforeBreak = 0);
 
 	/// <summary>
 	/// 指定した向きへ飛び散るインクのしぶき(弾を撃ったときの手元など)
@@ -179,7 +181,8 @@ private:
 	// 使い回す個数
 	// 着地・レールが伸びる先端・当たったときのしぶき・弾の軌跡も同じ種類で出すため、ほかのしぶきを早く上書きしないよう多めにする
 	static constexpr uint32_t kDropletCount = 512;
-	static constexpr uint32_t kShardCount = 48;
+	// 連鎖が続くと的1つで最大 kBreakShardCountMax 個出し、続けて壊すと重なるため多めにする
+	static constexpr uint32_t kShardCount = 96;
 	static constexpr uint32_t kFlashCount = 8;
 	// 火花は1回に kSparkEmitCount 個出すため、同じ時間に8回分出せる数にする
 	static constexpr uint32_t kSparkCount = 160;
@@ -190,8 +193,9 @@ private:
 	static constexpr float kDropletGravity = 12.0f;
 	static constexpr float kShardGravity = 14.0f;
 	// しぶきを飛ぶ向きへ伸ばす割合(速さ1あたり)と、その上限
-	static constexpr float kDropletStretchPerSpeed = 0.25f;
-	static constexpr float kDropletMaxStretch = 3.0f;
+	// しずく形のモデルは尾の分だけ球より長いため、球のときより控えめに伸ばす
+	static constexpr float kDropletStretchPerSpeed = 0.15f;
+	static constexpr float kDropletMaxStretch = 2.0f;
 	// 縮み始めるまでの寿命の割合(これを過ぎると小さくなりながら消える)
 	static constexpr float kShrinkStartRate = 0.5f;
 	// 閃光が最大まで広がったときの大きさ(開始時の何倍か)
@@ -199,8 +203,13 @@ private:
 	// 速さがこれ未満のときは向きが定まらないため、しぶきを伸ばさない
 	static constexpr float kMinStretchSpeed = 0.001f;
 
-	// 的を壊したときの破片の数・速さ・大きさ・寿命
-	static constexpr int kBreakShardCount = 10;
+	// 的を壊したときの量が一番多くなる連鎖数(壊す前までの連鎖数がこれ以上なら最大の量で出す)
+	static constexpr int kBreakComboFullCount = 8;
+	// 連鎖が一番続いたときに、破片・しぶきの速さに掛ける倍率(連鎖なしは1倍)
+	static constexpr float kBreakComboSpeedRateMax = 1.3f;
+	// 的を壊したときの破片の数(連鎖なし・一番続いたとき)・速さ・大きさ・寿命
+	static constexpr int kBreakShardCountMin = 6;
+	static constexpr int kBreakShardCountMax = 14;
 	static constexpr float kBreakShardSpeedMin = 3.0f;
 	static constexpr float kBreakShardSpeedMax = 7.0f;
 	static constexpr float kBreakShardUpSpeed = 3.0f;
@@ -209,8 +218,9 @@ private:
 	static constexpr float kBreakShardLifeMin = 0.6f;
 	static constexpr float kBreakShardLifeMax = 0.9f;
 	static constexpr float kBreakShardSpinMax = 15.0f;
-	// 的を壊したときのしぶきの数・速さ・大きさ・寿命
-	static constexpr int kBreakDropletCount = 14;
+	// 的を壊したときのしぶきの数(連鎖なし・一番続いたとき)・速さ・大きさ・寿命
+	static constexpr int kBreakDropletCountMin = 8;
+	static constexpr int kBreakDropletCountMax = 24;
 	static constexpr float kBreakDropletSpeedMin = 2.0f;
 	static constexpr float kBreakDropletSpeedMax = 6.0f;
 	static constexpr float kBreakDropletUpSpeed = 2.0f;
@@ -218,8 +228,9 @@ private:
 	static constexpr float kBreakDropletScaleMax = 0.12f;
 	static constexpr float kBreakDropletLifeMin = 0.4f;
 	static constexpr float kBreakDropletLifeMax = 0.7f;
-	// 閃光の大きさ・寿命
+	// 閃光の大きさ(連鎖なし・一番続いたとき)・寿命
 	static constexpr float kFlashScale = 0.15f;
+	static constexpr float kFlashScaleComboMax = 0.3f;
 	static constexpr float kFlashLife = 0.12f;
 	// 撃ったときなどのしぶきの速さ・横へのばらつき・大きさ・寿命
 	static constexpr float kSplashSpeedMin = 3.0f;

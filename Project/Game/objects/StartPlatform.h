@@ -500,8 +500,10 @@ private:
 	static constexpr Vector4 kLampOnColor = {0.35f, 1.0f, 0.45f, 1.0f};
 	// まだ開けられないゲートのランプの色(暗い赤)
 	static constexpr Vector4 kLampLockedColor = {0.6f, 0.12f, 0.12f, 1.0f};
-	// 目印・出発の輪の色(自分のインクと同じ黄色)
+	// 台・ゲートに塗るインクの色(自分のインクと同じ黄色)
 	static constexpr Vector4 kInkColor = {1.0f, 0.85f, 0.15f, 1.0f};
+	// 目印・出発の輪の色(台に塗られた黄色いインクと見分けられるよう、黄色と反対寄りの水色にする)
+	static constexpr Vector4 kMarkerColor = {0.1f, 0.9f, 1.0f, 1.0f};
 	// 通路の壁の色(どのステージの壁か分かるよう、ステージごとに変える。並びはステージの番号と同じ)
 	static constexpr Vector4 kBarrierColors[kBarrierCount] = {
 		{1.0f, 0.5f, 0.15f, 1.0f},
