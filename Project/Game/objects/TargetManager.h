@@ -132,6 +132,10 @@ private:
 		int unlockRailIndex = -1;
 		// 鍵の的のモデル(鍵の絵の画像)で描いているか
 		bool isKeyModel = false;
+		// カメラの方を向き続けるか(false のときは rotation の向きで固定する)
+		bool facesCamera = true;
+		// カメラの方を向き続けないときの向き(ラジアン)
+		Vector3 rotation = {0.0f, 0.0f, 0.0f};
 	};
 
 	// 配置エディターの内容を的のリストに反映する

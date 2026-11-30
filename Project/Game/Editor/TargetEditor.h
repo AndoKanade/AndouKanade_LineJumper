@@ -21,6 +21,10 @@ public:
 		Vector3 position; // 的のワールド座標
 		// 壊すと出るレールのインデックス(-1: 鍵の的ではない。同じレールを指定した的をすべて壊すとレールが出る)
 		int unlockRailIndex = -1;
+		// カメラの方を向き続けるか(false のときは rotation の向きで固定する)
+		bool facesCamera = true;
+		// facesCamera が false のときの向き(ラジアン。X: 上下の傾き、Y: 左右の向き、Z: ひねり)
+		Vector3 rotation = {0.0f, 0.0f, 0.0f};
 
 		// 編集履歴で、変更があったかを比べるのに使う
 		bool operator==(const TargetPoint&) const = default;
@@ -43,6 +47,10 @@ public:
 	Vector3 GetTargetPosition(int index) const;
 	// 指定インデックスの的を壊すと出るレールのインデックスを取得(-1: 鍵の的ではない)
 	int GetUnlockRailIndex(int index) const;
+	// 指定インデックスの的がカメラの方を向き続けるかを取得
+	bool IsTargetFacingCamera(int index) const;
+	// 指定インデックスの的の固定した向きを取得(ラジアン。カメラの方を向き続けないときに使う)
+	Vector3 GetTargetRotation(int index) const;
 	// 指定ステージに配置されている的の配列を取得(今のステージ以外のレールの出方を求めるのに使う)
 	const std::vector<TargetPoint>& GetStageTargetPoints(int stageIndex) const{ return GetStageTargets(stageIndex); }
 
@@ -177,6 +185,11 @@ private:
 	static constexpr float kSnapSizeFieldWidthInFonts = 4.0f;
 	// パネルのPositionをドラッグで変えるときの変化量
 	static constexpr float kPositionDragSpeed = 0.1f;
+	// パネルのRotationをドラッグで変えるときの変化量(度)
+	static constexpr float kRotationDragSpeed = 0.5f;
+	// 度とラジアンの変換(パネルでは度で見せ、データはラジアンで持つ)
+	static constexpr float kDegreeToRadian = 3.14159265f / 180.0f;
+	static constexpr float kRadianToDegree = 180.0f / 3.14159265f;
 	// 壊すと出るレールのインデックスの下限(-1: 鍵の的ではない)
 	static constexpr int kNoUnlockRailIndex = -1;
 	// 的の一覧を表示する子ウィンドウの高さ(行数が増えても他のUIが押し出されないよう、高さを決めてスクロールさせる)

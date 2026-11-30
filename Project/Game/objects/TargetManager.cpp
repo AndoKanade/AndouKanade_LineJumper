@@ -115,11 +115,13 @@ void TargetManager::SyncFromEditor(){
 	// Editモード中だけ、配置エディターで選択中の的を色で目立たせる(Playモード中は普段の色に戻す)
 	const int highlightIndex = EditorContext::GetInstance()->IsPlayMode()?-1:editor_->GetSelectedIndex();
 
-	// 座標と壊すと出るレールをエディターの配置内容で上書きし、鍵の的は鍵の絵のモデルにして普通の的と見分けられるようにする
+	// 座標・壊すと出るレール・向きをエディターの配置内容で上書きし、鍵の的は鍵の絵のモデルにして普通の的と見分けられるようにする
 	for(size_t i = 0; i < targets_.size(); ++i){
 		Target& target = targets_[i];
 		target.position = editor_->GetTargetPosition(static_cast<int>(i));
 		target.unlockRailIndex = editor_->GetUnlockRailIndex(static_cast<int>(i));
+		target.facesCamera = editor_->IsTargetFacingCamera(static_cast<int>(i));
+		target.rotation = editor_->GetTargetRotation(static_cast<int>(i));
 
 		// モデルは鍵の的かどうかが変わったときだけ差し替える(Target Editor で壊すと出るレールを変えたとき)
 		const bool isKeyTarget = target.unlockRailIndex >= 0;
@@ -186,10 +188,15 @@ bool TargetManager::Update(const Vector3& cameraPosition,const Vector3& cameraFo
 		}
 
 		if(target.obj){
-			// 円盤の模様の面(Z軸)をカメラへ向ける(Y軸回転で左右、X軸回転で上下を合わせる)
-			Vector3 toCamera = Normalize(cameraPosition - target.position);
-			float horizontalLength = std::sqrt(toCamera.x * toCamera.x + toCamera.z * toCamera.z);
-			target.obj->SetRotate({std::atan2(-toCamera.y,horizontalLength), std::atan2(toCamera.x,toCamera.z), 0.0f});
+			if(target.facesCamera){
+				// 円盤の模様の面(Z軸)をカメラへ向ける(Y軸回転で左右、X軸回転で上下を合わせる)
+				Vector3 toCamera = Normalize(cameraPosition - target.position);
+				float horizontalLength = std::sqrt(toCamera.x * toCamera.x + toCamera.z * toCamera.z);
+				target.obj->SetRotate({std::atan2(-toCamera.y,horizontalLength), std::atan2(toCamera.x,toCamera.z), 0.0f});
+			} else{
+				// Target Editor で決めた向きで固定する
+				target.obj->SetRotate(target.rotation);
+			}
 
 			target.obj->SetTranslate(target.position);
 			target.obj->SetScale({scale, scale, scale});
