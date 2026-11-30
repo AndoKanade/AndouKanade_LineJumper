@@ -193,8 +193,9 @@ private:
 	static constexpr float kDropletGravity = 12.0f;
 	static constexpr float kShardGravity = 14.0f;
 	// しぶきを飛ぶ向きへ伸ばす割合(速さ1あたり)と、その上限
-	static constexpr float kDropletStretchPerSpeed = 0.25f;
-	static constexpr float kDropletMaxStretch = 3.0f;
+	// しずく形のモデルは尾の分だけ球より長いため、球のときより控えめに伸ばす
+	static constexpr float kDropletStretchPerSpeed = 0.15f;
+	static constexpr float kDropletMaxStretch = 2.0f;
 	// 縮み始めるまでの寿命の割合(これを過ぎると小さくなりながら消える)
 	static constexpr float kShrinkStartRate = 0.5f;
 	// 閃光が最大まで広がったときの大きさ(開始時の何倍か)

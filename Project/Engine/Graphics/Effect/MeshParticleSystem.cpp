@@ -93,6 +93,7 @@ struct MeshParticleSystem::GpuViewConstants{
 struct MeshParticleSystem::GpuDrawConstants{
 	uint32_t instanceOffset;
 	uint32_t enableLighting;
+	uint32_t isLiquid;
 };
 
 namespace{
@@ -144,7 +145,7 @@ namespace{
 		kGraphicsRootParameterCount,
 	};
 	// 描画1回分の設定のルート定数の個数
-	constexpr UINT kDrawConstantCount = 2;
+	constexpr UINT kDrawConstantCount = 3;
 
 	// count 個の要素を処理するのに必要なスレッドグループの数
 	uint32_t GetDispatchGroupCount(uint32_t count){
@@ -215,6 +216,7 @@ void MeshParticleSystem::Initialize(Obj3dCommon* objCommon,const std::vector<Kin
 		kind.firstSlot = particleCount_;
 		kind.capacity = desc.capacity;
 		kind.enableLighting = desc.enableLighting;
+		kind.isLiquid = desc.isLiquid;
 		kinds_.push_back(kind);
 		particleCount_ += desc.capacity;
 	}
@@ -695,7 +697,7 @@ void MeshParticleSystem::Draw(const Camera& camera){
 	commandList->SetGraphicsRootConstantBufferView(kGraphicsSpotLight,objCommon_->GetSpotLightDataGPU());
 
 	for(const Kind& kind : kinds_){
-		const GpuDrawConstants drawConstants = {kind.firstSlot, kind.enableLighting?1u:0u};
+		const GpuDrawConstants drawConstants = {kind.firstSlot, kind.enableLighting?1u:0u, kind.isLiquid?1u:0u};
 		commandList->SetGraphicsRoot32BitConstants(kGraphicsDrawConstants,kDrawConstantCount,&drawConstants,0);
 		commandList->SetGraphicsRootDescriptorTable(kGraphicsTexture,SrvManager::GetInstance()->GetGPUDescriptorHandle(kind.model->GetModelData().material.textureIndex));
 		// 出ていない入れ物も含めて全部描く(出ていないものは面積の無い三角形になり、描かれない)

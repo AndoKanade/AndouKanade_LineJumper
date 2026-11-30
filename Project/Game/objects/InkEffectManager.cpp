@@ -15,8 +15,8 @@ namespace{
 	//   (例: 原点が底にある高さ 1 のモデルなら {0, -0.5, 0})
 	// ・しぶきは飛んでいる向きへモデルの +Z を向けて伸ばすため、しずく形などにするときは伸ばしたい向きを +Z にしておく
 	// インクのしぶき
-	// しぶき・閃光・火花は、凹凸の無いなめらかな球(tools/generate_smooth_sphere.ps1 で生成)を使う
-	const std::string kDropletModelPath = "SmoothSphere/smoothSphere.obj";
+	// 前が丸い頭・後ろがとがった尾のしずく形(tools/generate_ink_droplet.py で生成。頭は半径 1、原点は頭の中心)
+	const std::string kDropletModelPath = "InkDroplet/inkDroplet.obj";
 	constexpr float kDropletModelScale = 1.0f;
 	constexpr Vector3 kDropletModelOffset = {0.0f, 0.0f, 0.0f};
 	// 的の破片(薄い三角柱)
@@ -24,6 +24,7 @@ namespace{
 	constexpr float kShardModelScale = 1.0f;
 	constexpr Vector3 kShardModelOffset = {0.0f, 0.0f, 0.0f};
 	// 撃破時の閃光
+	// 閃光・火花・光の粒は、凹凸の無いなめらかな球(tools/generate_smooth_sphere.ps1 で生成)を使う
 	const std::string kFlashModelPath = "SmoothSphere/smoothSphere.obj";
 	constexpr float kFlashModelScale = 1.0f;
 	constexpr Vector3 kFlashModelOffset = {0.0f, 0.0f, 0.0f};
@@ -91,6 +92,7 @@ void InkEffectManager::Initialize(Obj3dCommon* objCommon){
 	droplet.maxStretch = kDropletMaxStretch;
 	droplet.minStretchSpeed = kMinStretchSpeed;
 	droplet.shrinkStartRate = kShrinkStartRate;
+	droplet.isLiquid = true;
 
 	// 的の破片: 重力で落ち、回転し、寿命の後半で小さくなる
 	MeshParticleSystem::KindDesc& shard = kinds[static_cast<size_t>(Kind::Shard)];

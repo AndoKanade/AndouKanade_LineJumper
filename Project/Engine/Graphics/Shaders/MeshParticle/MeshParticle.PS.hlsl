@@ -47,6 +47,14 @@ struct PixelShaderOutput
     float32_t4 color : SV_TARGET0;
 };
 
+// 液体の見た目(isLiquid の種類だけ)
+// 鋭い照り返しの鋭さと強さ(普段の照り返しより小さく強い光の点にして、濡れて光って見せる)
+static const float32_t kLiquidShininess = 120.0f;
+static const float32_t kLiquidSpecularRate = 1.5f;
+// 縁に空を映す強さと、縁に寄せる度合い(大きいほど縁だけに映る)
+static const float32_t kLiquidReflectionRate = 0.6f;
+static const float32_t kLiquidFresnelPower = 3.0f;
+
 ConstantBuffer<DrawConstants> gDraw : register(b0);
 ConstantBuffer<ViewConstants> gView : register(b1);
 ConstantBuffer<DirectionalLight> gDirectionalLight : register(b2);
@@ -103,6 +111,17 @@ PixelShaderOutput main(MeshParticleVertexOutput input)
         float32_t3 sSpecular = gSpotLight.color.rgb * gSpotLight.intensity * sSpecularPow * sAttenuation * sFalloff;
 
         finalColor = dirDiffuse + pDiffuse + sDiffuse + dirSpecular + pSpecular + sSpecular;
+
+        // --- 4. 液体の見た目 ---
+        // 正面から見た所は色のまま、縁ほど映り込んだ空の色に近づけ、平行光源の小さく強い照り返しを足して濡れたように見せる
+        if (gDraw.isLiquid != 0)
+        {
+            float32_t fresnel = pow(1.0f - saturate(dot(normal, toEye)), kLiquidFresnelPower);
+            float32_t3 reflectionColor = gEnvironmentTexture.Sample(gSampler, reflect(-toEye, normal)).rgb;
+            finalColor = lerp(finalColor, reflectionColor, fresnel * kLiquidReflectionRate);
+            float32_t liquidSpecularPow = pow(saturate(dot(reflect(-dirFactor, normal), toEye)), kLiquidShininess);
+            finalColor += gDirectionalLight.color.rgb * gDirectionalLight.intensity * liquidSpecularPow * kLiquidSpecularRate;
+        }
     }
 
     // --- 遠くを空に溶け込ませる ---

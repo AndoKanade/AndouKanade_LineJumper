@@ -1,0 +1,8 @@
+# tools/generate_ink_droplet.py で生成
+newmtl InkDroplet
+Ka 1.000000 1.000000 1.000000
+Kd 1.000000 1.000000 1.000000
+Ks 0.000000 0.000000 0.000000
+d 1.000000
+illum 1
+map_Kd white.png
