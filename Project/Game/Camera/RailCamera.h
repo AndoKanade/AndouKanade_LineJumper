@@ -78,6 +78,11 @@ private:
 	Vector3 followRotation_ = {0.0f, 0.0f, 0.0f};
 	// 次の更新で追従の遅れなしに基準向きへ合わせるかどうか(リセット直後・初回に使う)
 	bool isFollowSnapRequested_ = true;
+	// 前の更新での基準向きの左右(曲がる速さを求めるのに使う)
+	float prevBaseYaw_ = 0.0f;
+	// 基準向きが左右へ曲がっている速さ(ラジアン/秒)をならしたもの
+	// らせん・カーブのように曲がり続けている間、追従の遅れで画面がカーブの外側を向いたままにならないよう、この分だけ先回りさせる
+	float baseYawSpeed_ = 0.0f;
 
 	// 計算結果
 	Vector3 position_ = {0.0f, 0.0f, 0.0f}; // カメラの位置
@@ -92,6 +97,19 @@ private:
 	static constexpr float kDefaultDistance = 3.0f;
 	// 基準向きへの追従の速さ(大きいほど遅れが小さくなる。1秒あたりに残りの差を縮める割合の指数)
 	static constexpr float kDefaultFollowSharpness = 8.0f;
+	// レールの上下の傾きをカメラの上下の向きへ映す割合(1でそのまま、0で常に水平)
+	// 上り・下りのレールで画面が空・地面ばかりを向き、上下の可動範囲が足りなくなるのを防ぐ
+	static constexpr float kDefaultPitchFollowRate = 0.5f;
+	// 上下の向きの追従の速さ(左右より遅くして、傾きの変わり目で画面がガクッと上下しないようにする)
+	static constexpr float kDefaultPitchFollowSharpness = 4.0f;
+	// 曲がり続けているときの先回りの強さ(0で先回りしない、1で曲がり続けている間の追従の遅れをちょうど打ち消す)
+	static constexpr float kDefaultTurnLeadRate = 1.0f;
+	// 曲がる速さをならす速さ(小さいほど、制御点のつなぎ目などでの急な曲がりに先回りが反応しにくくなる)
+	static constexpr float kDefaultTurnSpeedSmoothing = 4.0f;
+	// 先回りに使う曲がる速さの上限(ラジアン/秒。約230度/秒)
+	static constexpr float kMaxTurnLeadYawSpeed = 4.0f;
+	// 1フレームで基準向きがこれより速く変わったときは、曲がったのではなくレールの乗り換えなどで向きが切り替わったとみなし、曲がる速さに含めない(ラジアン/秒)
+	static constexpr float kYawJumpSpeedThreshold = 10.0f;
 	// マウス1移動量あたりの回転量(ラジアン)
 	static constexpr float kDefaultMouseSensitivity = 0.0004f;
 	// 上下の可動範囲(約29度)
