@@ -133,6 +133,28 @@ void GameScene::ResetPlayState(){
 	lastRailSwitchSide_ = 0;
 }
 
+// Editモードで、前回のPlayで変わったものをPlayする前の状態に戻す
+// Editモードの選択パネルの「Reset Play」ボタンから呼ぶ
+void GameScene::ResetForEdit(){
+	// ResetPlayState()はレールを0番へ切り替えて選択を消すため、編集中のレールと制御点を先に覚えておく
+	const int railIndex = railEditor_->GetActiveRailIndex();
+	const int pointIndex = railEditor_->GetSelectedPointIndex();
+
+	// クリアしたステージを忘れ、通路の壁・ゲートのランプを元に戻す
+	// 台のインクを消すときに、クリアしたゲートの前の床を塗り直さないよう、インクを消すより先に忘れる
+	StageInfo::ResetProgress();
+
+	// 的・敵・レールの塗りと出方・プレイヤーの位置などを初期状態に戻す
+	ResetPlayState();
+
+	// 開けたゲートを閉じ、台に塗ったインクも消す
+	startPlatform_->ResetGate();
+	startPlatform_->ClearInk();
+
+	// 編集していたレールと制御点を選び直し、続けて編集できるようにする
+	railEditor_->SelectPoint(railIndex,pointIndex);
+}
+
 // タイトル・スタート演出を始め、デバッグ用の設定に合わせてレールへ乗せる
 void GameScene::StartPlaySequence(){
 	// 選んだ制御点から始めるときも、タイトル・スタート台を飛ばしてすぐプレイを始める

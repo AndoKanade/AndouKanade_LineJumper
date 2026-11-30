@@ -73,6 +73,8 @@ private:
 	// ゲームを初期状態(レール先頭)から始め直す
 	// Playに入った瞬間と、レールから落ちたときのリスタートで共通して使う
 	void ResetPlayState();
+	// Editモードで、前回のPlayで壊した的・倒した敵・塗ったレールと台・開けたゲート・クリアしたステージを、Playする前の状態に戻す
+	void ResetForEdit();
 	// タイトル・スタート演出を始め、デバッグ用の設定に合わせてレールへ乗せる(Playに入った瞬間とRキーのやり直しで共通して使う)
 	void StartPlaySequence();
 	// ゲームオーバー画面でコンティニューを選んだときに、タイトル・スタート台を飛ばして最後に通ったチェックポイントから始める
@@ -174,6 +176,8 @@ private:
 	void ShowStatusWindow();
 	// Editモード中の編集用パネル(エディターの選択パネル・デバッグ用のメインウィンドウ・ポストプロセス)を表示する
 	void ShowEditorPanels();
+	// 上部ツールバーのMuteの横に、Skip Titleの切り替えとReset Playのボタンを足す
+	void ShowToolbarItems();
 	// 操作するエディターの選択パネル(Undo/Redo・まとめて保存・未保存の一覧も含む)を表示する
 	void ShowEditorSelector();
 	// デバッグ用のメインウィンドウの中身(開始設定・演出の切り替えとプレビュー・カメラ・ライティング)を表示する

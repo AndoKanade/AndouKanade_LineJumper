@@ -1,34 +1,58 @@
 {
     "targets": [
         {
+            "facesCamera": true,
             "position": [
                 -7.800000190734863,
                 2.7200000286102295,
                 -18.5
             ],
+            "rotation": [
+                0.0,
+                0.0,
+                0.0
+            ],
             "unlockRailIndex": -1
         },
         {
+            "facesCamera": true,
             "position": [
                 -1.7999999523162842,
                 3.200000047683716,
                 -26.5
             ],
+            "rotation": [
+                0.0,
+                0.0,
+                0.0
+            ],
             "unlockRailIndex": -1
         },
         {
+            "facesCamera": true,
             "position": [
                 -7.800000190734863,
                 3.680000066757202,
                 -34.5
             ],
+            "rotation": [
+                0.0,
+                0.0,
+                0.0
+            ],
             "unlockRailIndex": -1
         },
         {
+            "facesCamera": true,
             "position": [
                 -1.7999999523162842,
                 4.159999847412109,
                 -42.5
+            ],
+            "rotation": [
+                0.0,
+                0.0,
+                0.0
             ],
             "unlockRailIndex": -1
         }

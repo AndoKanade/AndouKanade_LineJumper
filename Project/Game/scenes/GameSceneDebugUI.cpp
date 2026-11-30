@@ -131,6 +131,9 @@ void GameScene::ShowEditorPanels(){
 		return;
 	}
 
+	// 上部ツールバーに足す項目
+	ShowToolbarItems();
+
 	// 操作するエディターの選択パネル(下段・左半分)
 	ShowEditorSelector();
 
@@ -141,6 +144,24 @@ void GameScene::ShowEditorPanels(){
 	}
 
 	Application::GetInstance()->ShowPostProcessUI();
+}
+
+// 上部ツールバーのMuteの横に、Skip Titleの切り替えとReset Playのボタンを足す
+// ツールバーはFrameworkがシーンの更新より前に開いて閉じているため、同じ名前で開き直し、Muteの後ろに続けて並べる
+void GameScene::ShowToolbarItems(){
+	ImGui::Begin(EditorWidgets::kToolbarPanelName);
+
+	// ONにすると、Playを押したときにタイトル・スタート演出を飛ばし、レールの上からすぐプレイを始める(デバッグ用)
+	ImGui::SameLine();
+	ImGui::Checkbox("Skip Title",&skipTitle_);
+
+	// 前回のPlayで壊した的・倒した敵・塗ったレールなどを、Playする前の状態に戻す(配置データは変えない)
+	ImGui::SameLine();
+	if(ImGui::Button("Reset Play")){
+		ResetForEdit();
+	}
+
+	ImGui::End();
 }
 
 // 操作するエディターの選択パネル
@@ -246,8 +267,6 @@ void GameScene::ShowEditorSelector(){
 
 // デバッグ用のメインウィンドウの中身(デバッグ用の開始設定・演出の切り替えとプレビュー・カメラ・ライティング)
 void GameScene::ShowDebugPanelContents(Camera* activeCamera){
-	// ONにすると、Playを押したときにタイトル・スタート演出を飛ばし、レールの上からすぐプレイを始める(デバッグ用)
-	ImGui::Checkbox("Skip Title",&skipTitle_);
 	// ONにすると、Playを押したときにRail Editorで選んでいる制御点からプレイを始める(タイトル・スタート台も飛ばす。落ちたときも同じ制御点から始め直す)
 	ImGui::Checkbox("Start From Selected Point",&startsFromSelectedPoint_);
 	ImGui::TextDisabled("(未選択ならいつも通り)");

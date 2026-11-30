@@ -87,7 +87,7 @@ void Framework::Update(){
 		EditorWidgets::Layout layout = EditorWidgets::ComputeLayout();
 
 		// --- 上部ツールバー(Play/Stop) 両モードで表示 ---
-		EditorWidgets::BeginFixedPanel("##Toolbar",layout.toolbar,ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoScrollbar);
+		EditorWidgets::BeginFixedPanel(EditorWidgets::kToolbarPanelName,layout.toolbar,ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoScrollbar);
 		if(ec->IsPlayMode()){
 			if(ImGui::Button("Stop")){ ec->SetPlayMode(false); }
 			ImGui::SameLine();
