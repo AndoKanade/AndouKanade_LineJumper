@@ -105,14 +105,14 @@ private:
 		Vector2 screenMax = {0.0f, 0.0f}; // 画面上の右下(ピクセル)
 	};
 
-	// 1つの枠を3D空間に描く板(中の塗り・縁の4辺・名前)
+	// 1つの枠を3D空間に描く板(中の塗り・縁の4辺・マーク)
 	struct FrameObjects{
 		std::unique_ptr<Obj3D> fill;
 		std::array<std::unique_ptr<Obj3D>,4> edges;
 		std::unique_ptr<Obj3D> label;
 	};
 
-	// 選んだ枠を2Dで描くスプライト(中の塗り・縁の4辺・名前)
+	// 選んだ枠を2Dで描くスプライト(中の塗り・縁の4辺・マーク)
 	struct FrameSprites{
 		std::unique_ptr<Sprite> fill;
 		std::array<std::unique_ptr<Sprite>,4> edges;
@@ -256,12 +256,12 @@ private:
 
 	// 枠の中の塗りの濃さ
 	static constexpr float kFillAlpha = 0.25f;
-	// 縁・名前を中の塗りより手前(プレイヤーの側)へ出す量(同じ面に重ねるとちらつくため)
+	// 縁・マークを中の塗りより手前(プレイヤーの側)へ出す量(同じ面に重ねるとちらつくため)
 	static constexpr float kEdgeDepthOffset = 0.01f;
 	static constexpr float kLabelDepthOffset = 0.02f;
-	// 枠の名前の横幅(枠の横幅に対する割合)と、名前の画像の縦横比(縦 ÷ 横。生成した画像 512 × 160 に合わせる)
-	static constexpr float kLabelWidthRate = 0.8f;
-	static constexpr float kLabelAspect = 160.0f / 512.0f;
+	// 枠のマークの高さ(枠の縦幅に対する割合)と、マークの画像の縦横比(縦 ÷ 横。生成した画像 256 × 256 に合わせる)
+	static constexpr float kLabelHeightRate = 0.85f;
+	static constexpr float kLabelAspect = 256.0f / 256.0f;
 	// 2Dの絵にしたときの縁の太さ(枠の画面上の高さに対する割合。3Dの縁の太さ ÷ 枠の縦幅 に近い値にする)
 	static constexpr float kScreenEdgeThicknessRate = 0.07f;
 	// 枠を立ててから、濃くなりきるまでの時間(秒)
@@ -283,7 +283,7 @@ private:
 	static constexpr float kLeftSide = -1.0f;
 	static constexpr float kRightSide = 1.0f;
 	static constexpr float kCenterSide = 0.0f;
-	// 画面の中央を基準にして名前を置くときの基準点
+	// 画面の中央を基準にしてマークを置くときの基準点
 	static constexpr Vector2 kCenterAnchor = {0.5f, 0.5f};
 	// 縁の辺の数
 	static constexpr int kEdgeCount = 4;

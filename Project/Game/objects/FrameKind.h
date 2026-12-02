@@ -28,7 +28,7 @@ namespace FrameKind{
 		{1.0f, 0.84f, 0.2f, 1.0f}   // 速さは黄
 	};
 
-	// 種類ごとの、枠の中に出す名前の画像と、その画像を貼った板のモデル(tools/generate_frame_choice_assets.py で生成する)
+	// 種類ごとの、枠の中に出すマーク(攻撃 = 剣、防御 = 盾、速さ = 稲妻)の画像と、その画像を貼った板のモデル(tools/generate_frame_choice_assets.py で生成する)
 	inline constexpr const char* kLabelTextures[Count] = {
 		"resource/FrameChoice/framePower.png",
 		"resource/FrameChoice/frameGuard.png",

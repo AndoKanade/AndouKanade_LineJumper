@@ -91,7 +91,7 @@ void FrameChoice::Initialize(Obj3dCommon* objCommon,SpriteCommon* spriteCommon,c
 		for(auto& edge : objects.edges){
 			edge = makeQuad(kQuadModel);
 		}
-		// 名前の板のモデルは、枠を立てるときに種類に合わせて差し替える
+		// マークの板のモデルは、枠を立てるときに種類に合わせて差し替える
 		objects.label = makeQuad(FrameKind::kLabelModels[0]);
 	}
 
@@ -106,7 +106,7 @@ void FrameChoice::Initialize(Obj3dCommon* objCommon,SpriteCommon* spriteCommon,c
 		for(auto& edge : sprites.edges){
 			edge = makeWhiteSprite();
 		}
-		// 名前は枠の中央に置くため、画像の中心を基準点にする
+		// マークは枠の中央に置くため、画像の中心を基準点にする
 		for(int kind = 0; kind < FrameKind::Count; ++kind){
 			sprites.labels[kind] = std::make_unique<Sprite>();
 			sprites.labels[kind]->Initialize(spriteCommon_,FrameKind::kLabelTextures[kind]);
@@ -288,7 +288,7 @@ void FrameChoice::Update(float deltaTime,const Vector3& basePosition,const Vecto
 }
 
 // 3D空間に立てた枠を描く
-// 中の塗りを先に描き、縁と名前はそれより少し手前に置いて後から描く
+// 中の塗りを先に描き、縁とマークはそれより少し手前に置いて後から描く
 void FrameChoice::Draw3D(){
 	for(int i = 0; i < static_cast<int>(frames_.size()); ++i){
 		if(!isFrameObjectVisible_[i]){
@@ -393,7 +393,7 @@ FrameChoice::Params FrameChoice::LoadParams() const{
 // 立てた枠の3Dの板の位置・向き・色を決める
 // 選んだ枠は2Dの絵へ切り替えたため描かない
 void FrameChoice::UpdateFrameObjects(const Params& params,float alpha,float pulse){
-	// 縁・名前を中の塗りより手前へ出す向き(プレイヤーの来る方)
+	// 縁・マークを中の塗りより手前へ出す向き(プレイヤーの来る方)
 	const Vector3 toPlayer = -forward_;
 	const float halfThickness = params.edgeThickness * 0.5f;
 	for(int i = 0; i < static_cast<int>(frames_.size()); ++i){
@@ -416,9 +416,9 @@ void FrameChoice::UpdateFrameObjects(const Params& params,float alpha,float puls
 		PlaceQuad(*objects.edges[2],edgeCenter - kWorldUp * verticalOffset,params.halfWidth,halfThickness,edgeColor);
 		PlaceQuad(*objects.edges[3],edgeCenter - right_ * horizontalOffset,halfThickness,params.halfHeight,edgeColor);
 
-		// 名前は枠の真ん中に、枠の横幅に合わせた大きさで置く
-		const float labelHalfWidth = params.halfWidth * kLabelWidthRate;
-		PlaceQuad(*objects.label,frame.center + toPlayer * kLabelDepthOffset,labelHalfWidth,labelHalfWidth * kLabelAspect,WithAlpha(kWhite,alpha));
+		// マークは枠の真ん中に、枠の縦幅に合わせた大きさで置く
+		const float labelHalfHeight = params.halfHeight * kLabelHeightRate;
+		PlaceQuad(*objects.label,frame.center + toPlayer * kLabelDepthOffset,labelHalfHeight / kLabelAspect,labelHalfHeight,WithAlpha(kWhite,alpha));
 	}
 }
 
@@ -462,7 +462,7 @@ void FrameChoice::UpdateSprites(const Params& params){
 	isBorderVisible_ = false;
 	float tintAlpha = 0.0f;
 
-	// 選んだ枠は、選んだときの画面上の範囲から画面いっぱいへ広げ、縁を画面の縁の太さへ細くし、中の塗りと名前を消していく
+	// 選んだ枠は、選んだときの画面上の範囲から画面いっぱいへ広げ、縁を画面の縁の太さへ細くし、中の塗りとマークを消していく
 	if(state_ == State::Expanding && chosenIndex_ >= 0){
 		const float expandRate = (params.expandDuration > 0.0f)?Easing::EaseOutCubic((std::min)(stateTimer_ / params.expandDuration,1.0f)):1.0f;
 		const Vector4& color = FrameKind::kColors[frames_[chosenIndex_].kind];
@@ -475,10 +475,10 @@ void FrameChoice::UpdateSprites(const Params& params){
 
 		PlaceSprite(*sprites.fill,rectMin,{rectWidth, rectMax.y - rectMin.y},WithAlpha(color,kFillAlpha * contentAlpha));
 		LayoutEdges(sprites.edges,rectMin,rectMax,Lerp(startThickness,params.borderThickness,expandRate),1.0f,color);
-		const float labelWidth = rectWidth * kLabelWidthRate;
+		const float labelHeight = (rectMax.y - rectMin.y) * kLabelHeightRate;
 		Sprite& label = *sprites.labels[frames_[chosenIndex_].kind];
 		label.SetPosition({(rectMin.x + rectMax.x) * kCenterAnchor.x, (rectMin.y + rectMax.y) * kCenterAnchor.y});
-		label.SetSize({labelWidth, labelWidth * kLabelAspect});
+		label.SetSize({labelHeight / kLabelAspect, labelHeight});
 		label.SetColor(WithAlpha(kWhite,contentAlpha));
 		label.Update();
 		isChosenSpriteVisible_ = true;
