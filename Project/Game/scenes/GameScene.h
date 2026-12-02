@@ -39,6 +39,8 @@ class StageClearUI;
 class BossHpGauge;
 class StageLockedNotice;
 class TutorialHints;
+class FrameTutorialHints;
+class FrameCutIn;
 class RailSwitchPrompt;
 class KeyTargetMarker;
 class SpeedLines;
@@ -283,12 +285,16 @@ private:
 	std::unique_ptr<StageClearUI> goalBannerUI_;
 	// 前のフレームでゴールの的が現れていたか(現れた瞬間に「撃ちまくれ!!!」を出す)
 	bool wasGoalTargetAppeared_ = false;
+	// 枠を選んだとき・選ばなかった枠の力が敵に付いたときに、画面を斜めに横切るカットイン
+	std::unique_ptr<FrameCutIn> frameCutIn_;
 
 	// プレイ会用の設定のときに、遊べないステージのゲートの前で出す「いまは遊べないよ!!」の表示
 	std::unique_ptr<StageLockedNotice> stageLockedNotice_;
 
 	// 場面ごとに画面の上に出す操作の案内(チュートリアル)
 	std::unique_ptr<TutorialHints> tutorialHints_;
+	// 枠の遊び方の案内(枠を出すステージ2のチュートリアル。操作の案内と同じ場所に出す)
+	std::unique_ptr<FrameTutorialHints> frameTutorialHints_;
 
 	// 鍵の的を壊して出たレールへ飛び移れるときに、そのレールがある側に出す「A + SPACE」「D + SPACE」の案内
 	std::unique_ptr<RailSwitchPrompt> railSwitchPrompt_;

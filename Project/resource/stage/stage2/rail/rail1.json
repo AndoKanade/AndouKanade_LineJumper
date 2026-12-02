@@ -1,0 +1,314 @@
+{
+    "control_points": [
+        {
+            "branchTargetPointIndex": -1,
+            "branchTargetRailIndex": -1,
+            "frameLeftKind": -1,
+            "frameRightKind": -1,
+            "isCheckpoint": false,
+            "position": [
+                -4.8,
+                7.2,
+                -126.5
+            ],
+            "rotation": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "speed": 0.7
+        },
+        {
+            "branchTargetPointIndex": -1,
+            "branchTargetRailIndex": -1,
+            "frameLeftKind": -1,
+            "frameRightKind": -1,
+            "isCheckpoint": false,
+            "position": [
+                -4.8,
+                7.5,
+                -131.5
+            ],
+            "rotation": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "speed": 0.7
+        },
+        {
+            "branchTargetPointIndex": -1,
+            "branchTargetRailIndex": -1,
+            "frameLeftKind": -1,
+            "frameRightKind": -1,
+            "isCheckpoint": false,
+            "position": [
+                -4.8,
+                7.8,
+                -136.5
+            ],
+            "rotation": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "speed": 0.7
+        },
+        {
+            "branchTargetPointIndex": -1,
+            "branchTargetRailIndex": -1,
+            "frameLeftKind": -1,
+            "frameRightKind": -1,
+            "isCheckpoint": false,
+            "position": [
+                -4.8,
+                8.1,
+                -141.5
+            ],
+            "rotation": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "speed": 0.7
+        },
+        {
+            "branchTargetPointIndex": -1,
+            "branchTargetRailIndex": -1,
+            "frameLeftKind": -1,
+            "frameRightKind": -1,
+            "isCheckpoint": false,
+            "position": [
+                -3.3,
+                8.4,
+                -146.5
+            ],
+            "rotation": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "speed": 1.0
+        },
+        {
+            "branchTargetPointIndex": -1,
+            "branchTargetRailIndex": -1,
+            "frameLeftKind": -1,
+            "frameRightKind": -1,
+            "isCheckpoint": false,
+            "position": [
+                -2.202,
+                8.7,
+                -151.5
+            ],
+            "rotation": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "speed": 1.0
+        },
+        {
+            "branchTargetPointIndex": -1,
+            "branchTargetRailIndex": -1,
+            "frameLeftKind": -1,
+            "frameRightKind": -1,
+            "isCheckpoint": false,
+            "position": [
+                -1.8,
+                8.7,
+                -156.5
+            ],
+            "rotation": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "speed": 1.0
+        },
+        {
+            "branchTargetPointIndex": -1,
+            "branchTargetRailIndex": -1,
+            "frameLeftKind": -1,
+            "frameRightKind": -1,
+            "isCheckpoint": false,
+            "position": [
+                -2.202,
+                8.7,
+                -161.5
+            ],
+            "rotation": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "speed": 1.0
+        },
+        {
+            "branchTargetPointIndex": -1,
+            "branchTargetRailIndex": -1,
+            "frameLeftKind": -1,
+            "frameRightKind": -1,
+            "isCheckpoint": false,
+            "position": [
+                -3.3,
+                8.7,
+                -166.5
+            ],
+            "rotation": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "speed": 1.0
+        },
+        {
+            "branchTargetPointIndex": -1,
+            "branchTargetRailIndex": -1,
+            "frameLeftKind": -1,
+            "frameRightKind": -1,
+            "isCheckpoint": false,
+            "position": [
+                -4.8,
+                8.7,
+                -171.5
+            ],
+            "rotation": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "speed": 1.0
+        },
+        {
+            "branchTargetPointIndex": -1,
+            "branchTargetRailIndex": -1,
+            "frameLeftKind": -1,
+            "frameRightKind": -1,
+            "isCheckpoint": false,
+            "position": [
+                -6.3,
+                8.7,
+                -176.5
+            ],
+            "rotation": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "speed": 1.0
+        },
+        {
+            "branchTargetPointIndex": -1,
+            "branchTargetRailIndex": -1,
+            "frameLeftKind": -1,
+            "frameRightKind": -1,
+            "isCheckpoint": false,
+            "position": [
+                -7.398,
+                8.7,
+                -181.5
+            ],
+            "rotation": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "speed": 1.0
+        },
+        {
+            "branchTargetPointIndex": -1,
+            "branchTargetRailIndex": -1,
+            "frameLeftKind": -1,
+            "frameRightKind": -1,
+            "isCheckpoint": false,
+            "position": [
+                -7.8,
+                8.7,
+                -186.5
+            ],
+            "rotation": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "speed": 1.0
+        },
+        {
+            "branchTargetPointIndex": -1,
+            "branchTargetRailIndex": -1,
+            "frameLeftKind": -1,
+            "frameRightKind": -1,
+            "isCheckpoint": false,
+            "position": [
+                -7.398,
+                8.7,
+                -191.5
+            ],
+            "rotation": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "speed": 1.0
+        },
+        {
+            "branchTargetPointIndex": -1,
+            "branchTargetRailIndex": -1,
+            "frameLeftKind": -1,
+            "frameRightKind": -1,
+            "isCheckpoint": false,
+            "position": [
+                -6.3,
+                8.7,
+                -196.5
+            ],
+            "rotation": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "speed": 1.0
+        },
+        {
+            "branchTargetPointIndex": -1,
+            "branchTargetRailIndex": -1,
+            "frameLeftKind": -1,
+            "frameRightKind": -1,
+            "isCheckpoint": false,
+            "position": [
+                -4.8,
+                8.7,
+                -201.5
+            ],
+            "rotation": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "speed": 1.0
+        },
+        {
+            "branchTargetPointIndex": -1,
+            "branchTargetRailIndex": -1,
+            "frameLeftKind": -1,
+            "frameRightKind": -1,
+            "isCheckpoint": false,
+            "position": [
+                -3.3,
+                8.7,
+                -206.5
+            ],
+            "rotation": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "speed": 1.0
+        }
+    ],
+    "endTransferRailIndex": -1,
+    "isGoalRail": true,
+    "isLoop": false,
+    "name": "Rail 1"
+}

@@ -28,6 +28,7 @@ public:
 		bool hasDestroyedKeyTarget = false; // このフレームで鍵の的を壊したか
 		bool hasFiredHomingShot = false; // このフレームでサブウェポン(Q)を撃ったか
 		bool isRailSwitchPromptShown = false; // 飛び移り方の案内(A / D + SPACE)を出しているか
+		bool isFrameHintShown = false;   // 枠の遊び方の案内(FrameTutorialHints)を同じ場所に出しているか
 	};
 
 	TutorialHints();

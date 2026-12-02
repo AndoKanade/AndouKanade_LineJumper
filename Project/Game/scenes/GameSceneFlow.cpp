@@ -37,6 +37,7 @@
 #include "Camera/CameraPose.h"
 // UI
 #include "UI/StageClearUI.h"
+#include "UI/FrameCutIn.h"
 #include "UI/InkGauge.h"
 #include "UI/BossHpGauge.h"
 #include "UI/StageLockedNotice.h"
@@ -112,6 +113,7 @@ void GameScene::ResetPlayState(){
 	speedLines_->Reset();
 	stageClearUI_->Reset();
 	goalBannerUI_->Reset();
+	frameCutIn_->Reset();
 	wasGoalTargetAppeared_ = false;
 	bossPhaseBannerUI_->Reset();
 	bossRingHintUI_->Reset();
@@ -469,6 +471,8 @@ void GameScene::StartBossDefeat(){
 
 	inkEffect_->EmitTargetBreak(boss_->GetPosition());
 	screenImpact_->Trigger(kBossDefeatHitStopDuration,kBossDefeatShakeAmplitude,kBossDefeatShakeDuration);
+	// 付いている枠の力も、ステージが終わったため消す(画面のまわりの枠・札は、はじけるように消える)
+	frameChoice_->Release();
 }
 
 // ボスを倒してから体が消えるまでの演出を進める

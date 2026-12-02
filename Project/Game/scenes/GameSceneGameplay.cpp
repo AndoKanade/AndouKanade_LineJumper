@@ -46,6 +46,8 @@
 #include "UI/BossHpGauge.h"
 #include "UI/StageLockedNotice.h"
 #include "UI/TutorialHints.h"
+#include "UI/FrameTutorialHints.h"
+#include "UI/FrameCutIn.h"
 #include "UI/RailSwitchPrompt.h"
 #include "UI/KeyTargetMarker.h"
 #include "UI/SpeedLines.h"
@@ -108,6 +110,7 @@ void GameScene::UpdateGameplay(){
 			StageInfo::ResetProgress();
 			StageResult::ResetStageRecords();
 			tutorialHints_->Reset();
+			frameTutorialHints_->Reset();
 			hasSwitchedBossRing_ = false;
 			hasPlayedRailSwitchSlow_ = false;
 			hasDestroyedFirstKeyTarget_ = false;
@@ -133,6 +136,7 @@ void GameScene::UpdateGameplay(){
 		homingShotManager_->Clear();
 		// 出ている枠と、付いている枠の力も消す
 		frameChoice_->Reset();
+		frameCutIn_->Reset();
 		// Editモードに戻ったら、Play前に見ていた位置のまま俯瞰デバッグカメラに戻す
 		debugTopCamera_->Enable();
 		// Play前に編集していたレールと制御点を選び直し、続けて編集できるようにする
@@ -146,6 +150,7 @@ void GameScene::UpdateGameplay(){
 		StageInfo::ResetProgress();
 		StageResult::ResetStageRecords();
 		tutorialHints_->Reset();
+		frameTutorialHints_->Reset();
 		hasSwitchedBossRing_ = false;
 		hasPlayedRailSwitchSlow_ = false;
 		hasDestroyedFirstKeyTarget_ = false;
@@ -205,7 +210,8 @@ void GameScene::UpdateGameplay(){
 		bossPhaseTimeScale = kBossPhaseChangeTimeScale;
 	}
 	// 枠を選んでいる間も、ゆっくりにして落ち着いて選べるようにする(カメラ・照準は通常の速さのまま)
-	const float worldDeltaTime = kDeltaTime * railSwitchTimeScale_ * bossPhaseTimeScale * frameChoice_->GetWorldTimeScale();
+	// 枠を選んだとき・敵に力が付いたときのカットインを出している間も、ゆっくりにして見せる
+	const float worldDeltaTime = kDeltaTime * railSwitchTimeScale_ * bossPhaseTimeScale * frameChoice_->GetWorldTimeScale() * frameCutIn_->GetWorldTimeScale();
 
 	// 出発の演出を使うときは、ゲートが開いてから演出を始めるまでの間だけ、ゲートの先に出発台の目印を出す
 	startPlatform_->SetDeparturePadVisible(startSequence_->IsBoarding() && departureDirector_->UsesDeparturePad());
@@ -239,6 +245,12 @@ void GameScene::UpdateGameplay(){
 	wasOnBossLoop_ = isOnBossLoop;
 	// ボスの2形態目では、輪を回る速さを上げる(輪に乗っていない間は元の速さ)
 	player_->SetRailSpeedRate(isOnBossLoop?boss_->GetRailSpeedRate():1.0f);
+
+	// レティクルを雑魚敵の近くへ持っていったら、照準をその敵の中心へ寄せる(FPS のようなエイム補正。プレイ中だけ)
+	// 寄せる相手は、前のフレームのカメラの向きでレティクルに一番近い敵にする
+	Vector3 aimAssistTarget = {0.0f, 0.0f, 0.0f};
+	const bool hasAimAssistTarget = isGameplayActive && enemyManager_->FindAimAssistTarget(railCamera_->GetPosition(),railCamera_->GetForward(),railCamera_->GetAimAssistAngle(),railCamera_->GetAimAssistRange(),aimAssistTarget);
+	railCamera_->SetAimAssistTarget(hasAimAssistTarget,aimAssistTarget);
 
 	// カメラを基準位置の後ろ上に置き、照準の入力を反映する
 	// スタート台の上を動ける間も照準(カメラの向き)を動かせるようにして、周りを見回せるようにする
@@ -398,6 +410,10 @@ void GameScene::UpdateGameplay(){
 	} else if(isDefeated_){
 		enemyDeltaTime = kDeltaTime * kDefeatTimeScale;
 	}
+	// 敵に枠の力が付いている間は、敵の体をその枠の色で点滅させ、選ばなかった枠の力が敵に付いたことを見せる
+	Vector4 enemyPowerColor = {};
+	const bool hasEnemyPower = frameChoice_->GetEnemyPowerColor(enemyPowerColor);
+	enemyManager_->SetPowerColor(hasEnemyPower,enemyPowerColor);
 	enemyManager_->Update(playerPos,enemyDeltaTime);
 
 	// 敵弾とプレイヤーの当たり判定
@@ -537,7 +553,7 @@ void GameScene::UpdateGameplay(){
 		if(!inkTank_->CanAfford(homingShotCost)){
 			inkGauge_->NotifyShortage();
 		} else if(Camera* activeCamera = CameraManager::GetInstance()->GetActiveCamera()){
-			hasFiredHomingShot = homingShotManager_->Fire(playerPos,cameraForward,activeCamera->GetViewProjectionMatrix(),*targetManager_,*goalTarget_);
+			hasFiredHomingShot = homingShotManager_->Fire(playerPos,cameraForward,activeCamera->GetViewProjectionMatrix(),*targetManager_,*goalTarget_,*enemyManager_);
 			if(hasFiredHomingShot){
 				inkTank_->TryConsume(homingShotCost);
 			}
@@ -551,21 +567,42 @@ void GameScene::UpdateGameplay(){
 	bulletManager_->Move(worldDeltaTime);
 
 	// 弾の与えるダメージに、プレイヤーの攻撃の枠と、敵の防御の枠の倍率を掛ける(的・敵・ゴールの的・ボスの判定より前に決める)
-	bulletManager_->SetDamageRate(frameChoice_->GetPlayerDamageRate() * frameChoice_->GetEnemyDamageTakenRate());
+	// サブウェポンの弾にも同じ倍率を掛ける
+	const float shotDamageRate = frameChoice_->GetPlayerDamageRate() * frameChoice_->GetEnemyDamageTakenRate();
+	bulletManager_->SetDamageRate(shotDamageRate);
+	homingShotManager_->SetDamageRate(shotDamageRate);
 
 	// 弾が当たった枠を選び、選ばないまま枠のそばを通り過ぎたかを調べる(的・敵より先に判定し、枠に当たった弾は的・敵には当たらないようにする)
 	// 枠の見た目はゆっくりにしない実際の時間で進め、プレイ中でないときは止めておく
 	if(Camera* activeCamera = CameraManager::GetInstance()->GetActiveCamera()){
-		frameChoice_->Update(isGameplayActive?kDeltaTime:0.0f,player_->GetBasePosition(),cameraPos,cameraForward,activeCamera->GetViewProjectionMatrix(),*bulletManager_);
+		// ステージが終わって力を消している間は、大ジャンプなどでゲームが止まっていても消える動きを進める
+		frameChoice_->Update((isGameplayActive || frameChoice_->IsReleasing())?kDeltaTime:0.0f,player_->GetBasePosition(),cameraPos,cameraForward,activeCamera->GetViewProjectionMatrix(),*bulletManager_);
 	}
 	// 枠を撃って選んだ瞬間に、枠からインクを飛び散らせ、画面を揺らして放射ブラーをかけ、選んだ手応えを見せる
 	Vector3 chosenFramePos;
+	// 選んだ枠の力を、画面を斜めに横切るカットインで見せる
 	if(frameChoice_->ConsumeChosen(chosenFramePos)){
+		frameCutIn_->PlayPlayer(frameChoice_->GetPlayerPowerKind());
 		inkEffect_->EmitInkSplash(chosenFramePos,-cameraForward,kFrameChosenSplashCount);
 		screenImpact_->Trigger(kFrameChosenHitStopDuration,kFrameChosenShakeAmplitude,kFrameChosenShakeDuration);
 		if(Camera* activeCamera = CameraManager::GetInstance()->GetActiveCamera()){
 			Application::GetInstance()->TriggerRadialBlur(CameraPoseMath::WorldToScreenUv(chosenFramePos,activeCamera->GetViewProjectionMatrix()),kFrameChosenRadialBlurWidth,kFrameChosenRadialBlurDuration);
 		}
+	}
+
+	// 選ばなかった枠の力が敵に付いた瞬間に、その枠を枠の色で砕き、生きている敵それぞれに力が吸い込まれる演出を出す
+	// 力を受け取る敵がいるときだけ、敵の側のカットインを出す(プレイヤーのカットインを出しているときは、それが抜け始めてから出す)
+	std::array<FrameChoice::GivenFrame,FrameChoice::kMaxGivenFrameCount> givenFrames;
+	const int givenFrameCount = frameChoice_->ConsumeEnemyPowered(givenFrames);
+	bool hasPoweredEnemy = false;
+	std::array<bool,FrameKind::Count> enemyPowerKinds = {};
+	for(int i = 0; i < givenFrameCount; ++i){
+		inkEffect_->EmitBarrierBreak(givenFrames[i].center,givenFrames[i].color);
+		hasPoweredEnemy = enemyManager_->EmitPowerUpEffects(givenFrames[i].color) > 0 || hasPoweredEnemy;
+		enemyPowerKinds[givenFrames[i].kind] = true;
+	}
+	if(hasPoweredEnemy){
+		frameCutIn_->PlayEnemy(enemyPowerKinds);
 	}
 
 	// 連鎖が途切れるまでの時間を進める(Edit中・開始演出中は止めておく)
@@ -574,10 +611,10 @@ void GameScene::UpdateGameplay(){
 	// 的の照準判定と弾との当たり判定
 	bool isAimingAtAnyTarget = targetManager_->Update(cameraPos,cameraForward,*bulletManager_,worldDeltaTime);
 
-	// サブウェポンの弾を進め、着いた弾の的を壊す・ゴールの的の体力を減らす
+	// サブウェポンの弾を進め、着いた弾の的を壊す・ゴールの的と雑魚敵の体力を減らす
 	// 壊れた的は弾が当たって壊れた的と同じ一覧に入るため、的の判定の後・壊れた的の演出の前に行う
 	// ゴールの的を壊したときも、このフレームのクリア判定に入るよう、ゴールの的の更新より前に行う
-	homingShotManager_->Update(worldDeltaTime,*targetManager_,*goalTarget_);
+	homingShotManager_->Update(worldDeltaTime,*targetManager_,*goalTarget_,*enemyManager_);
 
 	// 壊れた的ごとに、破片・しぶき・閃光を出して連鎖数を増やす
 	// 演出の量は、その的を壊す前までの連鎖数で決める(連鎖が続いているほど派手にする)
@@ -612,6 +649,8 @@ void GameScene::UpdateGameplay(){
 		// 壊れた的の破片を少し見せてから、大ジャンプでスタート台へ戻る
 		// 飛んでいるサブウェポンの弾は、ステージが終わったため消す
 		homingShotManager_->Clear();
+		// 付いている枠の力も、ステージが終わったため消す(画面のまわりの枠・札は、はじけるように消える)
+		frameChoice_->Release();
 		returnJump_->Begin(MakeDepartureContext());
 	}
 
@@ -650,9 +689,15 @@ void GameScene::UpdateGameplay(){
 	bulletManager_->UpdateTransforms();
 
 	// 狙えているときはレティクル中心を赤くする(ゴールの的は、レティクルの方向が当たり判定の球を通っていれば狙えているとする)
+	// 雑魚敵も、レティクルの方向が当たり判定の球を通っていれば狙えているとする
 	float goalAimDistance = 0.0f;
 	float bossAimDistance = 0.0f;
-	reticle_->SetAiming(isAimingAtAnyTarget || goalTarget_->FindAimed(cameraPos,cameraForward,kReticleAimMinDistance,goalAimDistance) || boss_->FindAimed(cameraPos,cameraForward,kReticleAimMinDistance,bossAimDistance));
+	Vector3 reticleEnemyPos;
+	float reticleEnemyDistance = 0.0f;
+	reticle_->SetAiming(isAimingAtAnyTarget ||
+		enemyManager_->FindAimedEnemy(cameraPos,cameraForward,kReticleAimMinDistance,reticleEnemyPos,reticleEnemyDistance) ||
+		goalTarget_->FindAimed(cameraPos,cameraForward,kReticleAimMinDistance,goalAimDistance) ||
+		boss_->FindAimed(cameraPos,cameraForward,kReticleAimMinDistance,bossAimDistance));
 
 	// 演出の更新(このフレームで出した分も含めて行列を求めるため、出す処理がすべて終わってから行う)
 	// ヒットストップ中は、飛び散ったインクも空中で止める
@@ -684,6 +729,8 @@ void GameScene::UpdateGameplay(){
 	// 「STAGE CLEAR!」の表示の動きを進める(出していないときは何もしない)
 	stageClearUI_->Update(kDeltaTime);
 	goalBannerUI_->Update(kDeltaTime);
+	// カットインはゆっくりにしていない、実際の時間で進める
+	frameCutIn_->Update(kDeltaTime);
 	bossPhaseBannerUI_->Update(kDeltaTime);
 	bossRingHintUI_->Update(kDeltaTime);
 	// プレイ会用の設定で閉じているゲートの前に、台の上を歩いて来たら「いまは遊べないよ!!」を出す
@@ -699,6 +746,16 @@ void GameScene::UpdateGameplay(){
 		keyTargetMarker_->Update(isKeyTargetNear && !hasDestroyedFirstKeyTarget_,nearestKeyTargetPos,cameraPos,cameraForward,activeCamera->GetViewProjectionMatrix(),kDeltaTime);
 	}
 
+	// 枠の遊び方の案内を、枠を立てている・力が付いている場面に合わせて出す
+	// 操作の案内と同じ場所に出すため、操作の案内より先に決め、出している間は操作の案内を待たせる
+	FrameTutorialHints::Situation frameTutorialSituation;
+	frameTutorialSituation.isRiding = isGameplayActive && player_->IsOnRail();
+	frameTutorialSituation.isChoosing = frameChoice_->IsChoosing();
+	frameTutorialSituation.choosingFrameCount = frameChoice_->GetChoosingFrameCount();
+	frameTutorialSituation.hasPlayerPower = frameChoice_->HasPlayerPower();
+	frameTutorialSituation.hasEnemyPower = hasEnemyPower;
+	frameTutorialHints_->Update(frameTutorialSituation,kDeltaTime);
+
 	// 操作の案内を、台の上・レールの上での操作に合わせて進める
 	TutorialHints::Situation tutorialSituation;
 	tutorialSituation.isOnPlatform = isPlayerMovable;
@@ -712,6 +769,7 @@ void GameScene::UpdateGameplay(){
 	tutorialSituation.hasFiredHomingShot = hasFiredHomingShot;
 	// 飛び移り方の案内は、この後で求めるため前のフレームに出した側で調べる
 	tutorialSituation.isRailSwitchPromptShown = lastRailSwitchSide_ != 0;
+	tutorialSituation.isFrameHintShown = frameTutorialHints_->IsShowing();
 	tutorialHints_->Update(tutorialSituation,kDeltaTime);
 
 	// 鍵の的を壊して出た、まだ乗っていないレールへ飛び移れるときは、そのレールがある側に押すキーを出す

@@ -13,15 +13,16 @@ class Obj3dCommon;
 class InkEffectManager;
 class TargetManager;
 class GoalTarget;
+class EnemyManager;
 
 /// <summary>
 /// サブウェポン(Q)の弾の管理
-/// Q を押した瞬間に画面に映っている的(普通の的・鍵の的・ゴールの的)のうち、プレイヤーから近い的を最大3つ選び、背中のタンクから3発の弾を飛ばす。
+/// Q を押した瞬間に画面に映っている的(普通の的・鍵の的・ゴールの的)と雑魚敵のうち、プレイヤーから近いものを最大3つ選び、背中のタンクから3発の弾を飛ばす。
 /// 的が3つなら1発ずつ、2つなら近い方に2発、1つなら3発ともその的へ飛ばす。
-/// ほかのサブの弾がもう向かっている的は選ばない(ゴールの的は体力があり、何発も当てる的のため、向かっている弾があっても選ぶ)。
+/// ほかのサブの弾がもう向かっている的は選ばない(ゴールの的・雑魚敵は体力があり、何発も当てる相手のため、向かっている弾があっても選ぶ)。
 /// 弾は後ろへ出てから左・上・右へ扇のように開き、曲がって的へ向かう。撃つ瞬間に、狙っていない的の近くを通らない進路を選ぶ。
-/// 決めた時間で必ず的に着く(並走して動くゴールの的は、飛んでいる間も行き先を的の今の位置に合わせ直す)。
-/// 着いたときに、普通の的・鍵の的は生きていれば壊し、ゴールの的は体力を減らす。
+/// 決めた時間で必ず的に着く(並走して動くゴールの的・往復して動く雑魚敵は、飛んでいる間も行き先を今の位置に合わせ直す)。
+/// 着いたときに、普通の的・鍵の的は生きていれば壊し、ゴールの的・雑魚敵は体力を減らす。
 /// メインの弾などに先に壊されていたら、その位置でしぶきを出して消える(まわりの的は壊さない)。
 /// 飛んでいる途中は何にも当たらない。
 /// </summary>
@@ -39,6 +40,8 @@ public:
 
 	// 飛んでいる弾から垂れるインクの粒と、壊れていた的に着いたときのしぶきを出す演出を設定する(設定しなければ出さない)
 	void SetInkEffect(InkEffectManager* inkEffect){ inkEffect_ = inkEffect; }
+	// ゴールの的・雑魚敵へ与えるダメージの倍率を設定する(戦いの枠の力で変える。1で通常。メインの弾と同じ倍率を渡す)
+	void SetDamageRate(float rate){ damageRate_ = rate; }
 
 	/// <summary>
 	/// 狙う的を選んで3発撃つ(狙える的が無いとき、使い回す弾が足りないときは撃たない)
@@ -48,16 +51,18 @@ public:
 	/// <param name="viewProjection">カメラのビュー・プロジェクション行列(画面に映っている的に限るのに使う)</param>
 	/// <param name="targets">狙う的(普通の的・鍵の的)</param>
 	/// <param name="goalTarget">狙うゴールの的(現れていて、まだ壊れていないときだけ狙う)</param>
+	/// <param name="enemies">狙う雑魚敵(生きているものだけ狙う)</param>
 	/// <returns>撃ったとき true</returns>
-	bool Fire(const Vector3& playerPosition,const Vector3& cameraForward,const Matrix4x4& viewProjection,const TargetManager& targets,const GoalTarget& goalTarget);
+	bool Fire(const Vector3& playerPosition,const Vector3& cameraForward,const Matrix4x4& viewProjection,const TargetManager& targets,const GoalTarget& goalTarget,const EnemyManager& enemies);
 
 	/// <summary>
-	/// 弾を進め、着いた弾の的を壊す・ゴールの的の体力を減らす(的の Update() の後、ゴールの的の Update() の前に呼ぶ)
+	/// 弾を進め、着いた弾の的を壊す・ゴールの的と雑魚敵の体力を減らす(的の Update() の後、ゴールの的の Update() の前に呼ぶ)
 	/// </summary>
 	/// <param name="deltaTime">経過時間(秒)</param>
 	/// <param name="targets">着いた弾が壊す的</param>
 	/// <param name="goalTarget">着いた弾が体力を減らすゴールの的</param>
-	void Update(float deltaTime,TargetManager& targets,GoalTarget& goalTarget);
+	/// <param name="enemies">着いた弾が体力を減らす雑魚敵</param>
+	void Update(float deltaTime,TargetManager& targets,GoalTarget& goalTarget,EnemyManager& enemies);
 
 	// 飛んでいる弾を描画する
 	void Draw();
@@ -66,10 +71,11 @@ public:
 	void Clear();
 
 private:
-	// 狙う的(普通の的・鍵の的は番号で、ゴールの的は isGoal で表す)
+	// 狙う的(普通の的・鍵の的・雑魚敵は番号で、ゴールの的は isGoal で表す)
 	struct AimTarget{
-		int index = -1;      // 的の番号(ゴールの的のときは使わない)
-		bool isGoal = false; // ゴールの的か
+		int index = -1;       // 的の番号(isEnemy のときは雑魚敵の番号。ゴールの的のときは使わない)
+		bool isGoal = false;  // ゴールの的か
+		bool isEnemy = false; // 雑魚敵か
 	};
 
 	// 1発の弾
@@ -96,15 +102,16 @@ private:
 	};
 
 	/// <summary>
-	/// 狙う的を、画面に映っていて範囲内にある生きている的(ゴールの的を含む)から、プレイヤーに近い順に選ぶ
-	/// ほかの弾がもう向かっている的は選ばない(ゴールの的は選ぶ)
+	/// 狙う的を、画面に映っていて範囲内にある生きている的(ゴールの的・雑魚敵を含む)から、プレイヤーに近い順に選ぶ
+	/// ほかの弾がもう向かっている的は選ばない(ゴールの的・雑魚敵は選ぶ)
 	/// </summary>
 	/// <param name="playerPosition">プレイヤーの位置</param>
 	/// <param name="viewProjection">カメラのビュー・プロジェクション行列</param>
 	/// <param name="targets">的</param>
 	/// <param name="goalTarget">ゴールの的</param>
+	/// <param name="enemies">雑魚敵</param>
 	/// <param name="outTargets">選んだ的(近い順。最大で1回に撃つ弾の数)</param>
-	void SelectTargets(const Vector3& playerPosition,const Matrix4x4& viewProjection,const TargetManager& targets,const GoalTarget& goalTarget,std::vector<AimTarget>& outTargets) const;
+	void SelectTargets(const Vector3& playerPosition,const Matrix4x4& viewProjection,const TargetManager& targets,const GoalTarget& goalTarget,const EnemyManager& enemies,std::vector<AimTarget>& outTargets) const;
 
 	/// <summary>
 	/// 1発の進路(3次ベジェ曲線の制御点)を決める
@@ -116,8 +123,9 @@ private:
 	/// <param name="aim">狙う的</param>
 	/// <param name="targets">的(よける的を調べるのに使う)</param>
 	/// <param name="goalTarget">ゴールの的(よける的を調べるのに使う)</param>
+	/// <param name="enemies">雑魚敵(狙う敵の位置を求めるのに使う)</param>
 	/// <returns>進路の制御点</returns>
-	std::array<Vector3,4> PlanPath(const LaunchFrame& frame,float slotAngle,const AimTarget& aim,const TargetManager& targets,const GoalTarget& goalTarget) const;
+	std::array<Vector3,4> PlanPath(const LaunchFrame& frame,float slotAngle,const AimTarget& aim,const TargetManager& targets,const GoalTarget& goalTarget,const EnemyManager& enemies) const;
 
 	/// <summary>
 	/// 進路が、狙っていない生きている的(ゴールの的を含む)の近くを通る数を数える
@@ -130,7 +138,7 @@ private:
 	int CountPathObstacles(const std::array<Vector3,4>& controlPoints,const AimTarget& aim,const TargetManager& targets,const GoalTarget& goalTarget) const;
 
 	// 狙う的の今の中心の座標を取得する
-	static const Vector3& GetAimPosition(const AimTarget& aim,const TargetManager& targets,const GoalTarget& goalTarget);
+	static Vector3 GetAimPosition(const AimTarget& aim,const TargetManager& targets,const GoalTarget& goalTarget,const EnemyManager& enemies);
 
 	// 進路の進行度 t(0〜1)の位置を求める
 	static Vector3 EvaluatePath(const std::array<Vector3,4>& controlPoints,float t);
@@ -139,6 +147,13 @@ private:
 
 	// 弾の描画用の行列を更新する(球を進む向きへ少し伸ばす)
 	void UpdateShotTransform(Shot& shot,const Vector3& position,const Vector3& direction);
+
+	/// <summary>
+	/// 1発が当たったときに与えるダメージを、倍率を掛けて求める(メインの弾と同じく、整数にならない端数は次の弾へ持ち越す)
+	/// </summary>
+	/// <param name="baseDamage">倍率を掛ける前のダメージ(調整項目)</param>
+	/// <returns>与えるダメージ</returns>
+	int ConsumeDamage(int baseDamage);
 
 	Obj3dCommon* objCommon_ = nullptr;
 
@@ -150,6 +165,10 @@ private:
 
 	// 軌跡の粒・しぶきを出す演出(GameScene が持つものを借りる)
 	InkEffectManager* inkEffect_ = nullptr;
+
+	// 与えるダメージの倍率と、次の弾へ持ち越すダメージの端数
+	float damageRate_ = 1.0f;
+	float damageCarry_ = 0.0f;
 
 	// 1回に撃つ弾の数
 	static constexpr int kShotsPerVolley = 3;
@@ -168,6 +187,8 @@ private:
 	static constexpr float kDefaultFlightTime = 0.6f;
 	// ゴールの的に1発当たったときに減らす体力の初期値(メインの弾1発と同じ。保存済みJSONがあればそちらが優先される)
 	static constexpr int kDefaultGoalDamage = 1;
+	// 雑魚敵に1発当たったときに減らす体力の初期値(メインの弾1発と同じ。保存済みJSONがあればそちらが優先される)
+	static constexpr int kDefaultEnemyDamage = 1;
 	// 的に着くまでの時間として設定できる下限(秒。0にすると進行度を求められないため)
 	static constexpr float kMinFlightTime = 0.05f;
 
@@ -206,4 +227,6 @@ private:
 	static constexpr int kPopSplashCount = 6;
 	// 向きを求められないとみなす長さ
 	static constexpr float kDirectionEpsilon = 0.0001f;
+	// ダメージの端数を切り捨てるときに足す、小数の誤差の分の余裕(0.5 倍を2発当てたときに、誤差で 0.999… になって切り捨てられないようにする)
+	static constexpr float kDamageRoundingTolerance = 0.0001f;
 };

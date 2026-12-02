@@ -4,6 +4,7 @@
 #include "InkEffectManager.h"
 #include "ImGuiManager.h"
 #include "Editor/EnemyEditor.h"
+#include <cmath>
 
 EnemyManager::EnemyManager() = default;
 EnemyManager::~EnemyManager() = default;
@@ -122,6 +123,33 @@ void EnemyManager::CheckHitByBullets(PlayerBulletManager& bullets){
 	}
 }
 
+// 指定した番号の敵が生きているか
+bool EnemyManager::IsEnemyAlive(int index) const{
+	return index >= 0 && index < GetEnemyCount() && enemies_[index]->IsAlive();
+}
+
+// 指定した番号の敵の当たり判定の球の中心を取得
+Vector3 EnemyManager::GetEnemyCenter(int index) const{
+	if(index < 0 || index >= GetEnemyCount()){
+		return {0.0f, 0.0f, 0.0f};
+	}
+	return enemies_[index]->GetHitSphere().center;
+}
+
+// 指定した番号の敵の体力を減らし、当たったところに火花を出す
+// メインの弾が当たったとき(CheckHitByBullets)と同じ見せ方にする
+bool EnemyManager::DamageEnemy(int index,int damage){
+	if(!IsEnemyAlive(index)){
+		return false;
+	}
+	Enemy& enemy = *enemies_[index];
+	if(inkEffect_){
+		inkEffect_->EmitSpark(enemy.GetPosition());
+	}
+	enemy.TakeDamage(damage);
+	return true;
+}
+
 // レティクルの方向が当たり判定の球を通る敵のうち、カメラに一番近いものを探す
 bool EnemyManager::FindAimedEnemy(const Vector3& cameraPosition,const Vector3& cameraForward,float minDistance,Vector3& outPosition,float& outDistance) const{
 	bool isFound = false;
@@ -147,6 +175,51 @@ bool EnemyManager::FindAimedEnemy(const Vector3& cameraPosition,const Vector3& c
 		}
 	}
 	return isFound;
+}
+
+// レティクルの方向から決めた角度の内側にいる敵のうち、レティクルに一番近いものを探す
+// なす角は余弦のまま比べ(余弦が大きいほど角度が小さい)、逆三角関数を省く
+bool EnemyManager::FindAimAssistTarget(const Vector3& cameraPosition,const Vector3& cameraForward,float maxAngle,float maxDistance,Vector3& outPosition) const{
+	const float minCos = std::cos(maxAngle);
+	float bestCos = minCos;
+	bool isFound = false;
+	for(const auto& enemy : enemies_){
+		if(!enemy->IsAlive()) continue;
+
+		const Vector3 center = enemy->GetHitSphere().center;
+		const Vector3 toCenter = center - cameraPosition;
+		const float distance = Length(toCenter);
+		if(distance <= 0.0f || distance > maxDistance) continue;
+
+		const float cosAngle = Dot(toCenter,cameraForward) / distance;
+		if(cosAngle < bestCos) continue;
+
+		bestCos = cosAngle;
+		outPosition = center;
+		isFound = true;
+	}
+	return isFound;
+}
+
+// 全ての敵に、枠の力が付いているかを設定する
+void EnemyManager::SetPowerColor(bool hasPower,const Vector4& powerColor){
+	for(auto& enemy : enemies_){
+		enemy->SetPowerColor(hasPower,powerColor);
+	}
+}
+
+// 生きている敵それぞれに、枠の力が付いた瞬間の演出を出す
+int EnemyManager::EmitPowerUpEffects(const Vector4& powerColor){
+	if(!inkEffect_){
+		return 0;
+	}
+	int emittedCount = 0;
+	for(const auto& enemy : enemies_){
+		if(!enemy->IsAlive()) continue;
+		inkEffect_->EmitPowerUp(enemy->GetHitSphere().center,powerColor);
+		++emittedCount;
+	}
+	return emittedCount;
 }
 
 // 全ての敵を初期状態に戻す

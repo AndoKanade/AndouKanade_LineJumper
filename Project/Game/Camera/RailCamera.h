@@ -46,6 +46,18 @@ public:
 	void TurnAimToward(const Vector3& basePosition,const Vector3& baseRotation,const Vector3& target);
 
 	/// <summary>
+	/// 照準を寄せる点(レティクルの近くにいる雑魚敵の中心)を設定する(FPS のようなエイム補正)
+	/// 次の Update() で、レティクルがこの点に近いほど強く、照準をこの点へ寄せる。毎フレーム設定し直す(設定しなかったフレームは寄せない)
+	/// </summary>
+	/// <param name="hasTarget">照準を寄せる点があるか</param>
+	/// <param name="target">照準を寄せる点</param>
+	void SetAimAssistTarget(bool hasTarget,const Vector3& target);
+	// 照準を寄せ始める、レティクルの方向からの角度(ラジアン。調整項目)
+	float GetAimAssistAngle() const;
+	// 照準を寄せる相手を探す、カメラからの距離(調整項目。弾が届かない遠くの敵には寄せない)
+	float GetAimAssistRange() const;
+
+	/// <summary>
 	/// 更新処理(位置・向き・前方/右方向ベクトルを計算し、プレイ用カメラに反映する)
 	/// </summary>
 	/// <param name="basePosition">カメラ・プレイヤーの共通の基準位置</param>
@@ -67,12 +79,31 @@ public:
 	const Vector3& GetRight() const{ return right_; }
 
 private:
+	/// <summary>
+	/// カメラの回転の中心(基準位置より少し上)から指定した点を向く、左右・上下の向きを求める
+	/// カメラは回転の中心から向きの後ろ側へ離して置くため、この向きにするとレティクルがその点に重なる
+	/// </summary>
+	/// <param name="basePosition">カメラ・プレイヤーの共通の基準位置</param>
+	/// <param name="heightOffset">回転の中心の、基準位置からの高さ</param>
+	/// <param name="target">向く点</param>
+	/// <param name="outYaw">左右の向き(Y軸回転)</param>
+	/// <param name="outPitch">上下の向き(X軸回転)</param>
+	/// <returns>向きが求まったときtrue(点が回転の中心と重なっているときはfalse)</returns>
+	bool ComputeAimAngles(const Vector3& basePosition,float heightOffset,const Vector3& target,float& outYaw,float& outPitch) const;
+
+	// 照準を寄せる点があれば、レティクルがその点に近いほど強く照準オフセットを寄せる(追従させた向きを求めた後に呼ぶ)
+	void ApplyAimAssist(const Vector3& basePosition,float heightOffset,float aimPitchLimit,float deltaTime);
+
 	// 調整項目を登録したGlobalVariablesのグループ名
 	std::string paramGroup_;
 
 	// プレイヤー入力によるカメラの照準オフセット(レールの向きに上乗せする)
 	float aimYawOffset_ = 0.0f;   // 左右(Y軸回転)
 	float aimPitchOffset_ = 0.0f; // 上下(X軸回転)
+
+	// 照準を寄せる点(レティクルの近くにいる雑魚敵の中心)と、このフレームで設定されたか
+	Vector3 aimAssistTarget_ = {0.0f, 0.0f, 0.0f};
+	bool hasAimAssistTarget_ = false;
 
 	// 基準向きに遅れて追従させた向き(レールの曲がりで画面が急に回らないようにする)
 	Vector3 followRotation_ = {0.0f, 0.0f, 0.0f};
@@ -114,6 +145,12 @@ private:
 	static constexpr float kDefaultMouseSensitivity = 0.0004f;
 	// 上下の可動範囲(約29度)
 	static constexpr float kDefaultAimPitchLimit = 0.5f;
+	// エイム補正: 照準を寄せ始める、レティクルの方向からの角度(ラジアン。約7度)
+	static constexpr float kDefaultAimAssistAngle = 0.12f;
+	// エイム補正: 照準を寄せる強さ(レティクルが相手の中心にあるときの、1秒あたりに残りのずれを縮める割合の指数。範囲の端では0)
+	static constexpr float kDefaultAimAssistStrength = 8.0f;
+	// エイム補正: 照準を寄せる相手を探す、カメラからの距離(弾がまっすぐ飛ぶ射程10と、射程を過ぎて落ちながら進む分5に、カメラとプレイヤーの間3を足した距離)
+	static constexpr float kDefaultAimAssistRange = 18.0f;
 
 	// カメラを地面・スタート台の面から離しておく距離(近平面がめり込んで裏側が映らない距離)
 	static constexpr float kCollisionRadius = 0.3f;

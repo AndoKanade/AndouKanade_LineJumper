@@ -51,6 +51,9 @@ void RailCamera::Initialize(const std::string& paramGroup){
 	// 照準(エイム)まわりの手触り調整用パラメータ(照準操作はマウスで行う)
 	gv->AddItem(paramGroup_,"mouseSensitivity",kDefaultMouseSensitivity); // マウス1移動量あたりの回転量(ラジアン)
 	gv->AddItem(paramGroup_,"aimPitchLimit",kDefaultAimPitchLimit);       // 上下の可動範囲(左右は360度振り向けるため制限しない)
+	gv->AddItem(paramGroup_,"aimAssistAngle",kDefaultAimAssistAngle);       // エイム補正: 照準を寄せ始める角度(ラジアン。0で補正なし)
+	gv->AddItem(paramGroup_,"aimAssistStrength",kDefaultAimAssistStrength); // エイム補正: 照準を寄せる強さ
+	gv->AddItem(paramGroup_,"aimAssistRange",kDefaultAimAssistRange);       // エイム補正: 照準を寄せる相手を探す距離
 }
 
 // 照準オフセットを初期状態に戻す
@@ -81,13 +84,11 @@ void RailCamera::TurnAimToward(const Vector3& basePosition,const Vector3& baseRo
 	const float pitchFollowRate = gv->GetFloatValue(paramGroup_,"cameraPitchFollowRate");
 
 	// カメラの回転の中心(基準位置より少し上)から、指定した点への向き
-	const Vector3 toTarget = {target.x - basePosition.x, target.y - (basePosition.y + heightOffset), target.z - basePosition.z};
-	const float distance = Length(toTarget);
-	if(distance < kMinAimTargetDistance){
+	float targetYaw = 0.0f;
+	float targetPitch = 0.0f;
+	if(!ComputeAimAngles(basePosition,heightOffset,target,targetYaw,targetPitch)){
 		return;
 	}
-	const float targetYaw = std::atan2(toTarget.x,toTarget.z);
-	const float targetPitch = -std::asin(std::clamp(toTarget.y / distance,-1.0f,1.0f));
 
 	// 基準の向きから見た、指定した点への照準オフセット
 	// 上下は、追従の行き先(レールの傾きを割合で弱めた向き)から見たオフセットにする
@@ -98,6 +99,63 @@ void RailCamera::TurnAimToward(const Vector3& basePosition,const Vector3& baseRo
 	followRotation_.x -= newPitchOffset - aimPitchOffset_;
 	aimYawOffset_ = newYawOffset;
 	aimPitchOffset_ = newPitchOffset;
+}
+
+// 照準を寄せる点を設定する
+void RailCamera::SetAimAssistTarget(bool hasTarget,const Vector3& target){
+	hasAimAssistTarget_ = hasTarget;
+	aimAssistTarget_ = target;
+}
+
+// 照準を寄せ始める角度を取得
+float RailCamera::GetAimAssistAngle() const{
+	return GlobalVariables::GetInstance()->GetFloatValue(paramGroup_,"aimAssistAngle");
+}
+
+// 照準を寄せる相手を探す距離を取得
+float RailCamera::GetAimAssistRange() const{
+	return GlobalVariables::GetInstance()->GetFloatValue(paramGroup_,"aimAssistRange");
+}
+
+// カメラの回転の中心から指定した点を向く、左右・上下の向きを求める
+bool RailCamera::ComputeAimAngles(const Vector3& basePosition,float heightOffset,const Vector3& target,float& outYaw,float& outPitch) const{
+	const Vector3 toTarget = {target.x - basePosition.x, target.y - (basePosition.y + heightOffset), target.z - basePosition.z};
+	const float distance = Length(toTarget);
+	if(distance < kMinAimTargetDistance){
+		return false;
+	}
+	outYaw = std::atan2(toTarget.x,toTarget.z);
+	outPitch = -std::asin(std::clamp(toTarget.y / distance,-1.0f,1.0f));
+	return true;
+}
+
+// 照準を寄せる点があれば、照準オフセットをその点へ寄せる
+// 今の向き(追従させた向き + 照準オフセット)と、その点を向く向きのずれを、指数的に縮める
+// 寄せる強さは、ずれが寄せ始める角度に近いほど弱く(端では0)、真ん中に近いほど強くし、範囲に入った瞬間に急に引っ張られたように感じないようにする
+void RailCamera::ApplyAimAssist(const Vector3& basePosition,float heightOffset,float aimPitchLimit,float deltaTime){
+	GlobalVariables* gv = GlobalVariables::GetInstance();
+	const float assistAngle = gv->GetFloatValue(paramGroup_,"aimAssistAngle");
+	const float assistStrength = gv->GetFloatValue(paramGroup_,"aimAssistStrength");
+	if(assistAngle <= 0.0f){
+		return;
+	}
+
+	float targetYaw = 0.0f;
+	float targetPitch = 0.0f;
+	if(!ComputeAimAngles(basePosition,heightOffset,aimAssistTarget_,targetYaw,targetPitch)){
+		return;
+	}
+	const float yawError = WrapAngle(targetYaw - (followRotation_.y + aimYawOffset_),kPi);
+	const float pitchError = targetPitch - (followRotation_.x + aimPitchOffset_);
+	const float angleError = std::sqrt(yawError * yawError + pitchError * pitchError);
+	if(angleError >= assistAngle){
+		return;
+	}
+
+	const float pullSharpness = assistStrength * (1.0f - angleError / assistAngle);
+	const float pullRate = 1.0f - std::exp(-pullSharpness * deltaTime);
+	aimYawOffset_ = WrapAngle(aimYawOffset_ + yawError * pullRate,kPi);
+	aimPitchOffset_ = std::clamp(aimPitchOffset_ + pitchError * pullRate,-aimPitchLimit,aimPitchLimit);
 }
 
 // 更新処理
@@ -159,6 +217,13 @@ void RailCamera::Update(const Vector3& basePosition,const Vector3& baseRotation,
 		followRotation_.y += WrapAngle(baseRotation.y + yawLead - followRotation_.y,kPi) * followRate;
 		followRotation_.z += WrapAngle(baseRotation.z - followRotation_.z,kPi) * followRate;
 	}
+
+	// レティクルを雑魚敵の近くへ持っていったときは、照準をその敵の中心へ寄せる(照準の入力を受け付けている間だけ)
+	// 寄せる点は毎フレーム設定し直すため、使い終えたら忘れる
+	if(isInputEnabled && hasAimAssistTarget_ && deltaTime > 0.0f){
+		ApplyAimAssist(basePosition,heightOffset,aimPitchLimit,deltaTime);
+	}
+	hasAimAssistTarget_ = false;
 
 	// 追従させた向き + 照準オフセットを最終的なカメラの向きとする
 	rotation_ = {followRotation_.x + aimPitchOffset_, followRotation_.y + aimYawOffset_, followRotation_.z};

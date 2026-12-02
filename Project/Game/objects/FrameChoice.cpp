@@ -20,6 +20,9 @@ namespace{
 	// 縁・塗りに使う白い板のモデルと、2Dの縁・塗り・色づけに使う白い画像(色は板・スプライトの色で付ける)
 	const std::string kQuadModel = "FrameChoice/frameQuad.obj";
 	const std::string kWhiteTexture = "resource/FrameChoice/frameWhite.png";
+	// 力が付いている間に画面のまわりに出す枠(画面と同じ大きさ)と、残り時間の札(白い所に枠の色を掛ける。tools/generate_frame_cutin_assets.py で生成する)
+	const std::string kPowerFrameTexture = "resource/FrameChoice/powerFrame.png";
+	const std::string kPowerTagTexture = "resource/FrameChoice/powerTag.png";
 	// 上向き(ワールド座標)
 	constexpr Vector3 kWorldUp = {0.0f, 1.0f, 0.0f};
 	// 白(画像の色をそのまま出す)
@@ -54,6 +57,11 @@ namespace{
 	Vector4 WithAlpha(const Vector4& color,float alpha){
 		return {color.x, color.y, color.z, color.w * alpha};
 	}
+
+	// 2つの色を割合で混ぜた色を返す
+	Vector4 LerpColor(const Vector4& from,const Vector4& to,float t){
+		return {Lerp(from.x,to.x,t), Lerp(from.y,to.y,t), Lerp(from.z,to.z,t), Lerp(from.w,to.w,t)};
+	}
 }
 
 FrameChoice::FrameChoice() = default;
@@ -69,6 +77,8 @@ void FrameChoice::Initialize(Obj3dCommon* objCommon,SpriteCommon* spriteCommon,c
 	modelManager->LoadModel(kQuadModel);
 	TextureManager* textureManager = TextureManager::GetInstance();
 	textureManager->LoadTexture(kWhiteTexture);
+	textureManager->LoadTexture(kPowerFrameTexture);
+	textureManager->LoadTexture(kPowerTagTexture);
 	for(int kind = 0; kind < FrameKind::Count; ++kind){
 		modelManager->LoadModel(FrameKind::kLabelModels[kind]);
 		textureManager->LoadTexture(FrameKind::kLabelTextures[kind]);
@@ -113,10 +123,21 @@ void FrameChoice::Initialize(Obj3dCommon* objCommon,SpriteCommon* spriteCommon,c
 			sprites.labels[kind]->SetAnchorPoint(kCenterAnchor);
 		}
 	}
-	for(auto& edge : borderEdges_){
-		edge = makeWhiteSprite();
-	}
 	tint_ = makeWhiteSprite();
+
+	// 画面のまわりの枠は、画面の真ん中を中心に大きさを変えるため、画像の中心を基準点にする
+	borderFrame_ = std::make_unique<Sprite>();
+	borderFrame_->Initialize(spriteCommon_,kPowerFrameTexture);
+	borderFrame_->SetAnchorPoint(kCenterAnchor);
+	// 札とゲージは左上を基準点にして、左上と大きさで置く(ゲージは幅を縮めて残り時間を見せる)
+	tag_ = std::make_unique<Sprite>();
+	tag_->Initialize(spriteCommon_,kPowerTagTexture);
+	tagGauge_ = makeWhiteSprite();
+	for(int kind = 0; kind < FrameKind::Count; ++kind){
+		tagIcons_[kind] = std::make_unique<Sprite>();
+		tagIcons_[kind]->Initialize(spriteCommon_,FrameKind::kLabelTextures[kind]);
+		tagIcons_[kind]->SetAnchorPoint(kCenterAnchor);
+	}
 
 	GlobalVariables* gv = GlobalVariables::GetInstance();
 	gv->AddItem(paramGroup_,kPlaceDistanceKey,kDefaultPlaceDistance);             // 枠を立てる、レールに沿って先の距離
@@ -152,11 +173,32 @@ void FrameChoice::Reset(){
 	}
 	chosenIndex_ = -1;
 	isChosenPending_ = false;
+	isEnemyPoweredPending_ = false;
 	ClearPowers();
+	releaseKind_ = FrameKind::kNone;
+	releaseRemainingRate_ = 0.0f;
 	isFrameObjectVisible_.fill(false);
 	isChosenSpriteVisible_ = false;
 	isBorderVisible_ = false;
 	isTintVisible_ = false;
+}
+
+// ステージが終わったときに、付いている力をすぐ消す
+// プレイヤーに力が付いていて画面のまわりの枠を出していたときだけ、消える動きを見せる(それ以外は何も出ていない状態に戻すだけ)
+void FrameChoice::Release(){
+	const bool hasBorder = state_ == State::Active && FrameKind::IsValid(playerKind_);
+	if(!hasBorder){
+		Reset();
+		return;
+	}
+	const Params params = LoadParams();
+	releaseKind_ = playerKind_;
+	releaseRemainingRate_ = (params.activeDuration > 0.0f)?std::clamp(1.0f - powerTimer_ / params.activeDuration,0.0f,1.0f):0.0f;
+	ClearPowers();
+	isChosenPending_ = false;
+	isEnemyPoweredPending_ = false;
+	state_ = State::Releasing;
+	stateTimer_ = 0.0f;
 }
 
 // 枠を立てる、プレイヤーからレールに沿って先の距離を取得
@@ -201,6 +243,7 @@ void FrameChoice::Begin(int leftKind,int rightKind,const Vector3& anchorPosition
 
 	chosenIndex_ = -1;
 	isChosenPending_ = false;
+	isEnemyPoweredPending_ = false;
 	state_ = State::Choosing;
 	stateTimer_ = 0.0f;
 }
@@ -268,6 +311,11 @@ void FrameChoice::Update(float deltaTime,const Vector3& basePosition,const Vecto
 			stateTimer_ = 0.0f;
 		}
 		break;
+	case State::Releasing:
+		if(stateTimer_ >= kReleaseDuration){
+			Reset();
+		}
+		break;
 	case State::Idle:
 	case State::Active:
 		break;
@@ -314,10 +362,11 @@ void FrameChoice::Draw2D(){
 	if(isTintVisible_){
 		tint_->Draw();
 	}
-	if(isBorderVisible_){
-		for(auto& edge : borderEdges_){
-			edge->Draw();
-		}
+	if(isBorderVisible_ && FrameKind::IsValid(borderKind_)){
+		borderFrame_->Draw();
+		tag_->Draw();
+		tagGauge_->Draw();
+		tagIcons_[borderKind_]->Draw();
 	}
 	if(isChosenSpriteVisible_ && chosenIndex_ >= 0){
 		FrameSprites& sprites = frameSprites_[chosenIndex_];
@@ -337,6 +386,26 @@ bool FrameChoice::ConsumeChosen(Vector3& outPosition){
 	isChosenPending_ = false;
 	outPosition = frames_[chosenIndex_].center;
 	return true;
+}
+
+// このフレームで敵に力が付いたかを取得し、付いていれば敵に力を渡した枠を返す
+// 選ばれた枠の力はプレイヤーに付いたため除き、選ばれなかった枠(どれも選ばれなかったときはすべての枠)を返す
+int FrameChoice::ConsumeEnemyPowered(std::array<GivenFrame,kMaxGivenFrameCount>& outFrames){
+	if(!isEnemyPoweredPending_){
+		return 0;
+	}
+	isEnemyPoweredPending_ = false;
+	int count = 0;
+	for(int i = 0; i < static_cast<int>(frames_.size()) && count < kMaxGivenFrameCount; ++i){
+		if(i == chosenIndex_ || !FrameKind::IsValid(frames_[i].kind)){
+			continue;
+		}
+		outFrames[count].kind = frames_[i].kind;
+		outFrames[count].center = frames_[i].center;
+		outFrames[count].color = FrameKind::kColors[frames_[i].kind];
+		++count;
+	}
+	return count;
 }
 
 // プレイヤーの与えるダメージの倍率(攻撃の枠)
@@ -367,6 +436,52 @@ float FrameChoice::GetEnemyDamageTakenRate() const{
 // 敵の時間の進む速さの倍率(速さの枠)
 float FrameChoice::GetEnemyTimeRate() const{
 	return enemyKinds_[FrameKind::Rapid]?GlobalVariables::GetInstance()->GetFloatValue(paramGroup_,kEnemyRapidTimeRateKey):1.0f;
+}
+
+// 今立てている枠の数
+int FrameChoice::GetChoosingFrameCount() const{
+	if(state_ != State::Choosing){
+		return 0;
+	}
+	int count = 0;
+	for(const Frame& frame : frames_){
+		if(FrameKind::IsValid(frame.kind)){
+			++count;
+		}
+	}
+	return count;
+}
+
+// 敵に付いている枠の力の色を取得する
+// 付いている力の中から、力が付いてからの経過時間で順に1つ選ぶ
+bool FrameChoice::GetEnemyPowerColor(Vector4& outColor) const{
+	if(!hasPower_){
+		return false;
+	}
+	int powerCount = 0;
+	for(bool hasKind : enemyKinds_){
+		if(hasKind){
+			++powerCount;
+		}
+	}
+	if(powerCount == 0){
+		return false;
+	}
+
+	// 何番目に付いている力の色を出すか(1つだけのときは常にその色)
+	const int colorOrder = static_cast<int>(powerTimer_ / kEnemyPowerColorCycleDuration) % powerCount;
+	int order = 0;
+	for(int kind = 0; kind < FrameKind::Count; ++kind){
+		if(!enemyKinds_[kind]){
+			continue;
+		}
+		if(order == colorOrder){
+			outColor = FrameKind::kColors[kind];
+			return true;
+		}
+		++order;
+	}
+	return false;
 }
 
 // 調整項目の値をまとめて読む(ImGui での編集がすぐ反映されるよう、毎フレーム読む)
@@ -487,12 +602,59 @@ void FrameChoice::UpdateSprites(const Params& params){
 		tintAlpha = params.tintAlpha * expandRate;
 	}
 
-	// 選んだ枠が画面の縁になっている間は、力の残り時間に合わせて縁を端から消していく
+	// 選んだ枠の力が付いている間は、画面のまわりに枠の色の枠を出し、右下の札のゲージで力の残り時間を見せる
+	// 枠は少し大きくから画面の大きさへ縮めてはめ込み、札は右の外から滑り込ませる。残りが少なくなったら両方を点滅させる
+	float borderAlpha = 0.0f;
+	float borderScale = 1.0f;
+	float tagSlide = 0.0f;
+	float remainingRate = 0.0f;
+	float borderWhiteRate = 0.0f;
+	borderKind_ = FrameKind::kNone;
 	if(state_ == State::Active && FrameKind::IsValid(playerKind_)){
-		const float remainingRate = (params.activeDuration > 0.0f)?std::clamp(1.0f - powerTimer_ / params.activeDuration,0.0f,1.0f):0.0f;
-		LayoutEdges(borderEdges_,screenMin,screenMax,params.borderThickness,remainingRate,FrameKind::kColors[playerKind_]);
-		isBorderVisible_ = true;
+		remainingRate = (params.activeDuration > 0.0f)?std::clamp(1.0f - powerTimer_ / params.activeDuration,0.0f,1.0f):0.0f;
+		const float appearRate = Easing::EaseOutCubic((std::min)(stateTimer_ / kBorderAppearDuration,1.0f));
+		borderScale = Lerp(kBorderAppearScale,1.0f,appearRate);
+		tagSlide = kTagSlideDistance * (1.0f - appearRate);
+		borderAlpha = appearRate;
+		if(params.activeDuration - powerTimer_ < kWarnDuration){
+			borderAlpha *= Lerp(kWarnMinAlpha,1.0f,(1.0f + std::cos(powerTimer_ * kWarnBlinkSpeed)) * kHalf);
+		}
+		borderKind_ = playerKind_;
 		tintAlpha = params.tintAlpha;
+	}
+	// 力が消えたら、枠と札も色づきと一緒に薄くしていく(ゲージは空のまま)
+	if(state_ == State::Ending && chosenIndex_ >= 0 && params.endDuration > 0.0f){
+		borderAlpha = (std::max)(1.0f - stateTimer_ / params.endDuration,0.0f);
+		borderKind_ = frames_[chosenIndex_].kind;
+	}
+	// ステージが終わって力を消すときは、枠を白く光らせてから外へ広げながら薄くし、札はゲージを空にしながら右へ抜けさせる
+	if(state_ == State::Releasing && FrameKind::IsValid(releaseKind_)){
+		const float releaseRate = (std::min)(stateTimer_ / kReleaseDuration,1.0f);
+		const float burstRate = Easing::EaseOutCubic(releaseRate);
+		borderScale = Lerp(1.0f,kReleaseScale,burstRate);
+		borderAlpha = 1.0f - releaseRate;
+		borderWhiteRate = kReleaseFlashRate * (1.0f - burstRate);
+		tagSlide = kTagSlideDistance * Easing::EaseInCubic(releaseRate);
+		remainingRate = releaseRemainingRate_ * (1.0f - burstRate);
+		borderKind_ = releaseKind_;
+		tintAlpha = params.tintAlpha * (1.0f - releaseRate);
+	}
+	isBorderVisible_ = borderAlpha > 0.0f && FrameKind::IsValid(borderKind_);
+	if(isBorderVisible_){
+		const Vector4 borderColor = WithAlpha(LerpColor(FrameKind::kColors[borderKind_],kWhite,borderWhiteRate),borderAlpha);
+		borderFrame_->SetPosition({screenWidth * kCenterAnchor.x, screenHeight * kCenterAnchor.y});
+		borderFrame_->SetSize({screenWidth * borderScale, screenHeight * borderScale});
+		borderFrame_->SetColor(borderColor);
+		borderFrame_->Update();
+
+		const Vector2 tagLeftTop = {screenWidth - kTagMargin - kTagSize.x + tagSlide, screenHeight - kTagMargin - kTagSize.y};
+		PlaceSprite(*tag_,tagLeftTop,kTagSize,borderColor);
+		PlaceSprite(*tagGauge_,{tagLeftTop.x + kTagGaugeLeftTop.x, tagLeftTop.y + kTagGaugeLeftTop.y},{kTagGaugeSize.x * remainingRate, kTagGaugeSize.y},borderColor);
+		Sprite& icon = *tagIcons_[borderKind_];
+		icon.SetPosition({tagLeftTop.x + kTagIconCenter.x, tagLeftTop.y + kTagIconCenter.y});
+		icon.SetSize({kTagIconSize, kTagIconSize});
+		icon.SetColor(WithAlpha(kWhite,borderAlpha));
+		icon.Update();
 	}
 
 	// 力が消えたら、色づきを薄くしていく
@@ -515,6 +677,7 @@ void FrameChoice::Choose(int frameIndex){
 	for(int i = 0; i < static_cast<int>(frames_.size()); ++i){
 		if(i != frameIndex && FrameKind::IsValid(frames_[i].kind)){
 			enemyKinds_[frames_[i].kind] = true;
+			isEnemyPoweredPending_ = true;
 		}
 	}
 	hasPower_ = true;
@@ -543,6 +706,7 @@ void FrameChoice::GiveAllToEnemy(){
 	for(const Frame& frame : frames_){
 		if(FrameKind::IsValid(frame.kind)){
 			enemyKinds_[frame.kind] = true;
+			isEnemyPoweredPending_ = true;
 		}
 	}
 	hasPower_ = true;

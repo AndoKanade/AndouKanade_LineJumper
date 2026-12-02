@@ -54,6 +54,21 @@ public:
 	// プレイヤーの弾と敵本体の当たり判定(当たった敵の体力を減らす)
 	void CheckHitByBullets(PlayerBulletManager& bullets);
 
+	// 敵の数を取得(サブウェポンで狙う敵を番号で選ぶのに使う)
+	int GetEnemyCount() const{ return static_cast<int>(enemies_.size()); }
+	// 指定した番号の敵が生きているか(範囲外の番号は false)
+	bool IsEnemyAlive(int index) const;
+	// 指定した番号の敵の当たり判定の球の中心を取得(範囲外の番号は原点)
+	Vector3 GetEnemyCenter(int index) const;
+
+	/// <summary>
+	/// 指定した番号の敵の体力を減らし、当たったところに火花を出す(サブウェポンの弾が着いたときに使う)
+	/// </summary>
+	/// <param name="index">敵の番号</param>
+	/// <param name="damage">減らす体力の量</param>
+	/// <returns>生きている敵に当たったときtrue(範囲外の番号・倒されていた敵はfalse)</returns>
+	bool DamageEnemy(int index,int damage);
+
 	/// <summary>
 	/// レティクルの方向(カメラの前方へ伸ばした線)が当たり判定の球を通る敵のうち、カメラに一番近いものを探す
 	/// 弾をその敵の中心へ向けて撃ち、レティクルを敵に重ねたときは狙った敵へ飛ぶようにするのに使う
@@ -65,6 +80,31 @@ public:
 	/// <param name="outDistance">カメラから見つかった敵までの、前方ベクトルに沿った距離</param>
 	/// <returns>狙えている敵がいるときtrue</returns>
 	bool FindAimedEnemy(const Vector3& cameraPosition,const Vector3& cameraForward,float minDistance,Vector3& outPosition,float& outDistance) const;
+
+	/// <summary>
+	/// 全ての敵に、枠の力が付いているかを設定する(付いている間は体をその枠の色で点滅させる)
+	/// </summary>
+	/// <param name="hasPower">敵に枠の力が付いているか</param>
+	/// <param name="powerColor">付いている枠の色</param>
+	void SetPowerColor(bool hasPower,const Vector4& powerColor);
+
+	/// <summary>
+	/// 生きている敵それぞれに、枠の力が付いた瞬間の演出(吸い込まれる光の粒・閃光・噴き上がるしぶき)を出す
+	/// </summary>
+	/// <param name="powerColor">敵に付いた枠の色</param>
+	/// <returns>演出を出した(生きている)敵の数</returns>
+	int EmitPowerUpEffects(const Vector4& powerColor);
+
+	/// <summary>
+	/// レティクルの方向(カメラの前方ベクトル)から決めた角度の内側にいる敵のうち、レティクルに一番近いものを探す(エイム補正で照準を寄せる相手に使う)
+	/// </summary>
+	/// <param name="cameraPosition">カメラの位置</param>
+	/// <param name="cameraForward">カメラの前方ベクトル(正規化済み)</param>
+	/// <param name="maxAngle">探す角度(ラジアン。前方ベクトルとのなす角がこれ以下の敵を探す)</param>
+	/// <param name="maxDistance">探す距離(カメラからこれより遠い敵は探さない)</param>
+	/// <param name="outPosition">見つかった敵の当たり判定の球の中心</param>
+	/// <returns>見つかったときtrue</returns>
+	bool FindAimAssistTarget(const Vector3& cameraPosition,const Vector3& cameraForward,float maxAngle,float maxDistance,Vector3& outPosition) const;
 
 	// 全ての敵を初期状態(体力満タン)に戻す
 	void Reset();

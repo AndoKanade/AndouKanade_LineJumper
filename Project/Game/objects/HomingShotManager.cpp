@@ -1,6 +1,7 @@
 #include "HomingShotManager.h"
 #include "TargetManager.h"
 #include "GoalTarget.h"
+#include "EnemyManager.h"
 #include "InkEffectManager.h"
 #include "Obj3D.h"
 #include "Obj3dCommon.h"
@@ -27,6 +28,7 @@ namespace{
 	constexpr const char* kRangeKey = "homingShotRange";
 	constexpr const char* kFlightTimeKey = "homingShotFlightTime";
 	constexpr const char* kGoalDamageKey = "homingShotGoalDamage";
+	constexpr const char* kEnemyDamageKey = "homingShotEnemyDamage";
 
 	/// <summary>
 	/// 点から線分までの最短距離の2乗を求める(進路がほかの的の近くを通るかを、進路の上で調べた点の間も含めて調べるのに使う)
@@ -60,6 +62,7 @@ void HomingShotManager::Initialize(Obj3dCommon* objCommon,const std::string& par
 	GlobalVariables::GetInstance()->AddItem(paramGroup_,kRangeKey,kDefaultRange);
 	GlobalVariables::GetInstance()->AddItem(paramGroup_,kFlightTimeKey,kDefaultFlightTime);
 	GlobalVariables::GetInstance()->AddItem(paramGroup_,kGoalDamageKey,static_cast<int32_t>(kDefaultGoalDamage));
+	GlobalVariables::GetInstance()->AddItem(paramGroup_,kEnemyDamageKey,static_cast<int32_t>(kDefaultEnemyDamage));
 
 	ModelManager::GetInstance()->LoadModel(kShotModelPath);
 
@@ -81,7 +84,7 @@ void HomingShotManager::Initialize(Obj3dCommon* objCommon,const std::string& par
 }
 
 // 狙う的を選んで3発撃つ
-bool HomingShotManager::Fire(const Vector3& playerPosition,const Vector3& cameraForward,const Matrix4x4& viewProjection,const TargetManager& targets,const GoalTarget& goalTarget){
+bool HomingShotManager::Fire(const Vector3& playerPosition,const Vector3& cameraForward,const Matrix4x4& viewProjection,const TargetManager& targets,const GoalTarget& goalTarget,const EnemyManager& enemies){
 	// 使い回す弾が1回分残っていなければ撃たない(途中までしか撃てないと、狙った的に弾が足りなくなるため)
 	const int freeCount = static_cast<int>(std::count_if(shots_.begin(),shots_.end(),[](const Shot& shot){ return !shot.isAlive; }));
 	if(freeCount < kShotsPerVolley){
@@ -95,7 +98,7 @@ bool HomingShotManager::Fire(const Vector3& playerPosition,const Vector3& camera
 	}
 
 	std::vector<AimTarget> selectedTargets;
-	SelectTargets(playerPosition,viewProjection,targets,goalTarget,selectedTargets);
+	SelectTargets(playerPosition,viewProjection,targets,goalTarget,enemies,selectedTargets);
 	if(selectedTargets.empty()){
 		return false;
 	}
@@ -115,7 +118,7 @@ bool HomingShotManager::Fire(const Vector3& playerPosition,const Vector3& camera
 	}
 	// 左へ開く弾ほど左にある的へ向かうよう、的を右の向きに沿った位置の順に並べ、進路が交差しにくくする
 	std::sort(assignedTargets.begin(),assignedTargets.end(),[&](const AimTarget& a,const AimTarget& b){
-		return Dot(GetAimPosition(a,targets,goalTarget) - frame.origin,frame.right) < Dot(GetAimPosition(b,targets,goalTarget) - frame.origin,frame.right);
+		return Dot(GetAimPosition(a,targets,goalTarget,enemies) - frame.origin,frame.right) < Dot(GetAimPosition(b,targets,goalTarget,enemies) - frame.origin,frame.right);
 	});
 
 	// 未使用の弾に、開く向きの順(左・上・右)で進路を決めて飛ばし始める
@@ -128,7 +131,7 @@ bool HomingShotManager::Fire(const Vector3& playerPosition,const Vector3& camera
 			continue;
 		}
 		shot.target = assignedTargets[slot];
-		shot.controlPoints = PlanPath(frame,kSlotAngles[slot],shot.target,targets,goalTarget);
+		shot.controlPoints = PlanPath(frame,kSlotAngles[slot],shot.target,targets,goalTarget,enemies);
 		shot.timer = 0.0f;
 		shot.trailTimer = 0.0f;
 		shot.isAlive = true;
@@ -138,12 +141,12 @@ bool HomingShotManager::Fire(const Vector3& playerPosition,const Vector3& camera
 }
 
 // 狙う的を選ぶ
-void HomingShotManager::SelectTargets(const Vector3& playerPosition,const Matrix4x4& viewProjection,const TargetManager& targets,const GoalTarget& goalTarget,std::vector<AimTarget>& outTargets) const{
+void HomingShotManager::SelectTargets(const Vector3& playerPosition,const Matrix4x4& viewProjection,const TargetManager& targets,const GoalTarget& goalTarget,const EnemyManager& enemies,std::vector<AimTarget>& outTargets) const{
 	const float range = GlobalVariables::GetInstance()->GetFloatValue(paramGroup_,kRangeKey);
 
 	// ほかの弾がもう向かっている的か(続けて撃ったときに、1発で壊れる的へ重ねて飛ばさないようにする)
 	auto isTargeted = [this](int index){
-		return std::any_of(shots_.begin(),shots_.end(),[index](const Shot& shot){ return shot.isAlive && !shot.target.isGoal && shot.target.index == index; });
+		return std::any_of(shots_.begin(),shots_.end(),[index](const Shot& shot){ return shot.isAlive && !shot.target.isGoal && !shot.target.isEnemy && shot.target.index == index; });
 	};
 	// 範囲内にあり、画面に映っているか
 	auto isInReach = [&](const Vector3& position,float& outDistance){
@@ -159,12 +162,18 @@ void HomingShotManager::SelectTargets(const Vector3& playerPosition,const Matrix
 			continue;
 		}
 		if(isInReach(targets.GetTargetPosition(i),distance)){
-			candidates.emplace_back(distance,AimTarget{i, false});
+			candidates.emplace_back(distance,AimTarget{i, false, false});
+		}
+	}
+	// 雑魚敵も体力があり何発も当てる相手のため、ほかの弾が向かっていても選ぶ
+	for(int i = 0; i < enemies.GetEnemyCount(); ++i){
+		if(enemies.IsEnemyAlive(i) && isInReach(enemies.GetEnemyCenter(i),distance)){
+			candidates.emplace_back(distance,AimTarget{i, false, true});
 		}
 	}
 	// ゴールの的は体力があり何発も当てる的のため、ほかの弾が向かっていても選ぶ
 	if(goalTarget.IsShootable() && isInReach(goalTarget.GetPosition(),distance)){
-		candidates.emplace_back(distance,AimTarget{-1, true});
+		candidates.emplace_back(distance,AimTarget{-1, true, false});
 	}
 
 	// 近い順に、1回に撃つ弾の数まで選ぶ
@@ -177,13 +186,16 @@ void HomingShotManager::SelectTargets(const Vector3& playerPosition,const Matrix
 }
 
 // 狙う的の今の中心の座標を取得する
-const Vector3& HomingShotManager::GetAimPosition(const AimTarget& aim,const TargetManager& targets,const GoalTarget& goalTarget){
-	return aim.isGoal?goalTarget.GetPosition():targets.GetTargetPosition(aim.index);
+Vector3 HomingShotManager::GetAimPosition(const AimTarget& aim,const TargetManager& targets,const GoalTarget& goalTarget,const EnemyManager& enemies){
+	if(aim.isGoal){
+		return goalTarget.GetPosition();
+	}
+	return aim.isEnemy?enemies.GetEnemyCenter(aim.index):targets.GetTargetPosition(aim.index);
 }
 
 // 1発の進路を決める
-std::array<Vector3,4> HomingShotManager::PlanPath(const LaunchFrame& frame,float slotAngle,const AimTarget& aim,const TargetManager& targets,const GoalTarget& goalTarget) const{
-	const Vector3& targetPosition = GetAimPosition(aim,targets,goalTarget);
+std::array<Vector3,4> HomingShotManager::PlanPath(const LaunchFrame& frame,float slotAngle,const AimTarget& aim,const TargetManager& targets,const GoalTarget& goalTarget,const EnemyManager& enemies) const{
+	const Vector3 targetPosition = GetAimPosition(aim,targets,goalTarget,enemies);
 	const Vector3 toTarget = targetPosition - frame.origin;
 	const float targetDistance = Length(toTarget);
 	// 的がタンクと重なっているときは、前方へ向かうものとして進路を決める
@@ -202,7 +214,7 @@ std::array<Vector3,4> HomingShotManager::PlanPath(const LaunchFrame& frame,float
 			// 始点: 背中のタンク
 			// 2番目: 背中側へ出て、開く向きへ離れた点(撃ち出した直後に向かう)
 			// 3番目: 的から開く向きへずらし、プレイヤー側へ戻した点(的へ横から回り込んで向かう)
-			// 終点: 狙った的の中心(的は動かないため、ここに着けば必ず当たる)
+			// 終点: 狙った的の中心(普通の的は動かないため、ここに着けば必ず当たる。動く相手は Update() で終点を合わせ直す)
 			const std::array<Vector3,4> path = {
 				frame.origin,
 				frame.origin + frame.backward * kLaunchBackDistance + spreadDirection * (kLaunchSpreadDistance * spreadScale),
@@ -246,7 +258,7 @@ int HomingShotManager::CountPathObstacles(const std::array<Vector3,4>& controlPo
 
 	int obstacleCount = 0;
 	for(int i = 0; i < targets.GetTotalCount(); ++i){
-		if((!aim.isGoal && i == aim.index) || !targets.IsTargetAlive(i)){
+		if((!aim.isGoal && !aim.isEnemy && i == aim.index) || !targets.IsTargetAlive(i)){
 			continue;
 		}
 		if(passesNear(targets.GetTargetPosition(i),targets.GetTargetMaxHitRadius(i))){
@@ -278,7 +290,7 @@ Vector3 HomingShotManager::EvaluatePathTangent(const std::array<Vector3,4>& cont
 }
 
 // 弾を進め、着いた弾の的を壊す
-void HomingShotManager::Update(float deltaTime,TargetManager& targets,GoalTarget& goalTarget){
+void HomingShotManager::Update(float deltaTime,TargetManager& targets,GoalTarget& goalTarget,EnemyManager& enemies){
 	const float flightTime = (std::max)(GlobalVariables::GetInstance()->GetFloatValue(paramGroup_,kFlightTimeKey),kMinFlightTime);
 
 	for(auto& shot : shots_){
@@ -290,6 +302,12 @@ void HomingShotManager::Update(float deltaTime,TargetManager& targets,GoalTarget
 		// 先に壊されたときは、最後にいた位置へ向かう
 		if(shot.target.isGoal && goalTarget.IsShootable()){
 			const Vector3 targetMovement = goalTarget.GetPosition() - shot.controlPoints[3];
+			shot.controlPoints[2] += targetMovement;
+			shot.controlPoints[3] += targetMovement;
+		}
+		// 雑魚敵も往復して動くため、ゴールの的と同じく行き先を敵の今の中心に合わせ直す(先に倒されたときは、最後にいた位置へ向かう)
+		if(shot.target.isEnemy && enemies.IsEnemyAlive(shot.target.index)){
+			const Vector3 targetMovement = enemies.GetEnemyCenter(shot.target.index) - shot.controlPoints[3];
 			shot.controlPoints[2] += targetMovement;
 			shot.controlPoints[3] += targetMovement;
 		}
@@ -306,13 +324,19 @@ void HomingShotManager::Update(float deltaTime,TargetManager& targets,GoalTarget
 
 		// 的に着いたら、普通の的・鍵の的は生きていれば壊す(破片などの演出と連鎖数の加算は、弾が当たって壊れたときと同じく GameScene が行う)
 		// ゴールの的は体力を減らし、来た向きへしぶきを跳ね返す(体力が0になったときのクリアの処理は GameScene が行う)
+		// 雑魚敵は体力を減らし、メインの弾が当たったときと同じ火花を出す
 		// メインの弾などに先に壊されていたら、その位置でしぶきを出して消える
 		if(t >= 1.0f){
 			bool isHit = false;
 			if(shot.target.isGoal){
 				isHit = goalTarget.IsShootable();
 				if(isHit){
-					goalTarget.TakeHit(GlobalVariables::GetInstance()->GetIntValue(paramGroup_,kGoalDamageKey),-direction);
+					goalTarget.TakeHit(ConsumeDamage(GlobalVariables::GetInstance()->GetIntValue(paramGroup_,kGoalDamageKey)),-direction);
+				}
+			} else if(shot.target.isEnemy){
+				isHit = enemies.IsEnemyAlive(shot.target.index);
+				if(isHit){
+					enemies.DamageEnemy(shot.target.index,ConsumeDamage(GlobalVariables::GetInstance()->GetIntValue(paramGroup_,kEnemyDamageKey)));
 				}
 			} else{
 				isHit = targets.DestroyTarget(shot.target.index);
@@ -335,6 +359,15 @@ void HomingShotManager::Update(float deltaTime,TargetManager& targets,GoalTarget
 
 		UpdateShotTransform(shot,position,direction);
 	}
+}
+
+// 1発が当たったときに与えるダメージを、倍率を掛けて求める
+// 倍率を掛けた値を端数ごと貯め、整数になった分だけ与えて、残りの端数は次の弾へ持ち越す(0.5 倍なら2発に1回、1 を与える)
+int HomingShotManager::ConsumeDamage(int baseDamage){
+	damageCarry_ += static_cast<float>(baseDamage) * damageRate_;
+	const int damage = static_cast<int>(std::floor(damageCarry_ + kDamageRoundingTolerance));
+	damageCarry_ = (std::max)(damageCarry_ - static_cast<float>(damage),0.0f);
+	return damage;
 }
 
 // 弾の描画用の行列を更新する
@@ -367,4 +400,5 @@ void HomingShotManager::Clear(){
 	for(auto& shot : shots_){
 		shot.isAlive = false;
 	}
+	damageCarry_ = 0.0f;
 }

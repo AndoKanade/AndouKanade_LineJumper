@@ -121,6 +121,14 @@ public:
 	void EmitBossCharge(const Vector3& center,float bodyRadius,float arriveTime);
 
 	/// <summary>
+	/// 敵に枠の力が付いた瞬間に、敵の周りから体へ吸い込まれる光の粒と、その色の閃光・上へ噴き上がるしぶき
+	/// 選ばなかった枠の力が敵に入ったことを、その枠の色で見せる(飾りなので、しぶきは面に着いても塗らない)
+	/// </summary>
+	/// <param name="center">敵の体の中心</param>
+	/// <param name="color">敵に付いた枠の色</param>
+	void EmitPowerUp(const Vector3& center,const Vector4& color);
+
+	/// <summary>
 	/// レール・スタート台へ着地したときに、足元から輪の形に広がるインクのしぶき
 	/// 水平方向へ等しい角度で広げ、少しだけ上へ跳ねさせる(着地を調べる処理を設定していれば、台に落ちたところにインクを塗る)
 	/// </summary>
@@ -328,6 +336,26 @@ private:
 	static constexpr float kChargeMinLife = 0.05f;
 	// 光の粒を飛ぶ向きへ伸ばす割合(速さ1あたり)と上限・寿命のこの割合を過ぎたら小さくなり、体に吸い込まれて見えるようにする
 	static constexpr float kChargeStretchPerSpeed = 0.15f;
+	// 敵に力が付いたときの、吸い込まれる光の粒の数・出す距離・吸い込まれて消える距離(体の中心から)・大きさ・寿命
+	static constexpr int kPowerUpChargeCount = 24;
+	static constexpr float kPowerUpChargeDistanceMin = 1.5f;
+	static constexpr float kPowerUpChargeDistanceMax = 2.5f;
+	static constexpr float kPowerUpChargeArriveDistance = 0.3f;
+	static constexpr float kPowerUpChargeScaleMin = 0.1f;
+	static constexpr float kPowerUpChargeScaleMax = 0.18f;
+	static constexpr float kPowerUpChargeLife = 0.4f;
+	// 敵に力が付いたときの閃光の大きさ・寿命
+	static constexpr float kPowerUpFlashScale = 0.8f;
+	static constexpr float kPowerUpFlashLife = 0.35f;
+	// 敵に力が付いたときの、上へ噴き上がるしぶきの数・横へのばらつき・上への速さ・大きさ・寿命
+	static constexpr int kPowerUpFountainCount = 16;
+	static constexpr float kPowerUpFountainSpread = 2.0f;
+	static constexpr float kPowerUpFountainUpSpeedMin = 4.0f;
+	static constexpr float kPowerUpFountainUpSpeedMax = 7.0f;
+	static constexpr float kPowerUpFountainScaleMin = 0.08f;
+	static constexpr float kPowerUpFountainScaleMax = 0.14f;
+	static constexpr float kPowerUpFountainLifeMin = 0.6f;
+	static constexpr float kPowerUpFountainLifeMax = 0.9f;
 	static constexpr float kChargeMaxStretch = 4.0f;
 	static constexpr float kChargeShrinkStartRate = 0.7f;
 	// 着地のしぶきの数・横への速さ・上への速さ・大きさ・寿命

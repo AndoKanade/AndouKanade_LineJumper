@@ -18,10 +18,19 @@ class PlayerBulletManager;
 /// 枠はその場に固定した3Dの板で描くため、近づくにつれて大きくなり、手前の物には隠れる。
 /// 弾を当てた枠は、その瞬間に画面上の同じ位置の2Dの絵へ切り替え、画面いっぱいに広げて画面の縁にし、画面全体をその枠の色に色づける。
 /// 選んだ枠の力はプレイヤーに、選ばなかった枠の力は敵に付く。どちらも撃たないまま枠のそばを通り過ぎたら、出した枠の力はすべて敵に付く。
-/// 縁は時間とともに端から消えていき、消えきると力も消える。
+/// 力が付いている間は、画面のまわりに枠の色の枠を出し、画面の右下の札のゲージで力の残り時間を見せる。ゲージが空になると力も消える。
 /// </summary>
 class FrameChoice{
 public:
+	// 敵に力を渡した枠(敵に力が付いた瞬間の演出に使う)
+	struct GivenFrame{
+		int kind = FrameKind::kNone;          // 枠の種類
+		Vector3 center = {0.0f, 0.0f, 0.0f}; // 枠の中心(ワールド座標)
+		Vector4 color = {1.0f, 1.0f, 1.0f, 1.0f}; // 枠の色
+	};
+	// 敵に力を渡す枠の最大の数(左右の枠をどちらも渡したとき)
+	static constexpr int kMaxGivenFrameCount = 2;
+
 	FrameChoice();
 	~FrameChoice();
 
@@ -35,6 +44,15 @@ public:
 
 	// 何も出ていない状態に戻し、プレイヤー・敵に付いている力も消す(やり直し・Edit へ戻ったとき用)
 	void Reset();
+
+	/// <summary>
+	/// ステージが終わったときに、プレイヤー・敵に付いている力をすぐ消す
+	/// プレイヤーに力が付いていたときは、画面のまわりの枠を白く光らせて外へ広げながら消し、札はゲージを空にしながら右へ抜けさせる
+	/// ゲームが止まっている間(大ジャンプでスタート台へ戻る間など)も消える動きを進めるため、IsReleasing() の間は Update() に実際の時間を渡す
+	/// </summary>
+	void Release();
+	// ステージが終わって、画面のまわりの枠・札を消している最中か
+	bool IsReleasing() const{ return state_ == State::Releasing; }
 
 	// 枠を立てる、プレイヤーからレールに沿って先の距離を取得(調整項目)
 	float GetPlaceDistance() const;
@@ -70,6 +88,13 @@ public:
 	/// <param name="outPosition">選ばれた枠の中心(ワールド座標)</param>
 	bool ConsumeChosen(Vector3& outPosition);
 
+	/// <summary>
+	/// このフレームで敵に力が付いたかを取得し、付いていれば敵に力を渡した枠を返す(1回取得したら消える。敵に力が付いた瞬間の演出に使う)
+	/// </summary>
+	/// <param name="outFrames">敵に力を渡した枠(先頭から戻り値の数だけ入れる)</param>
+	/// <returns>敵に力を渡した枠の数(付いていなければ0)</returns>
+	int ConsumeEnemyPowered(std::array<GivenFrame,kMaxGivenFrameCount>& outFrames);
+
 	// ゲームの進む速さ(通常の何倍か。枠を選んでいる間はゆっくりにする。カメラ・照準には掛けない)
 	float GetWorldTimeScale() const{ return timeScale_; }
 
@@ -86,14 +111,32 @@ public:
 	// 敵の時間の進む速さの倍率(速さの枠。動き・攻撃の間隔・弾の速さがまとめて速くなる)
 	float GetEnemyTimeRate() const;
 
+	// 枠を立てていて、撃って選べる最中か(枠の案内を出すのに使う)
+	bool IsChoosing() const{ return state_ == State::Choosing; }
+	// 今立てている枠の数(左右に2つ並べているときは2。枠の案内を出し分けるのに使う)
+	int GetChoosingFrameCount() const;
+	// プレイヤーに枠の力が付いているか
+	bool HasPlayerPower() const{ return hasPower_ && FrameKind::IsValid(playerKind_); }
+	// プレイヤーに付いている枠の力の種類(付いていなければ FrameKind::kNone。選んだ瞬間のカットインに使う)
+	int GetPlayerPowerKind() const{ return playerKind_; }
+
+	/// <summary>
+	/// 敵に付いている枠の力の色を取得する(敵の体を光らせて、力が付いていることを見せるのに使う)
+	/// 2つ以上付いているときは、一定の時間ごとに順に切り替える
+	/// </summary>
+	/// <param name="outColor">敵に付いている枠の色</param>
+	/// <returns>敵に力が付いているときtrue</returns>
+	bool GetEnemyPowerColor(Vector4& outColor) const;
+
 private:
 	// 枠の選択の段階
 	enum class State{
 		Idle,      // 何も出ていない(付いている力が残っていることはある)
 		Choosing,  // 枠が立っている(撃って選ぶ)
 		Expanding, // 選んだ枠が画面いっぱいへ広がり、選ばなかった枠が消えていく
-		Active,    // 選んだ枠が画面の縁になり、時間とともに消えていく
-		Ending     // 色づきが消えていく
+		Active,    // 選んだ枠の力が付いていて、画面のまわりの枠と残り時間の札を出している
+		Ending,    // 色づきが消えていく
+		Releasing  // ステージが終わって力を消し、画面のまわりの枠・札がはじけるように消えていく
 	};
 
 	// 1つの枠
@@ -193,6 +236,8 @@ private:
 	Vector2 expandStartMax_ = {0.0f, 0.0f};
 	// このフレームで選ばれたか(選んだ瞬間の演出用。取得したら消す)
 	bool isChosenPending_ = false;
+	// このフレームで敵に力が付いたか(敵に力が付いた瞬間の演出用。取得したら消す)
+	bool isEnemyPoweredPending_ = false;
 
 	// プレイヤー・敵に付いている力(プレイヤーは1つ、敵は選ばれなかった枠すべて)
 	int playerKind_ = FrameKind::kNone;
@@ -202,12 +247,21 @@ private:
 	// 付いている力が残っているか
 	bool hasPower_ = false;
 
-	// 左右の枠の3Dの板と、選んだ枠の2Dのスプライト、画面の縁のスプライト、画面全体の色づけのスプライト
+	// 左右の枠の3Dの板と、選んだ枠の2Dのスプライト、画面全体の色づけのスプライト
 	std::array<FrameObjects,2> frameObjects_;
 	std::array<FrameSprites,2> frameSprites_;
-	std::array<std::unique_ptr<Sprite>,4> borderEdges_;
 	std::unique_ptr<Sprite> tint_;
-	// 今のフレームで描くかどうか(3Dの枠・選んだ枠の2Dの絵・画面の縁・色づけ)
+	// 力が付いている間に画面のまわりに出す枠と、画面の右下に出す残り時間の札(札・枠のマーク(種類ごと)・ゲージ)
+	std::unique_ptr<Sprite> borderFrame_;
+	std::unique_ptr<Sprite> tag_;
+	std::array<std::unique_ptr<Sprite>,FrameKind::Count> tagIcons_;
+	std::unique_ptr<Sprite> tagGauge_;
+	// 画面のまわりの枠と札に出す枠の種類
+	int borderKind_ = FrameKind::kNone;
+	// ステージが終わって消している、プレイヤーに付いていた力の種類と、消し始めたときのゲージの残り(0〜1)
+	int releaseKind_ = FrameKind::kNone;
+	float releaseRemainingRate_ = 0.0f;
+	// 今のフレームで描くかどうか(3Dの枠・選んだ枠の2Dの絵・画面のまわりの枠と札・色づけ)
 	std::array<bool,2> isFrameObjectVisible_ = {};
 	bool isChosenSpriteVisible_ = false;
 	bool isBorderVisible_ = false;
@@ -224,7 +278,7 @@ private:
 	static constexpr float kDefaultTimeScaleSharpness = 10.0f;
 	// 選んだ枠が画面いっぱいに広がるまでの時間(秒)
 	static constexpr float kDefaultExpandDuration = 0.35f;
-	// 力が続く時間(秒。縁が消えきるまでの時間)
+	// 力が続く時間(秒。残り時間の札のゲージが空になるまでの時間)
 	static constexpr float kDefaultActiveDuration = 20.0f;
 	// 色づきが消えていく時間(秒)
 	static constexpr float kDefaultEndDuration = 0.4f;
@@ -241,7 +295,7 @@ private:
 	static constexpr float kDefaultHitRadius = 1.3f;
 	// 画面全体の色づけの濃さ(見づらくならないよう薄くする)
 	static constexpr float kDefaultTintAlpha = 0.12f;
-	// 画面の縁の太さ(ピクセル)
+	// 選んだ枠が画面いっぱいに広がりきったときの縁の太さ(ピクセル)
 	static constexpr float kDefaultBorderThickness = 14.0f;
 
 	// 力の調整項目の初期値
@@ -264,6 +318,8 @@ private:
 	static constexpr float kLabelAspect = 256.0f / 256.0f;
 	// 2Dの絵にしたときの縁の太さ(枠の画面上の高さに対する割合。3Dの縁の太さ ÷ 枠の縦幅 に近い値にする)
 	static constexpr float kScreenEdgeThicknessRate = 0.07f;
+	// 敵に2つ以上の力が付いているときに、敵の体の色を次の力の色へ切り替える間隔(秒)
+	static constexpr float kEnemyPowerColorCycleDuration = 0.6f;
 	// 枠を立ててから、濃くなりきるまでの時間(秒)
 	static constexpr float kFadeInDuration = 0.25f;
 	// 選ばなかった枠が消えるまでの時間(秒。広がる時間より短くする)
@@ -287,4 +343,29 @@ private:
 	static constexpr Vector2 kCenterAnchor = {0.5f, 0.5f};
 	// 縁の辺の数
 	static constexpr int kEdgeCount = 4;
+	// 半分を求めるときの割合
+	static constexpr float kHalf = 0.5f;
+	// 画面のまわりの枠が出始めるときの大きさの倍率(少し大きくから画面の大きさへ縮めて、はめ込むように見せる)と、はまるまでの時間(秒)
+	static constexpr float kBorderAppearScale = 1.06f;
+	static constexpr float kBorderAppearDuration = 0.2f;
+	// 力の残りがこの時間(秒)より少なくなったら、画面のまわりの枠と札を点滅させる
+	static constexpr float kWarnDuration = 3.0f;
+	// 点滅の速さ(1秒あたりの位相の進み、ラジアン)と、点滅で一番薄くするときの濃さ
+	static constexpr float kWarnBlinkSpeed = 18.0f;
+	static constexpr float kWarnMinAlpha = 0.35f;
+	// ステージが終わって力を消すときの、枠・札が消えきるまでの時間(秒)と、枠を外へ広げる倍率、出始めに白く光らせる割合
+	static constexpr float kReleaseDuration = 0.5f;
+	static constexpr float kReleaseScale = 1.25f;
+	static constexpr float kReleaseFlashRate = 0.8f;
+	// 残り時間の札の大きさ(生成した画像 560 × 130 と同じ)と、画面の右下の角からの余白(ピクセル)
+	static constexpr Vector2 kTagSize = {560.0f, 130.0f};
+	static constexpr float kTagMargin = 32.0f;
+	// 札が出始めるときに、画面の右の外から滑り込ませる距離(ピクセル)
+	static constexpr float kTagSlideDistance = 640.0f;
+	// 札の左上から見た、枠のマークの中心と大きさ(ピクセル)
+	static constexpr Vector2 kTagIconCenter = {92.0f, 65.0f};
+	static constexpr float kTagIconSize = 112.0f;
+	// 札の左上から見た、ゲージの溝の左上と大きさ(ピクセル。tools/generate_frame_cutin_assets.py の TAG_GAUGE_SLOT と同じ値)
+	static constexpr Vector2 kTagGaugeLeftTop = {166.0f, 72.0f};
+	static constexpr Vector2 kTagGaugeSize = {340.0f, 26.0f};
 };
