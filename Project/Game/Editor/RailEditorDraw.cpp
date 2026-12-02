@@ -22,6 +22,8 @@ namespace{
 	constexpr Vector4 kSelectedPointColor = {0.1f, 0.9f, 1.0f, 1.0f};
 	// チェックポイントにした制御点の色(どこからやり直すかEdit中に分かるよう、レールの色と違う緑にする)
 	constexpr Vector4 kCheckpointColor = {0.2f, 1.0f, 0.4f, 1.0f};
+	// 枠を出す制御点の色(どこで枠が出るかEdit中に分かるよう、チェックポイントの緑とも違う紫にする)
+	constexpr Vector4 kFrameChoicePointColor = {0.75f, 0.35f, 1.0f, 1.0f};
 
 	// Play中のレール本体の色(インクで塗った区間は自機のインクの黄色、まだ通っていない区間はピンク)
 	constexpr Vector4 kPaintedRailColor = {1.0f, 0.85f, 0.1f, 1.0f};
@@ -100,6 +102,8 @@ void RailEditor::Draw(){
 						mat->color = kSelectedPointColor;
 					} else if(rail.controlPoints[i].isCheckpoint){
 						mat->color = kCheckpointColor;
+					} else if(FrameKind::IsValid(rail.controlPoints[i].frameLeftKind) || FrameKind::IsValid(rail.controlPoints[i].frameRightKind)){
+						mat->color = kFrameChoicePointColor;
 					} else{
 						mat->color = railColor;
 					}

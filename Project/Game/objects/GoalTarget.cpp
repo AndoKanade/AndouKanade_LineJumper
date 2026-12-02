@@ -96,7 +96,7 @@ void GoalTarget::Update(const RailEditor* railEditor,float playerRailT,bool isOn
 		// インクのしぶきは、的の模様の面(カメラへ向けている)からカメラの方へ跳ねさせる(重なっていて向きが定まらないときは真上へ跳ねさせる)
 		const Vector3 toCamera = cameraPosition - position_;
 		const Vector3 splashDirection = (Length(toCamera) >= kMinFaceDistance)?Normalize(toCamera):kWorldUp;
-		TakeHit(bullets.GetDamage(),splashDirection);
+		TakeHit(bullets.ConsumeHitDamage(),splashDirection);
 	}
 	if(isDestroyed_){
 		return;

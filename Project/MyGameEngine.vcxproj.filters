@@ -393,6 +393,9 @@
     <ClCompile Include="Game\objects\ComboCounter.cpp">
       <Filter>ソース ファイル\Game\objects</Filter>
     </ClCompile>
+    <ClCompile Include="Game\objects\FrameChoice.cpp">
+      <Filter>ソース ファイル\Game\objects</Filter>
+    </ClCompile>
     <ClCompile Include="Game\UI\StageHUD.cpp">
       <Filter>ソース ファイル\Game\UI</Filter>
     </ClCompile>
@@ -741,6 +744,12 @@
       <Filter>ヘッダー ファイル\Game\objects</Filter>
     </ClInclude>
     <ClInclude Include="Game\objects\ComboCounter.h">
+      <Filter>ヘッダー ファイル\Game\objects</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\objects\FrameChoice.h">
+      <Filter>ヘッダー ファイル\Game\objects</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\objects\FrameKind.h">
       <Filter>ヘッダー ファイル\Game\objects</Filter>
     </ClInclude>
     <ClInclude Include="Game\objects\StageResult.h">

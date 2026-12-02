@@ -47,6 +47,7 @@ class HelpOverlay;
 class DepartureDirector;
 class ReturnJump;
 class BarrierBreakCutscene;
+class FrameChoice;
 struct DepartureContext;
 
 /// <summary>
@@ -83,6 +84,8 @@ private:
 	void BoardAtPlayStartPoint();
 	// レールを進んでいる間に、チェックポイントの制御点を通ったら、その位置と壊した的を覚えておく
 	void UpdateCheckpoint();
+	// レールを進んでいる間に、枠を出す制御点を通ったら、その制御点に設定した左右の枠を出す
+	void UpdateFrameChoiceTrigger();
 	// 最後に通ったチェックポイントの位置からレールに乗せ、壊した的をチェックポイントを通った時点の状態に戻す
 	void RespawnAtCheckpoint();
 	// 暗転で画面を覆っている間に、最後に通ったチェックポイント(通っていなければスタート台)からやり直す
@@ -309,6 +312,14 @@ private:
 	// レールを進んでいる間に出すスピード線
 	std::unique_ptr<SpeedLines> speedLines_;
 
+	// 戦いの途中で目の前に出す枠(撃って選んだ枠の力はプレイヤーに、選ばなかった枠の力は敵に付く)
+	std::unique_ptr<FrameChoice> frameChoice_;
+	// 最後に通ったことを覚えている、枠を出す制御点のレールと制御点(同じ制御点で枠を何度も出さないようにする)
+	int lastFrameChoiceRailIndex_ = -1;
+	int lastFrameChoicePointIndex_ = -1;
+	// 乗っているレールで、どの枠の制御点まで通ったかを覚えたか(レールに乗った直後は、乗った位置より手前の制御点を通ったものとして覚えるだけにする)
+	bool isFrameChoicePointKnown_ = false;
+
 	// プレイヤーの体力を、画面の縁から迫る敵のインク(ポストプロセス)で表現する
 	std::unique_ptr<DamageInkEffect> damageInkEffect_;
 
@@ -412,6 +423,14 @@ private:
 	static constexpr float kFireIntervalTolerance = kDeltaTime * 0.5f;
 	// 弾を撃ったときに手元から飛び散らせるインクのしぶきの数
 	static constexpr int kMuzzleSplashCount = 3;
+	// 枠を撃って選んだ瞬間の衝撃(動きを止める時間、画面の揺れの幅・収まるまでの時間)と、枠から飛び散らせるインクのしぶきの数
+	static constexpr float kFrameChosenHitStopDuration = 0.08f;
+	static constexpr float kFrameChosenShakeAmplitude = 0.1f;
+	static constexpr float kFrameChosenShakeDuration = 0.3f;
+	static constexpr int kFrameChosenSplashCount = 12;
+	// 枠を撃って選んだ瞬間に、枠を中心にかける放射ブラーの強さと消えるまでの時間
+	static constexpr float kFrameChosenRadialBlurWidth = 0.02f;
+	static constexpr float kFrameChosenRadialBlurDuration = 0.3f;
 	// レールに乗り込んで出発した瞬間に、足元から飛び散らせるインクのしぶきの数
 	static constexpr int kLaunchSplashCount = 10;
 	// レールに乗り込んで出発した瞬間に、足元に残すインクの跡の半径と、高く飛び散らせて台に落とすしぶきの数

@@ -68,8 +68,13 @@ public:
 	// すべての弾を未使用に戻す(ゲームの開始時に残っている弾のリセット用)
 	void Clear();
 
-	// 弾1発が敵に与えるダメージ量を取得
-	int GetDamage() const{ return kDamage; }
+	/// <summary>
+	/// 弾1発が当たったときに与えるダメージ量を求める(的・敵に当たるたびに1回呼ぶ)
+	/// ダメージの倍率が整数でないときは端数を次の弾へ持ち越し、何発か当てたときの合計が倍率どおりになるようにする
+	/// </summary>
+	int ConsumeHitDamage();
+	// 与えるダメージの倍率を設定する(戦いの枠の力で変える。1で通常)
+	void SetDamageRate(float rate){ damageRate_ = rate; }
 
 	// 飛んでいる弾の数を取得(デバッグ表示用)
 	int GetAliveCount() const;
@@ -113,6 +118,10 @@ private:
 	// 未使用の弾が無く、飛んでいる弾を使い回して撃った回数(デバッグ表示用)
 	int poolFullCount_ = 0;
 
+	// 与えるダメージの倍率と、次の弾へ持ち越すダメージの端数
+	float damageRate_ = 1.0f;
+	float damageCarry_ = 0.0f;
+
 	// 弾のばらつきに使う乱数生成器
 	std::mt19937 randomEngine_;
 
@@ -144,6 +153,8 @@ private:
 	static constexpr size_t kMaxBulletCount = 24;
 	// 弾1発が敵に与えるダメージ量
 	static constexpr int kDamage = 1;
+	// ダメージの端数を切り捨てるときに足す、小数の誤差の分の余裕(0.5 倍を2発当てたときに、誤差で 0.999… になって切り捨てられないようにする)
+	static constexpr float kDamageRoundingTolerance = 0.0001f;
 	// 弾が面に着いたときに塗るインクの半径
 	static constexpr float kLandingInkRadius = 0.5f;
 	// 1発の弾から軌跡の粒を出す間隔(秒。同時に飛ぶ弾が多いため、細かくしすぎない)

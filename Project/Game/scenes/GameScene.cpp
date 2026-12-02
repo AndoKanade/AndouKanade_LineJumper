@@ -37,6 +37,7 @@
 #include "objects/InkEffectManager.h"
 #include "objects/ComboCounter.h"
 #include "objects/StageInfo.h"
+#include "objects/FrameChoice.h"
 // カメラ
 #include "Camera/RailCamera.h"
 #include "Camera/DebugTopCamera.h"
@@ -253,6 +254,10 @@ void GameScene::Initialize(Obj3dCommon* object3dCommon,Input* input,SpriteCommon
 	// レールを進んでいる間に出すスピード線
 	speedLines_ = std::make_unique<SpeedLines>();
 	speedLines_->Initialize(spriteCommon_);
+
+	// 戦いの途中で目の前に出す枠
+	frameChoice_ = std::make_unique<FrameChoice>();
+	frameChoice_->Initialize(spriteCommon_,kFrameChoiceGroup);
 
 	// プレイヤーの体力を、画面の縁から迫る敵のインク(ポストプロセス)で表現する
 	damageInkEffect_ = std::make_unique<DamageInkEffect>();
@@ -539,6 +544,9 @@ void GameScene::Draw(){
 
 	// スピード線はレティクル・画面表示より奥に見えるよう先に描く
 	speedLines_->Draw();
+
+	// 枠と、選んだ枠の画面の縁・色づけも、レティクル・画面表示より奥に描く
+	frameChoice_->Draw();
 
 	if(!isTitleShowing && !isDeparting && !isReturning && !isBreakingBarrier){
 		reticle_->Draw();

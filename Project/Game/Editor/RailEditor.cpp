@@ -40,6 +40,21 @@ namespace{
 
 	// 高さを変えずに制御点をドラッグするときの、ドラッグ面の法線(真上)
 	constexpr Vector3 kHorizontalDragPlaneNormal = {0.0f, 1.0f, 0.0f};
+
+#ifdef USE_IMGUI
+	// 枠の種類の選択欄に出す名前(先頭は「出さない」。2番目からが FrameKind::Kind の並び)
+	constexpr const char* kFrameKindComboNames[FrameKind::Count + 1] = {"None", FrameKind::kNames[FrameKind::Power], FrameKind::kNames[FrameKind::Guard], FrameKind::kNames[FrameKind::Rapid]};
+	// 選択欄の番号と FrameKind の番号の差(選択欄の先頭に「出さない」を入れた分)
+	constexpr int kFrameKindComboOffset = 1;
+
+	// 枠の種類を選ぶ選択欄を出す(None を選ぶと FrameKind::kNone にする)
+	void ShowFrameKindCombo(const char* label,int& kind){
+		int comboIndex = FrameKind::IsValid(kind)?kind + kFrameKindComboOffset:0;
+		if(ImGui::Combo(label,&comboIndex,kFrameKindComboNames,IM_ARRAYSIZE(kFrameKindComboNames))){
+			kind = (comboIndex == 0)?FrameKind::kNone:comboIndex - kFrameKindComboOffset;
+		}
+	}
+#endif
 }
 
 RailEditor::RailEditor() = default;
@@ -89,6 +104,8 @@ RailEditor::ControlPoint RailEditor::ComputeExtendedPoint(const std::vector<Cont
 	point.branchTargetRailIndex = kDefaultControlPoint.branchTargetRailIndex;
 	point.branchTargetPointIndex = kDefaultControlPoint.branchTargetPointIndex;
 	point.isCheckpoint = kDefaultControlPoint.isCheckpoint;
+	point.frameLeftKind = kDefaultControlPoint.frameLeftKind;
+	point.frameRightKind = kDefaultControlPoint.frameRightKind;
 
 	if(controlPoints.size() < 2){
 		point.position = point.position + kDefaultExtendOffset;
@@ -150,6 +167,8 @@ void RailEditor::GenerateSpiral(Rail& rail,size_t startIndex){
 		point.branchTargetRailIndex = kDefaultControlPoint.branchTargetRailIndex;
 		point.branchTargetPointIndex = kDefaultControlPoint.branchTargetPointIndex;
 		point.isCheckpoint = kDefaultControlPoint.isCheckpoint;
+		point.frameLeftKind = kDefaultControlPoint.frameLeftKind;
+		point.frameRightKind = kDefaultControlPoint.frameRightKind;
 		spiralPoints.push_back(point);
 	}
 
@@ -367,11 +386,12 @@ void RailEditor::Update(){
 		// IDの重複を防ぐためPushIDを使用
 		ImGui::PushID(static_cast<int>(i));
 
-		// 分岐先が設定されている制御点と、チェックポイントにした制御点には目印を付ける
+		// 分岐先が設定されている制御点と、チェックポイントにした制御点と、枠を出す制御点には目印を付ける
 		bool hasBranch = (activeRail.controlPoints[i].branchTargetRailIndex >= 0);
 		bool isCheckpoint = activeRail.controlPoints[i].isCheckpoint;
-		char label[48];
-		snprintf(label,sizeof(label),"Point %zu%s%s",i,hasBranch?" (Branch)":"",isCheckpoint?" (Checkpoint)":"");
+		bool hasFrame = FrameKind::IsValid(activeRail.controlPoints[i].frameLeftKind) || FrameKind::IsValid(activeRail.controlPoints[i].frameRightKind);
+		char label[64];
+		snprintf(label,sizeof(label),"Point %zu%s%s%s",i,hasBranch?" (Branch)":"",isCheckpoint?" (Checkpoint)":"",hasFrame?" (Frame)":"");
 
 		// クリックで選択。選択中の行はハイライトされる
 		if(ImGui::Selectable(label,selectedPointIndex_ == static_cast<int>(i))){
@@ -407,6 +427,10 @@ void RailEditor::Update(){
 
 		// チェックポイントの設定欄(通った後にレールから落ちたら、この制御点の位置からやり直す)
 		ImGui::Checkbox("Checkpoint",&selectedPoint.isCheckpoint);
+
+		// 枠の設定欄(通ったときに目の前へ左右2つの枠を出す。None なら出さない)
+		ShowFrameKindCombo("Frame Left",selectedPoint.frameLeftKind);
+		ShowFrameKindCombo("Frame Right",selectedPoint.frameRightKind);
 
 		// 制御点のパラメータをデフォルト値に戻すボタン
 		if(ImGui::Button("Reset")){

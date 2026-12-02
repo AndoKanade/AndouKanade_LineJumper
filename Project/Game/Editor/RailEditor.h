@@ -4,6 +4,7 @@
 #include "EditHistory.h"
 #include "EditorDocumentManager.h"
 #include "objects/StageInfo.h"
+#include "objects/FrameKind.h"
 #include <array>
 #include <vector>
 #include <memory>
@@ -30,6 +31,11 @@ public:
 
 		// チェックポイントにするか(この制御点を通った後にレールから落ちたら、この制御点の位置からやり直す)
 		bool isCheckpoint = false;
+
+		// この制御点を通ったときに目の前へ出す、左右2つの枠の種類(FrameKind::Kind の番号。FrameKind::kNone なら出さない)
+		// 片方だけ設定したときは、その枠1つだけを出す
+		int frameLeftKind = FrameKind::kNone;
+		int frameRightKind = FrameKind::kNone;
 
 		// 編集履歴で、変更があったかを比べるのに使う
 		bool operator==(const ControlPoint&) const = default;
@@ -110,6 +116,10 @@ public:
 	float GetTOfControlPoint(int index) const;
 	// アクティブなレールで、進行度tまでに通ったチェックポイントのうち、最も先にある制御点のインデックスを取得(-1: まだ通っていない)
 	int FindPassedCheckpoint(float t) const;
+	// アクティブなレールで、進行度tまでに通った枠を出す制御点のうち、最も先にある制御点のインデックスを取得(-1: まだ通っていない)
+	int FindPassedFrameChoicePoint(float t) const;
+	// アクティブなレールの、指定した制御点の情報を取得する(枠の種類を読むのに使う。範囲外のときは既定の制御点を返す)
+	const ControlPoint& GetControlPoint(int index) const;
 
 	// 一覧で選択中の制御点のインデックスを取得(-1: 未選択。対象はアクティブなレール)
 	int GetSelectedPointIndex() const{ return selectedPointIndex_; }

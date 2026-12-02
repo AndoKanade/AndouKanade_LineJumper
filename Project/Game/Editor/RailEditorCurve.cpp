@@ -338,6 +338,29 @@ int RailEditor::FindPassedCheckpoint(float t) const{
 	return -1;
 }
 
+// アクティブなレールで、進行度tまでに通った枠を出す制御点のうち、最も先にある制御点のインデックスを取得
+// チェックポイントと同じく、先にある制御点から順に見て、最初に見つかった通過済みの制御点を返す
+int RailEditor::FindPassedFrameChoicePoint(float t) const{
+	const std::vector<ControlPoint>& controlPoints = rails_[activeRailIndex_].controlPoints;
+
+	for(int i = static_cast<int>(controlPoints.size()) - 1; i >= 0; --i){
+		const bool hasFrame = FrameKind::IsValid(controlPoints[i].frameLeftKind) || FrameKind::IsValid(controlPoints[i].frameRightKind);
+		if(hasFrame && GetTOfControlPoint(i) <= t){
+			return i;
+		}
+	}
+	return -1;
+}
+
+// アクティブなレールの、指定した制御点の情報を取得する
+const RailEditor::ControlPoint& RailEditor::GetControlPoint(int index) const{
+	const std::vector<ControlPoint>& controlPoints = rails_[activeRailIndex_].controlPoints;
+	if(index < 0 || index >= static_cast<int>(controlPoints.size())){
+		return kDefaultControlPoint;
+	}
+	return controlPoints[index];
+}
+
 // アクティブなレールの全長と走り切るまでの秒数、始点から選択中の制御点までの長さと秒数を求める
 // 曲線の点列と同じ細かさでレールを分け、分けた区間ごとに「長さ÷その区間の速さ」を足していく
 // 速さはPlayerと同じく、制御点のSpeed値に全体の速さ(railSpeed)を掛けたもの

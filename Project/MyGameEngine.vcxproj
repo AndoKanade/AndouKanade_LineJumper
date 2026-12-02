@@ -438,6 +438,8 @@ if not defined GITHUB_ACTIONS if exist "$(WindowsSdkDir)bin\$(TargetPlatformVers
     <ClInclude Include="Game\UI\Reticle.h" />
     <ClInclude Include="Game\objects\InkEffectManager.h" />
     <ClInclude Include="Game\objects\ComboCounter.h" />
+    <ClInclude Include="Game\objects\FrameChoice.h" />
+    <ClInclude Include="Game\objects\FrameKind.h" />
     <ClInclude Include="Game\objects\StageResult.h" />
     <ClInclude Include="Game\objects\StageInfo.h" />
     <ClInclude Include="Game\objects\ContinuePoint.h" />
@@ -564,6 +566,7 @@ if not defined GITHUB_ACTIONS if exist "$(WindowsSdkDir)bin\$(TargetPlatformVers
     <ClCompile Include="Game\UI\Reticle.cpp" />
     <ClCompile Include="Game\objects\InkEffectManager.cpp" />
     <ClCompile Include="Game\objects\ComboCounter.cpp" />
+    <ClCompile Include="Game\objects\FrameChoice.cpp" />
     <ClCompile Include="Game\UI\StageHUD.cpp" />
     <ClCompile Include="Game\UI\StageClearUI.cpp" />
     <ClCompile Include="Game\UI\ClearResultUI.cpp" />
