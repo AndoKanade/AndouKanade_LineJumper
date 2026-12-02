@@ -452,6 +452,7 @@ if not defined GITHUB_ACTIONS if exist "$(WindowsSdkDir)bin\$(TargetPlatformVers
     <ClInclude Include="Game\UI\QuitConfirmMenu.h" />
     <ClInclude Include="Game\UI\TutorialHints.h" />
     <ClInclude Include="Game\UI\FrameTutorialHints.h" />
+    <ClInclude Include="Game\UI\FrameCutIn.h" />
     <ClInclude Include="Game\UI\RailSwitchPrompt.h" />
     <ClInclude Include="Game\UI\KeyTargetMarker.h" />
     <ClInclude Include="Game\UI\SpeedLines.h" />
@@ -577,6 +578,7 @@ if not defined GITHUB_ACTIONS if exist "$(WindowsSdkDir)bin\$(TargetPlatformVers
     <ClCompile Include="Game\UI\QuitConfirmMenu.cpp" />
     <ClCompile Include="Game\UI\TutorialHints.cpp" />
     <ClCompile Include="Game\UI\FrameTutorialHints.cpp" />
+    <ClCompile Include="Game\UI\FrameCutIn.cpp" />
     <ClCompile Include="Game\UI\RailSwitchPrompt.cpp" />
     <ClCompile Include="Game\UI\KeyTargetMarker.cpp" />
     <ClCompile Include="Game\UI\SpeedLines.cpp" />

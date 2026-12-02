@@ -423,6 +423,9 @@
     <ClCompile Include="Game\UI\FrameTutorialHints.cpp">
       <Filter>ソース ファイル\Game\UI</Filter>
     </ClCompile>
+    <ClCompile Include="Game\UI\FrameCutIn.cpp">
+      <Filter>ソース ファイル\Game\UI</Filter>
+    </ClCompile>
     <ClCompile Include="Game\UI\RailSwitchPrompt.cpp">
       <Filter>ソース ファイル\Game\UI</Filter>
     </ClCompile>
@@ -789,6 +792,9 @@
       <Filter>ヘッダー ファイル\Game\UI</Filter>
     </ClInclude>
     <ClInclude Include="Game\UI\FrameTutorialHints.h">
+      <Filter>ヘッダー ファイル\Game\UI</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\UI\FrameCutIn.h">
       <Filter>ヘッダー ファイル\Game\UI</Filter>
     </ClInclude>
     <ClInclude Include="Game\UI\RailSwitchPrompt.h">

@@ -52,6 +52,7 @@
 #include "UI/StageLockedNotice.h"
 #include "UI/TutorialHints.h"
 #include "UI/FrameTutorialHints.h"
+#include "UI/FrameCutIn.h"
 #include "UI/RailSwitchPrompt.h"
 #include "UI/KeyTargetMarker.h"
 #include "UI/SpeedLines.h"
@@ -236,8 +237,8 @@ void GameScene::Initialize(Obj3dCommon* object3dCommon,Input* input,SpriteCommon
 	// ゴールの的はプレイヤーの先(画面の真ん中あたり)を並走するため、「撃ちまくれ!!!」は的に重ならないよう画面の上の方に出す
 	goalBannerUI_ = std::make_unique<StageClearUI>();
 	goalBannerUI_->Initialize(spriteCommon_,kGoalBannerTexturePath,kGoalBannerHeightRate);
-	enemyPowerBannerUI_ = std::make_unique<StageClearUI>();
-	enemyPowerBannerUI_->Initialize(spriteCommon_,kEnemyPowerBannerTexturePath,kEnemyPowerBannerHeightRate);
+	frameCutIn_ = std::make_unique<FrameCutIn>();
+	frameCutIn_->Initialize(spriteCommon_);
 	// ボスが2形態目に変わったときの「まだ終わらない!!」は「STAGE CLEAR!」と同じ高さに、飛び移り方の案内は画面の上の方に出す
 	bossPhaseBannerUI_ = std::make_unique<StageClearUI>();
 	bossPhaseBannerUI_->Initialize(spriteCommon_,kBossPhaseBannerTexturePath);
@@ -569,7 +570,6 @@ void GameScene::Draw(){
 		// 「STAGE CLEAR!」は画面表示より手前に出す
 		stageClearUI_->Draw();
 		goalBannerUI_->Draw();
-		enemyPowerBannerUI_->Draw();
 		bossPhaseBannerUI_->Draw();
 		bossRingHintUI_->Draw();
 		stageLockedNotice_->Draw();
@@ -577,6 +577,8 @@ void GameScene::Draw(){
 		tutorialHints_->Draw();
 		frameTutorialHints_->Draw();
 		railSwitchPrompt_->Draw();
+		// 枠を選んだとき・敵に力が付いたときのカットインは、画面表示・案内より手前に出す
+		frameCutIn_->Draw();
 	}
 
 	// 開始演出のタイトル表示(PRESS SPACE)と、出発までの表示(操作案内・GO!)を最前面に描画する

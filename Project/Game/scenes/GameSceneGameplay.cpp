@@ -47,6 +47,7 @@
 #include "UI/StageLockedNotice.h"
 #include "UI/TutorialHints.h"
 #include "UI/FrameTutorialHints.h"
+#include "UI/FrameCutIn.h"
 #include "UI/RailSwitchPrompt.h"
 #include "UI/KeyTargetMarker.h"
 #include "UI/SpeedLines.h"
@@ -135,6 +136,7 @@ void GameScene::UpdateGameplay(){
 		homingShotManager_->Clear();
 		// 出ている枠と、付いている枠の力も消す
 		frameChoice_->Reset();
+		frameCutIn_->Reset();
 		// Editモードに戻ったら、Play前に見ていた位置のまま俯瞰デバッグカメラに戻す
 		debugTopCamera_->Enable();
 		// Play前に編集していたレールと制御点を選び直し、続けて編集できるようにする
@@ -208,7 +210,8 @@ void GameScene::UpdateGameplay(){
 		bossPhaseTimeScale = kBossPhaseChangeTimeScale;
 	}
 	// 枠を選んでいる間も、ゆっくりにして落ち着いて選べるようにする(カメラ・照準は通常の速さのまま)
-	const float worldDeltaTime = kDeltaTime * railSwitchTimeScale_ * bossPhaseTimeScale * frameChoice_->GetWorldTimeScale();
+	// 枠を選んだとき・敵に力が付いたときのカットインを出している間も、ゆっくりにして見せる
+	const float worldDeltaTime = kDeltaTime * railSwitchTimeScale_ * bossPhaseTimeScale * frameChoice_->GetWorldTimeScale() * frameCutIn_->GetWorldTimeScale();
 
 	// 出発の演出を使うときは、ゲートが開いてから演出を始めるまでの間だけ、ゲートの先に出発台の目印を出す
 	startPlatform_->SetDeparturePadVisible(startSequence_->IsBoarding() && departureDirector_->UsesDeparturePad());
@@ -576,7 +579,11 @@ void GameScene::UpdateGameplay(){
 	}
 	// 枠を撃って選んだ瞬間に、枠からインクを飛び散らせ、画面を揺らして放射ブラーをかけ、選んだ手応えを見せる
 	Vector3 chosenFramePos;
+	// 選んだ枠の力を、画面を斜めに横切るカットインで見せる
+	bool hasPlayedPlayerCutIn = false;
 	if(frameChoice_->ConsumeChosen(chosenFramePos)){
+		frameCutIn_->PlayPlayer(frameChoice_->GetPlayerPowerKind());
+		hasPlayedPlayerCutIn = true;
 		inkEffect_->EmitInkSplash(chosenFramePos,-cameraForward,kFrameChosenSplashCount);
 		screenImpact_->Trigger(kFrameChosenHitStopDuration,kFrameChosenShakeAmplitude,kFrameChosenShakeDuration);
 		if(Camera* activeCamera = CameraManager::GetInstance()->GetActiveCamera()){
@@ -585,16 +592,18 @@ void GameScene::UpdateGameplay(){
 	}
 
 	// 選ばなかった枠の力が敵に付いた瞬間に、その枠を枠の色で砕き、生きている敵それぞれに力が吸い込まれる演出を出す
-	// 力を受け取る敵がいるときだけ「敵がパワーアップ!」を出す
+	// 力を受け取る敵がいるときだけ、敵の側のカットインを出す(プレイヤーのカットインと同時のときは、少し遅らせて向かい合うように見せる)
 	std::array<FrameChoice::GivenFrame,FrameChoice::kMaxGivenFrameCount> givenFrames;
 	const int givenFrameCount = frameChoice_->ConsumeEnemyPowered(givenFrames);
 	bool hasPoweredEnemy = false;
+	std::array<bool,FrameKind::Count> enemyPowerKinds = {};
 	for(int i = 0; i < givenFrameCount; ++i){
 		inkEffect_->EmitBarrierBreak(givenFrames[i].center,givenFrames[i].color);
 		hasPoweredEnemy = enemyManager_->EmitPowerUpEffects(givenFrames[i].color) > 0 || hasPoweredEnemy;
+		enemyPowerKinds[givenFrames[i].kind] = true;
 	}
 	if(hasPoweredEnemy){
-		enemyPowerBannerUI_->Begin();
+		frameCutIn_->PlayEnemy(enemyPowerKinds,hasPlayedPlayerCutIn?kEnemyCutInDelay:0.0f);
 	}
 
 	// 連鎖が途切れるまでの時間を進める(Edit中・開始演出中は止めておく)
@@ -719,7 +728,8 @@ void GameScene::UpdateGameplay(){
 	// 「STAGE CLEAR!」の表示の動きを進める(出していないときは何もしない)
 	stageClearUI_->Update(kDeltaTime);
 	goalBannerUI_->Update(kDeltaTime);
-	enemyPowerBannerUI_->Update(kDeltaTime);
+	// カットインはゆっくりにしていない、実際の時間で進める
+	frameCutIn_->Update(kDeltaTime);
 	bossPhaseBannerUI_->Update(kDeltaTime);
 	bossRingHintUI_->Update(kDeltaTime);
 	// プレイ会用の設定で閉じているゲートの前に、台の上を歩いて来たら「いまは遊べないよ!!」を出す

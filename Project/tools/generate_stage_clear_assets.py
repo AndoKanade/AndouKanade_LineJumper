@@ -1,6 +1,6 @@
 # ゴールの的を壊したときに出す「STAGE CLEAR!」と、ゴールの的が現れたときに出す「撃ちまくれ!!!」の画像を生成するスクリプト(仮素材)
 # 使い方: python tools/generate_stage_clear_assets.py  (Projectフォルダで実行する。Pillow が必要)
-# 出力先: resource/UI/stageClear.png / goalBanner.png / enemyPowerBanner.png
+# 出力先: resource/UI/stageClear.png / goalBanner.png
 # GO!(tools/generate_start_stage_assets.py)と同じ、インクの黄色の太い斜体の文字にそろえる。
 # 文言・色は、下の定数を書き換えてから実行し直せば変えられる。
 
@@ -19,9 +19,6 @@ STAGE_CLEAR_FILE = "stageClear.png"
 # ゴールの的が現れたときに出す文言とファイル名(同じ見た目で、色だけ敵のインクに近いピンクにする)
 GOAL_BANNER_TEXT = "撃ちまくれ!!!"
 GOAL_BANNER_FILE = "goalBanner.png"
-# 選ばなかった枠の力が敵に付いたときに出す文言とファイル名(敵の側のことなので、ゴールの的と同じピンクにする)
-ENEMY_POWER_BANNER_TEXT = "敵がパワーアップ!"
-ENEMY_POWER_BANNER_FILE = "enemyPowerBanner.png"
 
 # 画像の大きさ(ピクセル)・文字の大きさ・縁取りの太さ
 IMAGE_SIZE = (1280, 320)
@@ -76,7 +73,6 @@ def main():
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     generate_stamp_text(STAGE_CLEAR_TEXT, INK_YELLOW, STAGE_CLEAR_FILE)
     generate_stamp_text(GOAL_BANNER_TEXT, INK_PINK, GOAL_BANNER_FILE)
-    generate_stamp_text(ENEMY_POWER_BANNER_TEXT, INK_PINK, ENEMY_POWER_BANNER_FILE)
 
 
 if __name__ == "__main__":

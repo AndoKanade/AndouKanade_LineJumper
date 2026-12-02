@@ -37,6 +37,7 @@
 #include "Camera/CameraPose.h"
 // UI
 #include "UI/StageClearUI.h"
+#include "UI/FrameCutIn.h"
 #include "UI/InkGauge.h"
 #include "UI/BossHpGauge.h"
 #include "UI/StageLockedNotice.h"
@@ -112,7 +113,7 @@ void GameScene::ResetPlayState(){
 	speedLines_->Reset();
 	stageClearUI_->Reset();
 	goalBannerUI_->Reset();
-	enemyPowerBannerUI_->Reset();
+	frameCutIn_->Reset();
 	wasGoalTargetAppeared_ = false;
 	bossPhaseBannerUI_->Reset();
 	bossRingHintUI_->Reset();

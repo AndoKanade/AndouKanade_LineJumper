@@ -20,6 +20,13 @@ namespace{
 	// 縁・塗りに使う白い板のモデルと、2Dの縁・塗り・色づけに使う白い画像(色は板・スプライトの色で付ける)
 	const std::string kQuadModel = "FrameChoice/frameQuad.obj";
 	const std::string kWhiteTexture = "resource/FrameChoice/frameWhite.png";
+	// 画面の四隅に出すとがった角の飾り(左上の向き。白い所に枠の色を掛ける。tools/generate_frame_cutin_assets.py で生成する)
+	const std::string kCornerTexture = "resource/FrameChoice/cutInCorner.png";
+	// 角の飾りを、左上の向きの画像から左右・上下に反転して作るか(並びは 左上・右上・左下・右下)
+	constexpr bool kCornerFlipX[] = {false, true, false, true};
+	constexpr bool kCornerFlipY[] = {false, false, true, true};
+	// 画面の縁の下に敷く縁取りの色
+	constexpr Vector4 kOutlineColor = {0.05f, 0.05f, 0.06f, 1.0f};
 	// 上向き(ワールド座標)
 	constexpr Vector3 kWorldUp = {0.0f, 1.0f, 0.0f};
 	// 白(画像の色をそのまま出す)
@@ -69,6 +76,7 @@ void FrameChoice::Initialize(Obj3dCommon* objCommon,SpriteCommon* spriteCommon,c
 	modelManager->LoadModel(kQuadModel);
 	TextureManager* textureManager = TextureManager::GetInstance();
 	textureManager->LoadTexture(kWhiteTexture);
+	textureManager->LoadTexture(kCornerTexture);
 	for(int kind = 0; kind < FrameKind::Count; ++kind){
 		modelManager->LoadModel(FrameKind::kLabelModels[kind]);
 		textureManager->LoadTexture(FrameKind::kLabelTextures[kind]);
@@ -117,6 +125,17 @@ void FrameChoice::Initialize(Obj3dCommon* objCommon,SpriteCommon* spriteCommon,c
 		edge = makeWhiteSprite();
 	}
 	tint_ = makeWhiteSprite();
+	for(auto& edge : borderOutlineEdges_){
+		edge = makeWhiteSprite();
+	}
+	// 角の飾りは、反転しても同じ場所に収まるよう画像の中心を基準点にする
+	for(int i = 0; i < static_cast<int>(borderCorners_.size()); ++i){
+		borderCorners_[i] = std::make_unique<Sprite>();
+		borderCorners_[i]->Initialize(spriteCommon_,kCornerTexture);
+		borderCorners_[i]->SetAnchorPoint(kCenterAnchor);
+		borderCorners_[i]->SetFlipX(kCornerFlipX[i]);
+		borderCorners_[i]->SetFlipY(kCornerFlipY[i]);
+	}
 
 	GlobalVariables* gv = GlobalVariables::GetInstance();
 	gv->AddItem(paramGroup_,kPlaceDistanceKey,kDefaultPlaceDistance);             // 枠を立てる、レールに沿って先の距離
@@ -158,6 +177,7 @@ void FrameChoice::Reset(){
 	isChosenSpriteVisible_ = false;
 	isBorderVisible_ = false;
 	isTintVisible_ = false;
+	isBorderCornerVisible_ = false;
 }
 
 // 枠を立てる、プレイヤーからレールに沿って先の距離を取得
@@ -308,7 +328,7 @@ void FrameChoice::Draw3D(){
 // 選んだ枠が広がる2Dの絵と、画面の縁・色づけを描く
 // 色づけを一番奥に、その手前に画面の縁、さらに手前に広がっていく枠を描く
 void FrameChoice::Draw2D(){
-	if(!spriteCommon_ || (!isChosenSpriteVisible_ && !isBorderVisible_ && !isTintVisible_)){
+	if(!spriteCommon_ || (!isChosenSpriteVisible_ && !isBorderVisible_ && !isTintVisible_ && !isBorderCornerVisible_)){
 		return;
 	}
 	spriteCommon_->Draw(); // 描画前処理
@@ -317,8 +337,16 @@ void FrameChoice::Draw2D(){
 		tint_->Draw();
 	}
 	if(isBorderVisible_){
+		for(auto& edge : borderOutlineEdges_){
+			edge->Draw();
+		}
 		for(auto& edge : borderEdges_){
 			edge->Draw();
+		}
+	}
+	if(isBorderCornerVisible_){
+		for(auto& corner : borderCorners_){
+			corner->Draw();
 		}
 	}
 	if(isChosenSpriteVisible_ && chosenIndex_ >= 0){
@@ -353,6 +381,7 @@ int FrameChoice::ConsumeEnemyPowered(std::array<GivenFrame,kMaxGivenFrameCount>&
 		if(i == chosenIndex_ || !FrameKind::IsValid(frames_[i].kind)){
 			continue;
 		}
+		outFrames[count].kind = frames_[i].kind;
 		outFrames[count].center = frames_[i].center;
 		outFrames[count].color = FrameKind::kColors[frames_[i].kind];
 		++count;
@@ -555,11 +584,41 @@ void FrameChoice::UpdateSprites(const Params& params){
 	}
 
 	// 選んだ枠が画面の縁になっている間は、力の残り時間に合わせて縁を端から消していく
+	// 縁の下には少し太い黒い縁取りを敷き、四隅にはとがった角の飾りを出して、くっきりした見た目にする
+	isBorderCornerVisible_ = false;
+	float cornerAlpha = 0.0f;
+	float cornerScale = 1.0f;
 	if(state_ == State::Active && FrameKind::IsValid(playerKind_)){
 		const float remainingRate = (params.activeDuration > 0.0f)?std::clamp(1.0f - powerTimer_ / params.activeDuration,0.0f,1.0f):0.0f;
+		LayoutEdges(borderOutlineEdges_,screenMin,screenMax,params.borderThickness + kBorderOutlineWidth,remainingRate,kOutlineColor);
 		LayoutEdges(borderEdges_,screenMin,screenMax,params.borderThickness,remainingRate,FrameKind::kColors[playerKind_]);
 		isBorderVisible_ = true;
 		tintAlpha = params.tintAlpha;
+		// 角の飾りは、縁になった瞬間に大きく出てから元の大きさへ戻す
+		cornerAlpha = 1.0f;
+		cornerScale = Lerp(kCornerPopScale,1.0f,Easing::EaseOutCubic((std::min)(stateTimer_ / kCornerPopDuration,1.0f)));
+	}
+	// 力が消えたら、角の飾りも色づきと一緒に薄くしていく
+	if(state_ == State::Ending && chosenIndex_ >= 0 && params.endDuration > 0.0f){
+		cornerAlpha = (std::max)(1.0f - stateTimer_ / params.endDuration,0.0f);
+	}
+	if(cornerAlpha > 0.0f && chosenIndex_ >= 0){
+		const float cornerHalf = kCornerSize * kCenterAnchor.x;
+		const Vector2 cornerCenters[] = {
+			{cornerHalf, cornerHalf},
+			{screenWidth - cornerHalf, cornerHalf},
+			{cornerHalf, screenHeight - cornerHalf},
+			{screenWidth - cornerHalf, screenHeight - cornerHalf},
+		};
+		const Vector4 cornerColor = WithAlpha(FrameKind::kColors[frames_[chosenIndex_].kind],cornerAlpha);
+		for(int i = 0; i < static_cast<int>(borderCorners_.size()); ++i){
+			Sprite& corner = *borderCorners_[i];
+			corner.SetPosition(cornerCenters[i]);
+			corner.SetSize({kCornerSize * cornerScale, kCornerSize * cornerScale});
+			corner.SetColor(cornerColor);
+			corner.Update();
+		}
+		isBorderCornerVisible_ = true;
 	}
 
 	// 力が消えたら、色づきを薄くしていく

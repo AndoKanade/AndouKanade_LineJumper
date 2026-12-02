@@ -24,6 +24,7 @@ class FrameChoice{
 public:
 	// 敵に力を渡した枠(敵に力が付いた瞬間の演出に使う)
 	struct GivenFrame{
+		int kind = FrameKind::kNone;          // 枠の種類
 		Vector3 center = {0.0f, 0.0f, 0.0f}; // 枠の中心(ワールド座標)
 		Vector4 color = {1.0f, 1.0f, 1.0f, 1.0f}; // 枠の色
 	};
@@ -107,6 +108,8 @@ public:
 	int GetChoosingFrameCount() const;
 	// プレイヤーに枠の力が付いているか
 	bool HasPlayerPower() const{ return hasPower_ && FrameKind::IsValid(playerKind_); }
+	// プレイヤーに付いている枠の力の種類(付いていなければ FrameKind::kNone。選んだ瞬間のカットインに使う)
+	int GetPlayerPowerKind() const{ return playerKind_; }
 
 	/// <summary>
 	/// 敵に付いている枠の力の色を取得する(敵の体を光らせて、力が付いていることを見せるのに使う)
@@ -239,11 +242,15 @@ private:
 	std::array<FrameSprites,2> frameSprites_;
 	std::array<std::unique_ptr<Sprite>,4> borderEdges_;
 	std::unique_ptr<Sprite> tint_;
+	// 画面の縁の下に敷く黒い縁取りと、画面の四隅に出すとがった角の飾り(左上・右上・左下・右下)
+	std::array<std::unique_ptr<Sprite>,4> borderOutlineEdges_;
+	std::array<std::unique_ptr<Sprite>,4> borderCorners_;
 	// 今のフレームで描くかどうか(3Dの枠・選んだ枠の2Dの絵・画面の縁・色づけ)
 	std::array<bool,2> isFrameObjectVisible_ = {};
 	bool isChosenSpriteVisible_ = false;
 	bool isBorderVisible_ = false;
 	bool isTintVisible_ = false;
+	bool isBorderCornerVisible_ = false;
 
 	// 調整項目の初期値(保存済みJSONがあればそちらが優先される)
 	// 枠を立てる、プレイヤーからレールに沿って先の距離(弾の射程 10 より少し先に立て、近づきながら選べるようにする)
@@ -321,4 +328,10 @@ private:
 	static constexpr Vector2 kCenterAnchor = {0.5f, 0.5f};
 	// 縁の辺の数
 	static constexpr int kEdgeCount = 4;
+	// 画面の縁の下に敷く黒い縁取りの、縁より太くする量(ピクセル)
+	static constexpr float kBorderOutlineWidth = 6.0f;
+	// 画面の四隅の角の飾りの大きさ(ピクセル)と、出始めに大きくから元の大きさへ戻す倍率・戻るまでの時間(秒)
+	static constexpr float kCornerSize = 150.0f;
+	static constexpr float kCornerPopScale = 1.4f;
+	static constexpr float kCornerPopDuration = 0.2f;
 };
