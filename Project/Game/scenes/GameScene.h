@@ -390,8 +390,6 @@ private:
 	// ゴールの的が現れたときに出す「撃ちまくれ!!!」の画像(tools/generate_stage_clear_assets.py で生成する)と、出す高さ(画面の上からの割合)
 	inline static const std::string kGoalBannerTexturePath = "resource/UI/goalBanner.png";
 	static constexpr float kGoalBannerHeightRate = 0.2f;
-	// プレイヤーと敵のカットインを同時に出すときに、敵の側を遅らせる時間(秒)
-	static constexpr float kEnemyCutInDelay = 0.25f;
 	// ボスが2形態目に変わったときに出す「まだ終わらない!!」と、輪を塗り返す予告のときに出す飛び移り方の案内の画像(tools/generate_boss_ui_assets.py で生成する)
 	inline static const std::string kBossPhaseBannerTexturePath = "resource/UI/bossPhaseBanner.png";
 	inline static const std::string kBossRingHintTexturePath = "resource/UI/bossRingHint.png";

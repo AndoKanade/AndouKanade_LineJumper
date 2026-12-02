@@ -9,12 +9,15 @@
 #include <string>
 
 namespace{
-	// tools/generate_frame_cutin_assets.py で生成した帯と文字の画像(文字の並びは FrameKind::Kind の後に敵)
+	// tools/generate_frame_cutin_assets.py で生成した帯と文字の画像(文字の並びは FrameCutIn の文字の種類と同じ)
 	const std::string kBandTexture = "resource/FrameChoice/cutInBand.png";
 	const std::string kTextTextures[] = {
 		"resource/FrameChoice/cutInTextPower.png",
 		"resource/FrameChoice/cutInTextGuard.png",
 		"resource/FrameChoice/cutInTextRapid.png",
+		"resource/FrameChoice/cutInTextEnemyPower.png",
+		"resource/FrameChoice/cutInTextEnemyGuard.png",
+		"resource/FrameChoice/cutInTextEnemyRapid.png",
 		"resource/FrameChoice/cutInTextEnemy.png",
 	};
 	// 画面を暗くする・光らせるのに使う白い画像(色はスプライトの色で付ける)
@@ -98,18 +101,25 @@ void FrameCutIn::PlayPlayer(int kind){
 }
 
 // 選ばなかった枠の力が敵に付いたときのカットインを出す
-void FrameCutIn::PlayEnemy(const std::array<bool,FrameKind::Count>& kinds,float delay){
+// プレイヤーのカットインを出している最中なら、プレイヤーの帯が抜け始めるまで待ってから出し、1本ずつ見せる
+// 文字は、付いた力が1つならその種類の文字(「敵が 攻撃アップ!」など)、2つ以上なら「敵が パワーアップ!」にする
+void FrameCutIn::PlayEnemy(const std::array<bool,FrameKind::Count>& kinds){
 	const auto firstKind = std::find(kinds.begin(),kinds.end(),true);
 	if(firstKind == kinds.end()){
 		return;
 	}
+	const int firstKindIndex = static_cast<int>(std::distance(kinds.begin(),firstKind));
+	const int kindCount = static_cast<int>(std::count(kinds.begin(),kinds.end(),true));
+	const Lane& playerLane = lanes_[PlayerLane];
+	const float delay = playerLane.isActive?(std::max)(playerLane.delay + kHoldEndTime - playerLane.timer,0.0f):0.0f;
+
 	Lane& lane = lanes_[EnemyLane];
 	lane = Lane{};
 	lane.isActive = true;
 	lane.delay = delay;
 	lane.kinds = kinds;
-	lane.textIndex = kEnemyTextIndex;
-	lane.color = FrameKind::kColors[std::distance(kinds.begin(),firstKind)];
+	lane.textIndex = (kindCount == 1)?kEnemyTextStart + firstKindIndex:kEnemyMultiTextIndex;
+	lane.color = FrameKind::kColors[firstKindIndex];
 }
 
 // 1本の帯の、今の濃さを求める

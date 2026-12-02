@@ -5,7 +5,9 @@
 #   powerFrame.png  : 力が付いている間に画面のまわりに出す枠(画面と同じ大きさ。内側をぎざぎざに切った縁・四隅の黒いくさび・網点。白い所に枠の色を掛ける)
 #   powerTag.png    : 力が付いている間に画面の左下に出す、残り時間の札(黒い平行四辺形に白い線とゲージの溝。白い所に枠の色を掛ける)
 #   cutInTextPower.png / cutInTextGuard.png / cutInTextRapid.png : プレイヤーが選んだ枠の文字(色は焼き込み済み)
-#   cutInTextEnemy.png : 敵に力が付いたときの文字(色は焼き込み済み)
+#   cutInTextEnemyPower.png / cutInTextEnemyGuard.png / cutInTextEnemyRapid.png : 敵に1つの力が付いたときの文字(色は焼き込み済み)
+#   cutInTextEnemy.png : 敵に2つ以上の力が付いたときの文字(色は焼き込み済み)
+# 文字はぱっと見て分かるよう、大きい日本語にし、下に何が起きたかの小さい説明を付ける。
 # 黒・白・枠の色の3色で、斜めにとがった形・傾けた太い文字にして、勢いのある見た目にする。
 # FrameCutIn.h の画像の大きさ(kBandSize など)の縦横比は、ここで決めた画像の大きさに合わせる。
 
@@ -65,16 +67,16 @@ TAG_GAUGE_SLOT = (166, 72, 340, 26)
 TAG_GAUGE_SLOT_COLOR = (70, 70, 70, 255)
 
 # 文字の画像の大きさ・文字の大きさ・縁取り・傾き・影のずらし量
-TEXT_SIZE = (1400, 260)
-MAIN_FONT_SIZE = 132
-SUB_FONT_SIZE = 40
+TEXT_SIZE = (1600, 260)
+MAIN_FONT_SIZE = 128
+SUB_FONT_SIZE = 46
 MAIN_OUTLINE = 12
 SUB_OUTLINE = 6
-TEXT_SHEAR = 0.22
+TEXT_SHEAR = 0.16
 SHADOW_OFFSET = (14, 12)
 # 大きい文字・小さい文字の上端の位置(画像の上からのピクセル)
 MAIN_TEXT_TOP = 18
-SUB_TEXT_TOP = 186
+SUB_TEXT_TOP = 182
 # 小さい文字を大きい文字の左端から右へずらす量
 SUB_TEXT_INDENT = 60
 
@@ -86,10 +88,13 @@ ENEMY_COLOR = (255, 92, 168, 255)
 
 # 書き出す文字(ファイル名・大きい文字・小さい文字・影の色)
 TEXTS = [
-    ("cutInTextPower.png", "ATTACK UP!", "与えるダメージが増える", POWER_COLOR),
-    ("cutInTextGuard.png", "GUARD UP!", "受けるダメージが減る", GUARD_COLOR),
-    ("cutInTextRapid.png", "SPEED UP!", "連射が速くなる", RAPID_COLOR),
-    ("cutInTextEnemy.png", "ENEMY BOOST!", "選ばなかった力が 敵に付いた", ENEMY_COLOR),
+    ("cutInTextPower.png", "攻撃アップ!", "与えるダメージが増える", POWER_COLOR),
+    ("cutInTextGuard.png", "防御アップ!", "受けるダメージが減る", GUARD_COLOR),
+    ("cutInTextRapid.png", "スピードアップ!", "連射が速くなる", RAPID_COLOR),
+    ("cutInTextEnemyPower.png", "敵が 攻撃アップ!", "選ばなかった力が 敵に付いた", ENEMY_COLOR),
+    ("cutInTextEnemyGuard.png", "敵が 防御アップ!", "選ばなかった力が 敵に付いた", ENEMY_COLOR),
+    ("cutInTextEnemyRapid.png", "敵が スピードアップ!", "選ばなかった力が 敵に付いた", ENEMY_COLOR),
+    ("cutInTextEnemy.png", "敵が パワーアップ!", "選ばなかった力が 敵に付いた", ENEMY_COLOR),
 ]
 
 # 毎回同じ絵になるよう、速さの線の乱数の種を決めておく

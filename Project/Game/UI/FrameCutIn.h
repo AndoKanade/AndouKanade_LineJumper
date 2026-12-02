@@ -10,9 +10,10 @@ class SpriteCommon;
 
 /// <summary>
 /// 枠を選んだとき・選ばなかった枠の力が敵に付いたときに、画面を斜めに横切るカットイン
-/// 黒い地に枠の色の線が入った帯が画面の外から滑り込み、枠のマークと傾けた太い文字(「ATTACK UP!」など)を見せてから、反対側へ抜けていく。
-/// プレイヤーの帯は右から入って画面の上寄りに、敵の帯は左から入って画面の下寄りに出す(同時に出すと向かい合って見える)。
-/// 出している間は画面を少し暗くし、ゲームをゆっくりにする(カメラ・照準には掛けない)。
+/// 黒い地に枠の色の線が入った帯が画面の外から滑り込み、枠のマークと大きな文字(「攻撃アップ!」など)を見せてから、反対側へ抜けていく。
+/// ぱっと見て分かるよう、帯は1本ずつ画面の真ん中に出す。プレイヤーの帯は右から、敵の帯は左から入る。
+/// 両方を出すときは、プレイヤーの帯が抜け始めてから敵の帯を入れる(重ねて出さない)。
+/// 出している間は画面を暗くし、ゲームをゆっくりにする(カメラ・照準には掛けない)。
 /// 時間はゆっくりにしていない、実際の時間で進める。
 /// </summary>
 class FrameCutIn{
@@ -35,8 +36,7 @@ public:
 	/// 選ばなかった枠の力が敵に付いたときのカットインを出す
 	/// </summary>
 	/// <param name="kinds">敵に付いた枠の種類(付いた種類を true。帯の線は最初の種類の色にする)</param>
-	/// <param name="delay">出し始めるまで待つ時間(秒。プレイヤーのカットインと同時に出すときに、少し遅らせて重ならないようにする)</param>
-	void PlayEnemy(const std::array<bool,FrameKind::Count>& kinds,float delay);
+	void PlayEnemy(const std::array<bool,FrameKind::Count>& kinds);
 
 	/// <summary>
 	/// カットインの動きを進める
@@ -58,9 +58,10 @@ private:
 		LaneCount
 	};
 
-	// 文字の種類(プレイヤーの3種類と、敵の1種類。並びは FrameKind::Kind の後に敵)
-	static constexpr int kEnemyTextIndex = FrameKind::Count;
-	static constexpr int kTextCount = FrameKind::Count + 1;
+	// 文字の種類(プレイヤーの3種類、敵に1つの力が付いたときの3種類、敵に2つ以上の力が付いたときの1種類の順。種類ごとの並びは FrameKind::Kind と同じ)
+	static constexpr int kEnemyTextStart = FrameKind::Count;
+	static constexpr int kEnemyMultiTextIndex = FrameKind::Count * 2;
+	static constexpr int kTextCount = kEnemyMultiTextIndex + 1;
 
 	// 1本の帯の状態
 	struct Lane{
@@ -113,15 +114,16 @@ private:
 	bool isFlashVisible_ = false;
 
 	// 帯ごとの出し方(並びは LaneIndex と同じ)
+	// 1本ずつ出すため、どちらも画面の真ん中の少し上に、傾きを小さくして出す(文字を読みやすくする)
 	static constexpr LaneLayout kLaneLayouts[LaneCount] = {
-		{0.32f, -0.12f, 1.0f, 430.0f, -110.0f, false},
-		{0.68f, 0.12f, -1.0f, -430.0f, 110.0f, true},
+		{0.45f, -0.06f, 1.0f, 560.0f, -170.0f, false},
+		{0.45f, 0.06f, -1.0f, -560.0f, 170.0f, true},
 	};
 
 	// 帯が入ってくる時間・出している時間の終わり・抜けきる時間(秒。出し始めてからの経過時間)
 	static constexpr float kSlideInDuration = 0.14f;
-	static constexpr float kHoldEndTime = 0.75f;
-	static constexpr float kEndTime = 0.92f;
+	static constexpr float kHoldEndTime = 1.1f;
+	static constexpr float kEndTime = 1.27f;
 	// 帯が入ってくる・抜けていく距離(ピクセル。帯に沿って画面の外まで動かす)
 	static constexpr float kSlideDistance = 2200.0f;
 	// マークが帯より遅れて入ってくる時間と、入ってくるときの大きさの倍率(大きくから元の大きさへ)・元に戻るまでの時間
@@ -129,19 +131,19 @@ private:
 	static constexpr float kIconPopScale = 1.5f;
 	static constexpr float kIconPopDuration = 0.18f;
 	// マークを2つ並べるときの間隔(ピクセル。帯に沿って並べる)
-	static constexpr float kIconSpacing = 190.0f;
+	static constexpr float kIconSpacing = 230.0f;
 	// 文字が帯より遅れて出る時間と、出るときの大きさの倍率(叩きつけるように大きくから元の大きさへ)・元に戻るまでの時間
 	static constexpr float kTextDelay = 0.1f;
-	static constexpr float kTextSlamScale = 1.8f;
+	static constexpr float kTextSlamScale = 1.5f;
 	static constexpr float kTextSlamDuration = 0.12f;
 
-	// 帯・マーク・文字の表示の大きさ(ピクセル。帯と文字は生成した画像 2400 × 280・1400 × 260 と同じ縦横比)
-	static constexpr Vector2 kBandSize = {2300.0f, 268.0f};
-	static constexpr Vector2 kIconSize = {210.0f, 210.0f};
-	static constexpr Vector2 kTextSize = {780.0f, 145.0f};
+	// 帯・マーク・文字の表示の大きさ(ピクセル。文字は生成した画像 1600 × 260 と同じ縦横比。帯は文字が収まるよう、画像 2400 × 280 より少し縦に伸ばす)
+	static constexpr Vector2 kBandSize = {2300.0f, 300.0f};
+	static constexpr Vector2 kIconSize = {250.0f, 250.0f};
+	static constexpr Vector2 kTextSize = {1400.0f, 227.5f};
 
-	// 画面を暗くする濃さ
-	static constexpr float kDimAlpha = 0.35f;
+	// 画面を暗くする濃さ(帯と文字が背景に埋もれないよう、しっかり暗くする)
+	static constexpr float kDimAlpha = 0.5f;
 	// 枠を選んだ瞬間に光らせる濃さと、消えるまでの時間(秒)
 	static constexpr float kFlashAlpha = 0.5f;
 	static constexpr float kFlashDuration = 0.15f;

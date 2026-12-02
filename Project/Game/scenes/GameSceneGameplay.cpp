@@ -580,10 +580,8 @@ void GameScene::UpdateGameplay(){
 	// 枠を撃って選んだ瞬間に、枠からインクを飛び散らせ、画面を揺らして放射ブラーをかけ、選んだ手応えを見せる
 	Vector3 chosenFramePos;
 	// 選んだ枠の力を、画面を斜めに横切るカットインで見せる
-	bool hasPlayedPlayerCutIn = false;
 	if(frameChoice_->ConsumeChosen(chosenFramePos)){
 		frameCutIn_->PlayPlayer(frameChoice_->GetPlayerPowerKind());
-		hasPlayedPlayerCutIn = true;
 		inkEffect_->EmitInkSplash(chosenFramePos,-cameraForward,kFrameChosenSplashCount);
 		screenImpact_->Trigger(kFrameChosenHitStopDuration,kFrameChosenShakeAmplitude,kFrameChosenShakeDuration);
 		if(Camera* activeCamera = CameraManager::GetInstance()->GetActiveCamera()){
@@ -592,7 +590,7 @@ void GameScene::UpdateGameplay(){
 	}
 
 	// 選ばなかった枠の力が敵に付いた瞬間に、その枠を枠の色で砕き、生きている敵それぞれに力が吸い込まれる演出を出す
-	// 力を受け取る敵がいるときだけ、敵の側のカットインを出す(プレイヤーのカットインと同時のときは、少し遅らせて向かい合うように見せる)
+	// 力を受け取る敵がいるときだけ、敵の側のカットインを出す(プレイヤーのカットインを出しているときは、それが抜け始めてから出す)
 	std::array<FrameChoice::GivenFrame,FrameChoice::kMaxGivenFrameCount> givenFrames;
 	const int givenFrameCount = frameChoice_->ConsumeEnemyPowered(givenFrames);
 	bool hasPoweredEnemy = false;
@@ -603,7 +601,7 @@ void GameScene::UpdateGameplay(){
 		enemyPowerKinds[givenFrames[i].kind] = true;
 	}
 	if(hasPoweredEnemy){
-		frameCutIn_->PlayEnemy(enemyPowerKinds,hasPlayedPlayerCutIn?kEnemyCutInDelay:0.0f);
+		frameCutIn_->PlayEnemy(enemyPowerKinds);
 	}
 
 	// 連鎖が途切れるまでの時間を進める(Edit中・開始演出中は止めておく)
