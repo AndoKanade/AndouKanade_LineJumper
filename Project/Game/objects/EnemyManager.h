@@ -61,12 +61,10 @@ public:
 	/// <param name="cameraPosition">カメラの位置</param>
 	/// <param name="cameraForward">カメラの前方ベクトル(正規化済み。画面中央のレティクルの方向)</param>
 	/// <param name="minDistance">探す敵の、カメラからの前方ベクトルに沿った距離の下限(これより手前の敵は無視する)</param>
-	/// <param name="assistSlope">狙いの補正の広さ(カメラから前方へ1進むごとに、当たり判定の球の半径へ足す量。0なら補正しない)</param>
 	/// <param name="outPosition">見つかった敵の当たり判定の球の中心</param>
-	/// <param name="outVelocity">見つかった敵の今の速度(弾を当てやすくするための先読みに使う)</param>
 	/// <param name="outDistance">カメラから見つかった敵までの、前方ベクトルに沿った距離</param>
 	/// <returns>狙えている敵がいるときtrue</returns>
-	bool FindAimedEnemy(const Vector3& cameraPosition,const Vector3& cameraForward,float minDistance,float assistSlope,Vector3& outPosition,Vector3& outVelocity,float& outDistance) const;
+	bool FindAimedEnemy(const Vector3& cameraPosition,const Vector3& cameraForward,float minDistance,Vector3& outPosition,float& outDistance) const;
 
 	/// <summary>
 	/// 全ての敵に、枠の力が付いているかを設定する(付いている間は体をその枠の色で点滅させる)
@@ -81,6 +79,17 @@ public:
 	/// <param name="powerColor">敵に付いた枠の色</param>
 	/// <returns>演出を出した(生きている)敵の数</returns>
 	int EmitPowerUpEffects(const Vector4& powerColor);
+
+	/// <summary>
+	/// レティクルの方向(カメラの前方ベクトル)から決めた角度の内側にいる敵のうち、レティクルに一番近いものを探す(エイム補正で照準を寄せる相手に使う)
+	/// </summary>
+	/// <param name="cameraPosition">カメラの位置</param>
+	/// <param name="cameraForward">カメラの前方ベクトル(正規化済み)</param>
+	/// <param name="maxAngle">探す角度(ラジアン。前方ベクトルとのなす角がこれ以下の敵を探す)</param>
+	/// <param name="maxDistance">探す距離(カメラからこれより遠い敵は探さない)</param>
+	/// <param name="outPosition">見つかった敵の当たり判定の球の中心</param>
+	/// <returns>見つかったときtrue</returns>
+	bool FindAimAssistTarget(const Vector3& cameraPosition,const Vector3& cameraForward,float maxAngle,float maxDistance,Vector3& outPosition) const;
 
 	// 全ての敵を初期状態(体力満タン)に戻す
 	void Reset();

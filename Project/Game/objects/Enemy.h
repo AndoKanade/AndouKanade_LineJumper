@@ -88,8 +88,6 @@ public:
 
 	// 現在のワールド座標を取得(当たり判定・撃破演出の発生位置に使用)
 	const Vector3& GetPosition() const{ return position_; }
-	// 往復移動の今の速度を取得(1秒あたりの移動量。弾を当てやすくするための先読みに使う)
-	Vector3 GetVelocity() const{ return patrolDirection_ * (patrolSign_ * kMoveSpeed); }
 	// 生存しているかどうかを取得
 	bool IsAlive() const{ return isAlive_; }
 	// プレイヤーを検知しているかどうかを取得(デバッグ表示用)

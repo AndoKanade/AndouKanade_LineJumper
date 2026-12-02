@@ -4,6 +4,7 @@
 #include "InkEffectManager.h"
 #include "ImGuiManager.h"
 #include "Editor/EnemyEditor.h"
+#include <cmath>
 
 EnemyManager::EnemyManager() = default;
 EnemyManager::~EnemyManager() = default;
@@ -123,7 +124,7 @@ void EnemyManager::CheckHitByBullets(PlayerBulletManager& bullets){
 }
 
 // レティクルの方向が当たり判定の球を通る敵のうち、カメラに一番近いものを探す
-bool EnemyManager::FindAimedEnemy(const Vector3& cameraPosition,const Vector3& cameraForward,float minDistance,float assistSlope,Vector3& outPosition,Vector3& outVelocity,float& outDistance) const{
+bool EnemyManager::FindAimedEnemy(const Vector3& cameraPosition,const Vector3& cameraForward,float minDistance,Vector3& outPosition,float& outDistance) const{
 	bool isFound = false;
 	for(const auto& enemy : enemies_){
 		if(!enemy->IsAlive()) continue;
@@ -136,18 +137,39 @@ bool EnemyManager::FindAimedEnemy(const Vector3& cameraPosition,const Vector3& c
 		if(alongDistance < minDistance) continue;
 
 		// 線と球の中心の距離が半径以内なら、線が球を通っている(平方のまま比べて平方根を省く)
-		// 動いている敵を狙いやすくするため、半径に遠いほど広がる補正の分を足し、少し外れていても狙えているものとする
 		const float distanceSquaredToLine = Dot(toCenter,toCenter) - alongDistance * alongDistance;
-		const float assistedRadius = sphere.radius + alongDistance * assistSlope;
-		if(distanceSquaredToLine > assistedRadius * assistedRadius) continue;
+		if(distanceSquaredToLine > sphere.radius * sphere.radius) continue;
 
 		// 狙えている敵のうち、手前にいるものを優先する
 		if(!isFound || alongDistance < outDistance){
 			outPosition = sphere.center;
-			outVelocity = enemy->GetVelocity();
 			outDistance = alongDistance;
 			isFound = true;
 		}
+	}
+	return isFound;
+}
+
+// レティクルの方向から決めた角度の内側にいる敵のうち、レティクルに一番近いものを探す
+// なす角は余弦のまま比べ(余弦が大きいほど角度が小さい)、逆三角関数を省く
+bool EnemyManager::FindAimAssistTarget(const Vector3& cameraPosition,const Vector3& cameraForward,float maxAngle,float maxDistance,Vector3& outPosition) const{
+	const float minCos = std::cos(maxAngle);
+	float bestCos = minCos;
+	bool isFound = false;
+	for(const auto& enemy : enemies_){
+		if(!enemy->IsAlive()) continue;
+
+		const Vector3 center = enemy->GetHitSphere().center;
+		const Vector3 toCenter = center - cameraPosition;
+		const float distance = Length(toCenter);
+		if(distance <= 0.0f || distance > maxDistance) continue;
+
+		const float cosAngle = Dot(toCenter,cameraForward) / distance;
+		if(cosAngle < bestCos) continue;
+
+		bestCos = cosAngle;
+		outPosition = center;
+		isFound = true;
 	}
 	return isFound;
 }

@@ -243,6 +243,12 @@ void GameScene::UpdateGameplay(){
 	// ボスの2形態目では、輪を回る速さを上げる(輪に乗っていない間は元の速さ)
 	player_->SetRailSpeedRate(isOnBossLoop?boss_->GetRailSpeedRate():1.0f);
 
+	// レティクルを雑魚敵の近くへ持っていったら、照準をその敵の中心へ寄せる(FPS のようなエイム補正。プレイ中だけ)
+	// 寄せる相手は、前のフレームのカメラの向きでレティクルに一番近い敵にする
+	Vector3 aimAssistTarget = {0.0f, 0.0f, 0.0f};
+	const bool hasAimAssistTarget = isGameplayActive && enemyManager_->FindAimAssistTarget(railCamera_->GetPosition(),railCamera_->GetForward(),railCamera_->GetAimAssistAngle(),railCamera_->GetAimAssistRange(),aimAssistTarget);
+	railCamera_->SetAimAssistTarget(hasAimAssistTarget,aimAssistTarget);
+
 	// カメラを基準位置の後ろ上に置き、照準の入力を反映する
 	// スタート台の上を動ける間も照準(カメラの向き)を動かせるようにして、周りを見回せるようにする
 	railCamera_->Update(player_->GetBasePosition(),player_->GetBaseRotation(),isGameplayActive || isPlayerMovable,input_,kDeltaTime,ground_->GetHeight(),startPlatform_.get());
@@ -484,8 +490,6 @@ void GameScene::UpdateGameplay(){
 	// 試し撃ちの弾は的・敵には当たらないようにして、プレイが始まる前に的を壊したり敵を倒したりしないようにする
 	fireCooldown_ = (std::max)(fireCooldown_ - kDeltaTime,0.0f);
 	bool shootTriggered = (isGameplayActive || isPlayerMovable) && input_ && input_->PushMouseButton(kShootMouseButton) && fireCooldown_ <= kFireIntervalTolerance;
-	// 雑魚敵を狙う補正の広さ(カメラから前方へ1進むごとに、敵の当たり判定の球の半径へ足す量。撃つ向きとレティクルの色で同じ値を使う)
-	const float enemyAimAssistSlope = std::tan(GlobalVariables::GetInstance()->GetFloatValue(kGameSceneGroup,kEnemyAimAssistAngleKey));
 	// プレイ中はメインの弾もインクタンクのインクを使い、足りないときは撃たずにゲージを赤く点滅させる
 	// スタート台の上の試し撃ちでは、インクを気にせず試せるようインクを使わない
 	if(shootTriggered && isGameplayActive && !inkTank_->TryConsume(inkTank_->GetMainShotCost())){
@@ -512,36 +516,24 @@ void GameScene::UpdateGameplay(){
 		if(isAimingTarget){
 			aimDistance = aimedTargetDistance;
 		}
-		// 雑魚敵は動いていて当てにくいため、レティクルが少し外れていても狙えているものとし、下で先読みした位置へ撃つ
 		Vector3 aimedEnemyPos;
-		Vector3 aimedEnemyVelocity;
 		float aimedEnemyDistance = 0.0f;
-		bool isAimingEnemy = false;
-		if(enemyManager_->FindAimedEnemy(cameraPos,cameraForward,minAimDistance,enemyAimAssistSlope,aimedEnemyPos,aimedEnemyVelocity,aimedEnemyDistance) && (!isAimingAny || aimedEnemyDistance < aimDistance)){
+		if(enemyManager_->FindAimedEnemy(cameraPos,cameraForward,minAimDistance,aimedEnemyPos,aimedEnemyDistance) && (!isAimingAny || aimedEnemyDistance < aimDistance)){
 			aimDistance = aimedEnemyDistance;
 			isAimingAny = true;
-			isAimingEnemy = true;
 		}
 		// ゴールの的は左右・上下に揺れながら並走するため、狙えているときは同じように奥行きを合わせて当てやすくする
 		float aimedGoalDistance = 0.0f;
 		if(goalTarget_->FindAimed(cameraPos,cameraForward,minAimDistance,aimedGoalDistance) && (!isAimingAny || aimedGoalDistance < aimDistance)){
 			aimDistance = aimedGoalDistance;
 			isAimingAny = true;
-			isAimingEnemy = false;
 		}
 		// ボスを狙えているときは、レティクルの線が体に入る手前の面の奥行きを狙う
 		float aimedBossDistance = 0.0f;
 		if(boss_->FindAimed(cameraPos,cameraForward,minAimDistance,aimedBossDistance) && (!isAimingAny || aimedBossDistance < aimDistance)){
 			aimDistance = aimedBossDistance;
-			isAimingEnemy = false;
 		}
 		Vector3 aimPoint = cameraPos + cameraForward * aimDistance;
-		// 一番手前で狙えているのが雑魚敵のときは、弾が届くまでに敵が動く分を先読みした位置へ撃つ
-		// 敵に速さの枠の力が付いているときは、敵の時間が速く進む分も合わせる
-		if(isAimingEnemy){
-			const float leadTime = Length(aimedEnemyPos - muzzlePos) / PlayerBulletManager::GetSpeed();
-			aimPoint = aimedEnemyPos + aimedEnemyVelocity * (leadTime * frameChoice_->GetEnemyTimeRate());
-		}
 		Vector3 shootDirection = Normalize(aimPoint - muzzlePos);
 		bulletManager_->Fire(muzzlePos,shootDirection,isGameplayActive);
 
@@ -684,14 +676,13 @@ void GameScene::UpdateGameplay(){
 	bulletManager_->UpdateTransforms();
 
 	// 狙えているときはレティクル中心を赤くする(ゴールの的は、レティクルの方向が当たり判定の球を通っていれば狙えているとする)
-	// 雑魚敵は撃つときと同じ補正をかけて調べ、赤くなっているときに撃てば補正した向きへ飛ぶようにする
+	// 雑魚敵も、レティクルの方向が当たり判定の球を通っていれば狙えているとする
 	float goalAimDistance = 0.0f;
 	float bossAimDistance = 0.0f;
 	Vector3 reticleEnemyPos;
-	Vector3 reticleEnemyVelocity;
 	float reticleEnemyDistance = 0.0f;
 	reticle_->SetAiming(isAimingAtAnyTarget ||
-		enemyManager_->FindAimedEnemy(cameraPos,cameraForward,kReticleAimMinDistance,enemyAimAssistSlope,reticleEnemyPos,reticleEnemyVelocity,reticleEnemyDistance) ||
+		enemyManager_->FindAimedEnemy(cameraPos,cameraForward,kReticleAimMinDistance,reticleEnemyPos,reticleEnemyDistance) ||
 		goalTarget_->FindAimed(cameraPos,cameraForward,kReticleAimMinDistance,goalAimDistance) ||
 		boss_->FindAimed(cameraPos,cameraForward,kReticleAimMinDistance,bossAimDistance));
 
