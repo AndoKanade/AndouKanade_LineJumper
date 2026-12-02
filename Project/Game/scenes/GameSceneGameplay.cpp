@@ -553,12 +553,10 @@ void GameScene::UpdateGameplay(){
 	// 弾の与えるダメージに、プレイヤーの攻撃の枠と、敵の防御の枠の倍率を掛ける(的・敵・ゴールの的・ボスの判定より前に決める)
 	bulletManager_->SetDamageRate(frameChoice_->GetPlayerDamageRate() * frameChoice_->GetEnemyDamageTakenRate());
 
-	// 枠を近づけ、弾が当たった枠を選ぶ(的・敵より先に判定し、枠に当たった弾は的・敵には当たらないようにする)
-	// 枠はレールの進む向きの前方に置く(レールから離れている間はカメラの前方に置く)
-	// 枠の動きはゆっくりにしない実際の時間で進め、プレイ中でないときは止めておく
+	// 弾が当たった枠を選び、選ばないまま枠のそばを通り過ぎたかを調べる(的・敵より先に判定し、枠に当たった弾は的・敵には当たらないようにする)
+	// 枠の見た目はゆっくりにしない実際の時間で進め、プレイ中でないときは止めておく
 	if(Camera* activeCamera = CameraManager::GetInstance()->GetActiveCamera()){
-		const Vector3 frameForward = player_->IsOnRail()?railEditor_->GetForwardOnRail(player_->GetRailT()):cameraForward;
-		frameChoice_->Update(isGameplayActive?kDeltaTime:0.0f,player_->GetBasePosition(),frameForward,cameraPos,cameraForward,activeCamera->GetViewProjectionMatrix(),*bulletManager_);
+		frameChoice_->Update(isGameplayActive?kDeltaTime:0.0f,player_->GetBasePosition(),cameraPos,cameraForward,activeCamera->GetViewProjectionMatrix(),*bulletManager_);
 	}
 	// 枠を撃って選んだ瞬間に、枠からインクを飛び散らせ、画面を揺らして放射ブラーをかけ、選んだ手応えを見せる
 	Vector3 chosenFramePos;

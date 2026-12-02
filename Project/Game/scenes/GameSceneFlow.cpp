@@ -43,6 +43,8 @@
 #include "UI/RailSwitchPrompt.h"
 #include "UI/KeyTargetMarker.h"
 #include "UI/SpeedLines.h"
+#include <algorithm>
+#include <cmath>
 #include <vector>
 
 // GameSceneのうち、ゲームの流れ(始め直し・レールへの乗り込み・チェックポイント・ミスと残機・ステージの切り替えと鍵のレール・出発と帰還・クリア・壁を壊す演出)をまとめたファイル
@@ -236,8 +238,21 @@ void GameScene::UpdateFrameChoiceTrigger(){
 		return;
 	}
 	lastFrameChoicePointIndex_ = pointIndex;
+
+	// 枠はプレイヤーからレールに沿って先の位置に立てる
+	// 進行度を距離へ直す計算は今の位置の傾きで近似するため、曲がっているレールでも先の位置がずれないよう、短い距離ずつ進める
+	const float placeDistance = frameChoice_->GetPlaceDistance();
+	const int stepCount = (std::max)(static_cast<int>(std::ceil(placeDistance / kFrameAnchorStepDistance)),1);
+	const float stepDistance = placeDistance / static_cast<float>(stepCount);
+	const bool isLoopRail = railEditor_->IsLoopRail(railIndex);
+	float anchorT = player_->GetRailT();
+	for(int i = 0; i < stepCount; ++i){
+		anchorT = railEditor_->AdvanceTByDistance(anchorT,stepDistance);
+		// ループするレールは1周したら始点側へ回し、ループしないレールは終点で止める
+		anchorT = isLoopRail?anchorT - std::floor(anchorT):(std::min)(anchorT,1.0f);
+	}
 	const RailEditor::ControlPoint& point = railEditor_->GetControlPoint(pointIndex);
-	frameChoice_->Begin(point.frameLeftKind,point.frameRightKind);
+	frameChoice_->Begin(point.frameLeftKind,point.frameRightKind,railEditor_->GetPositionOnRail(anchorT),railEditor_->GetForwardOnRail(anchorT));
 }
 
 // 最後に通ったチェックポイントの位置からレールに乗せ、壊した的をチェックポイントを通った時点の状態に戻す

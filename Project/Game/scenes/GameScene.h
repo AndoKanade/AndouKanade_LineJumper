@@ -431,6 +431,8 @@ private:
 	// 枠を撃って選んだ瞬間に、枠を中心にかける放射ブラーの強さと消えるまでの時間
 	static constexpr float kFrameChosenRadialBlurWidth = 0.02f;
 	static constexpr float kFrameChosenRadialBlurDuration = 0.3f;
+	// 枠を立てるレールの先の位置を求めるときに、1回に進める距離(曲がっているレールでも先の位置がずれない程度に短くする)
+	static constexpr float kFrameAnchorStepDistance = 1.0f;
 	// レールに乗り込んで出発した瞬間に、足元から飛び散らせるインクのしぶきの数
 	static constexpr int kLaunchSplashCount = 10;
 	// レールに乗り込んで出発した瞬間に、足元に残すインクの跡の半径と、高く飛び散らせて台に落とすしぶきの数

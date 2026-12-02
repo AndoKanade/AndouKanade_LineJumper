@@ -1,5 +1,10 @@
 #include "FrameChoice.h"
 #include "PlayerBulletManager.h"
+#include "Obj3D.h"
+#include "Obj3dCommon.h"
+#include "ModelManager.h"
+#include "CameraManager.h"
+#include "Camera.h"
 #include "Sprite.h"
 #include "SpriteCommon.h"
 #include "TextureManager.h"
@@ -12,26 +17,29 @@
 #include <string>
 
 namespace{
-	// 縁・塗り・色づけに使う白い画像(色はスプライトの色で付ける)
-	const std::string kWhiteTexture = "resource/white16x16.png";
+	// 縁・塗りに使う白い板のモデルと、2Dの縁・塗り・色づけに使う白い画像(色は板・スプライトの色で付ける)
+	const std::string kQuadModel = "FrameChoice/frameQuad.obj";
+	const std::string kWhiteTexture = "resource/FrameChoice/frameWhite.png";
 	// 上向き(ワールド座標)
 	constexpr Vector3 kWorldUp = {0.0f, 1.0f, 0.0f};
 	// 白(画像の色をそのまま出す)
 	constexpr Vector4 kWhite = {1.0f, 1.0f, 1.0f, 1.0f};
+	// 半透明の板は完全に透明なピクセルだけ捨てる
+	constexpr float kTranslucentAlphaCutoff = 0.0f;
 
 	// 調整項目の名前
-	const char* kChoiceDurationKey = "frameChoiceDuration";
+	const char* kPlaceDistanceKey = "framePlaceDistance";
+	const char* kMaxChoiceDurationKey = "frameMaxChoiceDuration";
 	const char* kChoiceTimeScaleKey = "frameChoiceTimeScale";
 	const char* kTimeScaleSharpnessKey = "frameTimeScaleSharpness";
 	const char* kExpandDurationKey = "frameExpandDuration";
 	const char* kActiveDurationKey = "frameActiveDuration";
 	const char* kEndDurationKey = "frameEndDuration";
-	const char* kStartDistanceKey = "frameStartDistance";
-	const char* kEndDistanceKey = "frameEndDistance";
 	const char* kHeightKey = "frameHeight";
 	const char* kSideOffsetKey = "frameSideOffset";
 	const char* kHalfWidthKey = "frameHalfWidth";
 	const char* kHalfHeightKey = "frameHalfHeight";
+	const char* kEdgeThicknessKey = "frameEdgeThickness";
 	const char* kHitRadiusKey = "frameHitRadius";
 	const char* kTintAlphaKey = "frameTintAlpha";
 	const char* kBorderThicknessKey = "frameBorderThickness";
@@ -53,14 +61,38 @@ FrameChoice::~FrameChoice() = default;
 
 // 初期化処理
 // ImGui の "Global Variables" ウィンドウから実行中に編集・保存できる(第3引数は保存済みJSONが無いときの初期値)
-void FrameChoice::Initialize(SpriteCommon* spriteCommon,const char* paramGroup){
+void FrameChoice::Initialize(Obj3dCommon* objCommon,SpriteCommon* spriteCommon,const char* paramGroup){
 	spriteCommon_ = spriteCommon;
 	paramGroup_ = paramGroup;
 
+	ModelManager* modelManager = ModelManager::GetInstance();
+	modelManager->LoadModel(kQuadModel);
 	TextureManager* textureManager = TextureManager::GetInstance();
 	textureManager->LoadTexture(kWhiteTexture);
-	for(const char* labelTexture : FrameKind::kLabelTextures){
-		textureManager->LoadTexture(labelTexture);
+	for(int kind = 0; kind < FrameKind::Count; ++kind){
+		modelManager->LoadModel(FrameKind::kLabelModels[kind]);
+		textureManager->LoadTexture(FrameKind::kLabelTextures[kind]);
+	}
+
+	// 3Dの板は光の影響を受けずに設定した色のまま見せ、半透明のまま描き、遠くの物を空に溶け込ませる処理もかけない
+	auto makeQuad = [objCommon](const std::string& modelPath){
+		auto obj = std::make_unique<Obj3D>();
+		obj->Initialize(objCommon);
+		obj->SetModel(modelPath);
+		obj->SetUseSceneDistanceFade(false);
+		if(Model::Material* material = obj->GetMaterial()){
+			material->enableLighting = 0;
+			material->alphaCutoff = kTranslucentAlphaCutoff;
+		}
+		return obj;
+	};
+	for(FrameObjects& objects : frameObjects_){
+		objects.fill = makeQuad(kQuadModel);
+		for(auto& edge : objects.edges){
+			edge = makeQuad(kQuadModel);
+		}
+		// 名前の板のモデルは、枠を立てるときに種類に合わせて差し替える
+		objects.label = makeQuad(FrameKind::kLabelModels[0]);
 	}
 
 	// 白い画像のスプライトを作る(左上を基準点にして、左上と大きさで置く)
@@ -87,18 +119,18 @@ void FrameChoice::Initialize(SpriteCommon* spriteCommon,const char* paramGroup){
 	tint_ = makeWhiteSprite();
 
 	GlobalVariables* gv = GlobalVariables::GetInstance();
-	gv->AddItem(paramGroup_,kChoiceDurationKey,kDefaultChoiceDuration);           // 枠が近づいてくる時間(秒)
+	gv->AddItem(paramGroup_,kPlaceDistanceKey,kDefaultPlaceDistance);             // 枠を立てる、レールに沿って先の距離
+	gv->AddItem(paramGroup_,kMaxChoiceDurationKey,kDefaultMaxChoiceDuration);     // 枠を選べる最大の時間(秒)
 	gv->AddItem(paramGroup_,kChoiceTimeScaleKey,kDefaultChoiceTimeScale);         // 枠を選んでいる間のゲームの進む速さ
 	gv->AddItem(paramGroup_,kTimeScaleSharpnessKey,kDefaultTimeScaleSharpness);   // ゲームの進む速さの変わる速さ
 	gv->AddItem(paramGroup_,kExpandDurationKey,kDefaultExpandDuration);           // 選んだ枠が広がるまでの時間(秒)
 	gv->AddItem(paramGroup_,kActiveDurationKey,kDefaultActiveDuration);           // 力が続く時間(秒)
-	gv->AddItem(paramGroup_,kEndDurationKey,kDefaultEndDuration);                 // 縁と色づきが消えていく時間(秒)
-	gv->AddItem(paramGroup_,kStartDistanceKey,kDefaultStartDistance);             // 枠を出し始める距離
-	gv->AddItem(paramGroup_,kEndDistanceKey,kDefaultEndDistance);                 // 枠が近づききる距離
+	gv->AddItem(paramGroup_,kEndDurationKey,kDefaultEndDuration);                 // 色づきが消えていく時間(秒)
 	gv->AddItem(paramGroup_,kHeightKey,kDefaultHeight);                           // 枠の中心の高さ
 	gv->AddItem(paramGroup_,kSideOffsetKey,kDefaultSideOffset);                   // 左右の枠の横のずれ
 	gv->AddItem(paramGroup_,kHalfWidthKey,kDefaultHalfWidth);                     // 枠の横幅の半分
 	gv->AddItem(paramGroup_,kHalfHeightKey,kDefaultHalfHeight);                   // 枠の縦幅の半分
+	gv->AddItem(paramGroup_,kEdgeThicknessKey,kDefaultEdgeThickness);             // 枠の縁の太さ
 	gv->AddItem(paramGroup_,kHitRadiusKey,kDefaultHitRadius);                     // 弾が当たったとみなす距離
 	gv->AddItem(paramGroup_,kTintAlphaKey,kDefaultTintAlpha);                     // 画面全体の色づけの濃さ
 	gv->AddItem(paramGroup_,kBorderThicknessKey,kDefaultBorderThickness);         // 画面の縁の太さ(ピクセル)
@@ -121,15 +153,21 @@ void FrameChoice::Reset(){
 	chosenIndex_ = -1;
 	isChosenPending_ = false;
 	ClearPowers();
-	frameAlpha_ = 0.0f;
-	borderAlpha_ = 0.0f;
-	tintAlpha_ = 0.0f;
-	borderRemainingRate_ = 0.0f;
+	isFrameObjectVisible_.fill(false);
+	isChosenSpriteVisible_ = false;
+	isBorderVisible_ = false;
+	isTintVisible_ = false;
 }
 
-// 枠を出し始める
+// 枠を立てる、プレイヤーからレールに沿って先の距離を取得
+float FrameChoice::GetPlaceDistance() const{
+	return GlobalVariables::GetInstance()->GetFloatValue(paramGroup_,kPlaceDistanceKey);
+}
+
+// 枠を立て始める
+// 枠はレールの進む向きの水平な向きに対して垂直に、プレイヤーの来る方へ向けて立てる(上り下りのレールでも枠が傾かないようにする)
 // 2つとも出すときは左右に並べ、片方だけのときは真ん中に1つ出す
-void FrameChoice::Begin(int leftKind,int rightKind){
+void FrameChoice::Begin(int leftKind,int rightKind,const Vector3& anchorPosition,const Vector3& anchorForward){
 	const bool hasLeft = FrameKind::IsValid(leftKind);
 	const bool hasRight = FrameKind::IsValid(rightKind);
 	if(!hasLeft && !hasRight){
@@ -139,13 +177,27 @@ void FrameChoice::Begin(int leftKind,int rightKind){
 	// 前の枠の力が残っていても、新しい枠を選ぶときに消す(力が重なって強くなりすぎないようにする)
 	ClearPowers();
 
+	anchor_ = anchorPosition;
+	Vector3 forward = {anchorForward.x, 0.0f, anchorForward.z};
+	const float horizontalLength = Length(forward);
+	forward_ = (horizontalLength >= kMinHorizontalLength)?forward * (1.0f / horizontalLength):kFallbackForward;
+	// 前方(0, 0, 1)のときに右(1, 0, 0)になる、水平な右方向
+	right_ = {forward_.z, 0.0f, -forward_.x};
+	// 板の表(+Z)をプレイヤーの来る方(進む向きの逆)へ向ける回転
+	yaw_ = std::atan2(-forward_.x,-forward_.z);
+
+	const Params params = LoadParams();
 	const bool hasBoth = hasLeft && hasRight;
-	frames_[0] = Frame{};
-	frames_[1] = Frame{};
-	frames_[0].kind = hasLeft?leftKind:FrameKind::kNone;
-	frames_[0].side = hasBoth?kLeftSide:kCenterSide;
-	frames_[1].kind = hasRight?rightKind:FrameKind::kNone;
-	frames_[1].side = hasBoth?kRightSide:kCenterSide;
+	const int kinds[] = {hasLeft?leftKind:FrameKind::kNone, hasRight?rightKind:FrameKind::kNone};
+	const float sides[] = {hasBoth?kLeftSide:kCenterSide, hasBoth?kRightSide:kCenterSide};
+	for(int i = 0; i < static_cast<int>(frames_.size()); ++i){
+		frames_[i] = Frame{};
+		frames_[i].kind = kinds[i];
+		frames_[i].center = anchor_ + kWorldUp * params.height + right_ * (sides[i] * params.sideOffset);
+		if(FrameKind::IsValid(kinds[i])){
+			frameObjects_[i].label->SetModel(FrameKind::kLabelModels[kinds[i]]);
+		}
+	}
 
 	chosenIndex_ = -1;
 	isChosenPending_ = false;
@@ -154,7 +206,7 @@ void FrameChoice::Begin(int leftKind,int rightKind){
 }
 
 // 更新処理
-void FrameChoice::Update(float deltaTime,const Vector3& basePosition,const Vector3& railForward,const Vector3& cameraPosition,const Vector3& cameraForward,const Matrix4x4& viewProjection,PlayerBulletManager& bullets){
+void FrameChoice::Update(float deltaTime,const Vector3& basePosition,const Vector3& cameraPosition,const Vector3& cameraForward,const Matrix4x4& viewProjection,PlayerBulletManager& bullets){
 	const Params params = LoadParams();
 
 	// 枠を選んでいる間と広がっている間はゲームをゆっくりにし、それ以外は元の速さへ戻す
@@ -163,7 +215,7 @@ void FrameChoice::Update(float deltaTime,const Vector3& basePosition,const Vecto
 	const float targetTimeScale = isSlow?params.choiceTimeScale:1.0f;
 	timeScale_ += (targetTimeScale - timeScale_) * (1.0f - std::exp(-params.timeScaleSharpness * deltaTime));
 
-	// 付いている力の残り時間を進め、時間がたったら消す(縁を出していれば消していく段階へ移る)
+	// 付いている力の残り時間を進め、時間がたったら消す(縁を出していれば色づきを消していく段階へ移る)
 	if(hasPower_){
 		powerTimer_ += deltaTime;
 		if(powerTimer_ >= params.activeDuration){
@@ -178,11 +230,8 @@ void FrameChoice::Update(float deltaTime,const Vector3& basePosition,const Vecto
 	stateTimer_ += deltaTime;
 	switch(state_){
 	case State::Choosing:
-	{
-		// 出し始めた距離から、近づききる距離まで寄せてくる
-		const float approachRate = (params.choiceDuration > 0.0f)?(std::min)(stateTimer_ / params.choiceDuration,1.0f):1.0f;
-		const float distance = Lerp(params.startDistance,params.endDistance,approachRate);
-		UpdateFramePlacement(params,distance,basePosition,railForward,cameraPosition,cameraForward,viewProjection);
+		// 枠の画面上の範囲は、選んだ瞬間に2Dの絵へ切り替える位置に使う
+		UpdateScreenRects(params,cameraPosition,cameraForward,viewProjection);
 
 		// 弾が当たった枠を選ぶ(同じフレームに両方へ当たったときは左を優先する)
 		for(int i = 0; i < static_cast<int>(frames_.size()); ++i){
@@ -197,12 +246,15 @@ void FrameChoice::Update(float deltaTime,const Vector3& basePosition,const Vecto
 				break;
 			}
 		}
-		// どちらも撃たないまま近づききったら、出した枠の力をすべて敵に付ける
-		if(state_ == State::Choosing && stateTimer_ >= params.choiceDuration){
-			GiveAllToEnemy();
+		// どちらも撃たないまま枠のそばを通り過ぎたら、出した枠の力をすべて敵に付ける
+		// レールの終点で止まったときなどに枠が残り続けないよう、最大の時間がたったときも同じにする
+		if(state_ == State::Choosing){
+			const bool hasPassed = Dot(basePosition - anchor_,forward_) > kPassDistance;
+			if(hasPassed || stateTimer_ >= params.maxChoiceDuration){
+				GiveAllToEnemy();
+			}
 		}
 		break;
-	}
 	case State::Expanding:
 		// 広がり終えたら、選んだ枠を画面の縁にする(選ばれなかったときは何も出さない段階へ戻る)
 		if(stateTimer_ >= params.expandDuration){
@@ -221,115 +273,59 @@ void FrameChoice::Update(float deltaTime,const Vector3& basePosition,const Vecto
 		break;
 	}
 
-	// 段階に合わせて、描くものの濃さ・位置を決める
-	const float screenWidth = static_cast<float>(WinAPI::kClientWidth);
-	const float screenHeight = static_cast<float>(WinAPI::kClientHeight);
-	const Vector2 screenMin = {0.0f, 0.0f};
-	const Vector2 screenMax = {screenWidth, screenHeight};
-	frameAlpha_ = 0.0f;
-	borderAlpha_ = 0.0f;
-	tintAlpha_ = 0.0f;
-
-	// 枠を出している間・広がっている間は、左右の枠を描く
-	if(state_ == State::Choosing || state_ == State::Expanding){
+	// 立てている枠は3Dの板で描く(選んだ枠は2Dの絵へ切り替えたため、選ばなかった枠だけを消しながら描く)
+	isFrameObjectVisible_.fill(false);
+	if(state_ == State::Choosing){
+		const float fadeIn = (std::min)(stateTimer_ / kFadeInDuration,1.0f);
 		const float pulse = 1.0f + kPulseAmount * std::sin(stateTimer_ * kPulseSpeed);
-		const float fadeIn = (state_ == State::Choosing)?(std::min)(stateTimer_ / kFadeInDuration,1.0f):1.0f;
-		const float expandRate = (state_ == State::Expanding && params.expandDuration > 0.0f)?Easing::EaseOutCubic((std::min)(stateTimer_ / params.expandDuration,1.0f)):0.0f;
-		const float unchosenAlpha = (state_ == State::Expanding)?(std::max)(1.0f - stateTimer_ / kUnchosenFadeDuration,0.0f):1.0f;
-		frameAlpha_ = fadeIn;
+		UpdateFrameObjects(params,fadeIn,pulse);
+	} else if(state_ == State::Expanding){
+		const float unchosenAlpha = (std::max)(1.0f - stateTimer_ / kUnchosenFadeDuration,0.0f);
+		UpdateFrameObjects(params,unchosenAlpha,1.0f);
+	}
 
-		for(int i = 0; i < static_cast<int>(frames_.size()); ++i){
-			const Frame& frame = frames_[i];
-			FrameSprites& sprites = frameSprites_[i];
-			if(!FrameKind::IsValid(frame.kind) || (!frame.isOnScreen && i != chosenIndex_)){
-				continue;
-			}
-			const Vector4& color = FrameKind::kColors[frame.kind];
-			const bool isChosen = state_ == State::Expanding && i == chosenIndex_;
+	UpdateSprites(params);
+}
 
-			// 選んだ枠は、選んだときの範囲から画面いっぱいへ広げ、縁を画面の縁の太さへ細くしていく
-			Vector2 rectMin = frame.screenMin;
-			Vector2 rectMax = frame.screenMax;
-			float alpha = fadeIn;
-			float contentAlpha = 1.0f;
-			if(isChosen){
-				rectMin = {Lerp(expandStartMin_.x,screenMin.x,expandRate), Lerp(expandStartMin_.y,screenMin.y,expandRate)};
-				rectMax = {Lerp(expandStartMax_.x,screenMax.x,expandRate), Lerp(expandStartMax_.y,screenMax.y,expandRate)};
-				contentAlpha = 1.0f - expandRate;
-			} else if(state_ == State::Expanding){
-				alpha = unchosenAlpha;
-			}
-			const float rectWidth = rectMax.x - rectMin.x;
-			const float rectHeight = rectMax.y - rectMin.y;
-			const float frameThickness = (expandStartMax_.y - expandStartMin_.y) * kFrameEdgeThicknessRate;
-			const float thickness = isChosen?Lerp(frameThickness,params.borderThickness,expandRate):rectHeight * kFrameEdgeThicknessRate;
-
-			PlaceSprite(*sprites.fill,rectMin,{rectWidth, rectHeight},WithAlpha(color,kFillAlpha * pulse * alpha * contentAlpha));
-			LayoutEdges(sprites.edges,rectMin,rectMax,thickness,1.0f,WithAlpha(color,alpha));
-			// 名前は枠の真ん中に、枠の横幅に合わせた大きさで置く
-			const float labelWidth = rectWidth * kLabelWidthRate;
-			Sprite& label = *sprites.labels[frame.kind];
-			label.SetPosition({(rectMin.x + rectMax.x) * kCenterAnchor.x, (rectMin.y + rectMax.y) * kCenterAnchor.y});
-			label.SetSize({labelWidth, labelWidth * kLabelAspect});
-			label.SetColor(WithAlpha(kWhite,alpha * contentAlpha));
-			label.Update();
+// 3D空間に立てた枠を描く
+// 中の塗りを先に描き、縁と名前はそれより少し手前に置いて後から描く
+void FrameChoice::Draw3D(){
+	for(int i = 0; i < static_cast<int>(frames_.size()); ++i){
+		if(!isFrameObjectVisible_[i]){
+			continue;
 		}
-
-		// 選んだ枠が広がるのに合わせて、画面全体をその枠の色に色づけていく
-		if(state_ == State::Expanding && chosenIndex_ >= 0){
-			tintAlpha_ = params.tintAlpha * expandRate;
+		FrameObjects& objects = frameObjects_[i];
+		DrawQuad(*objects.fill);
+		for(auto& edge : objects.edges){
+			DrawQuad(*edge);
 		}
-	}
-
-	// 選んだ枠が画面の縁になっている間は、力の残り時間に合わせて縁を端から消していく
-	if(state_ == State::Active && FrameKind::IsValid(playerKind_)){
-		borderRemainingRate_ = (params.activeDuration > 0.0f)?std::clamp(1.0f - powerTimer_ / params.activeDuration,0.0f,1.0f):0.0f;
-		borderAlpha_ = 1.0f;
-		tintAlpha_ = params.tintAlpha;
-		LayoutEdges(borderEdges_,screenMin,screenMax,params.borderThickness,borderRemainingRate_,FrameKind::kColors[playerKind_]);
-	}
-
-	// 力が消えたら、色づきを薄くしていく
-	if(state_ == State::Ending && chosenIndex_ >= 0){
-		const float fadeRate = (params.endDuration > 0.0f)?(std::max)(1.0f - stateTimer_ / params.endDuration,0.0f):0.0f;
-		tintAlpha_ = params.tintAlpha * fadeRate;
-	}
-
-	// 色づけの色は、選んだ枠の色にする
-	if(tintAlpha_ > 0.0f && chosenIndex_ >= 0 && FrameKind::IsValid(frames_[chosenIndex_].kind)){
-		PlaceSprite(*tint_,screenMin,{screenWidth, screenHeight},WithAlpha(FrameKind::kColors[frames_[chosenIndex_].kind],tintAlpha_));
+		DrawQuad(*objects.label);
 	}
 }
 
-// 描画処理
-// 色づけを一番奥に、その手前に画面の縁、さらに手前に枠を描く
-void FrameChoice::Draw(){
-	if(!spriteCommon_ || (frameAlpha_ <= 0.0f && borderAlpha_ <= 0.0f && tintAlpha_ <= 0.0f)){
+// 選んだ枠が広がる2Dの絵と、画面の縁・色づけを描く
+// 色づけを一番奥に、その手前に画面の縁、さらに手前に広がっていく枠を描く
+void FrameChoice::Draw2D(){
+	if(!spriteCommon_ || (!isChosenSpriteVisible_ && !isBorderVisible_ && !isTintVisible_)){
 		return;
 	}
 	spriteCommon_->Draw(); // 描画前処理
 
-	if(tintAlpha_ > 0.0f){
+	if(isTintVisible_){
 		tint_->Draw();
 	}
-	if(borderAlpha_ > 0.0f){
+	if(isBorderVisible_){
 		for(auto& edge : borderEdges_){
 			edge->Draw();
 		}
 	}
-	if(frameAlpha_ > 0.0f){
-		for(int i = 0; i < static_cast<int>(frames_.size()); ++i){
-			const Frame& frame = frames_[i];
-			if(!FrameKind::IsValid(frame.kind) || (!frame.isOnScreen && i != chosenIndex_)){
-				continue;
-			}
-			FrameSprites& sprites = frameSprites_[i];
-			sprites.fill->Draw();
-			for(auto& edge : sprites.edges){
-				edge->Draw();
-			}
-			sprites.labels[frame.kind]->Draw();
+	if(isChosenSpriteVisible_ && chosenIndex_ >= 0){
+		FrameSprites& sprites = frameSprites_[chosenIndex_];
+		sprites.fill->Draw();
+		for(auto& edge : sprites.edges){
+			edge->Draw();
 		}
+		sprites.labels[frames_[chosenIndex_].kind]->Draw();
 	}
 }
 
@@ -377,53 +373,73 @@ float FrameChoice::GetEnemyTimeRate() const{
 FrameChoice::Params FrameChoice::LoadParams() const{
 	const GlobalVariables* gv = GlobalVariables::GetInstance();
 	Params params;
-	params.choiceDuration = gv->GetFloatValue(paramGroup_,kChoiceDurationKey);
+	params.maxChoiceDuration = gv->GetFloatValue(paramGroup_,kMaxChoiceDurationKey);
 	params.choiceTimeScale = gv->GetFloatValue(paramGroup_,kChoiceTimeScaleKey);
 	params.timeScaleSharpness = gv->GetFloatValue(paramGroup_,kTimeScaleSharpnessKey);
 	params.expandDuration = gv->GetFloatValue(paramGroup_,kExpandDurationKey);
 	params.activeDuration = gv->GetFloatValue(paramGroup_,kActiveDurationKey);
 	params.endDuration = gv->GetFloatValue(paramGroup_,kEndDurationKey);
-	params.startDistance = gv->GetFloatValue(paramGroup_,kStartDistanceKey);
-	params.endDistance = gv->GetFloatValue(paramGroup_,kEndDistanceKey);
 	params.height = gv->GetFloatValue(paramGroup_,kHeightKey);
 	params.sideOffset = gv->GetFloatValue(paramGroup_,kSideOffsetKey);
 	params.halfWidth = gv->GetFloatValue(paramGroup_,kHalfWidthKey);
 	params.halfHeight = gv->GetFloatValue(paramGroup_,kHalfHeightKey);
+	params.edgeThickness = gv->GetFloatValue(paramGroup_,kEdgeThicknessKey);
 	params.hitRadius = gv->GetFloatValue(paramGroup_,kHitRadiusKey);
 	params.tintAlpha = gv->GetFloatValue(paramGroup_,kTintAlphaKey);
 	params.borderThickness = gv->GetFloatValue(paramGroup_,kBorderThicknessKey);
 	return params;
 }
 
-// 枠の3D空間の中心と、画面上の範囲を求め直す
-// 枠はレールの進む向きの水平な前方に、まっすぐ立てて置く(上り下りのレールでも枠が傾かないようにする)
-void FrameChoice::UpdateFramePlacement(const Params& params,float distance,const Vector3& basePosition,const Vector3& railForward,const Vector3& cameraPosition,const Vector3& cameraForward,const Matrix4x4& viewProjection){
-	Vector3 forward = {railForward.x, 0.0f, railForward.z};
-	const float horizontalLength = Length(forward);
-	forward = (horizontalLength >= kMinHorizontalLength)?forward * (1.0f / horizontalLength):kFallbackForward;
-	// 前方(0, 0, 1)のときに右(1, 0, 0)になる、水平な右方向
-	const Vector3 right = {forward.z, 0.0f, -forward.x};
+// 立てた枠の3Dの板の位置・向き・色を決める
+// 選んだ枠は2Dの絵へ切り替えたため描かない
+void FrameChoice::UpdateFrameObjects(const Params& params,float alpha,float pulse){
+	// 縁・名前を中の塗りより手前へ出す向き(プレイヤーの来る方)
+	const Vector3 toPlayer = -forward_;
+	const float halfThickness = params.edgeThickness * 0.5f;
+	for(int i = 0; i < static_cast<int>(frames_.size()); ++i){
+		const Frame& frame = frames_[i];
+		if(!FrameKind::IsValid(frame.kind) || i == chosenIndex_ || alpha <= 0.0f){
+			continue;
+		}
+		isFrameObjectVisible_[i] = true;
+		FrameObjects& objects = frameObjects_[i];
+		const Vector4 edgeColor = WithAlpha(FrameKind::kColors[frame.kind],alpha);
 
+		PlaceQuad(*objects.fill,frame.center,params.halfWidth,params.halfHeight,WithAlpha(FrameKind::kColors[frame.kind],kFillAlpha * pulse * alpha));
+
+		// 縁の4辺は、外側の線が枠の大きさにぴったり合うよう、太さの半分だけ内側に置く(上・右・下・左)
+		const Vector3 edgeCenter = frame.center + toPlayer * kEdgeDepthOffset;
+		const float horizontalOffset = params.halfWidth - halfThickness;
+		const float verticalOffset = params.halfHeight - halfThickness;
+		PlaceQuad(*objects.edges[0],edgeCenter + kWorldUp * verticalOffset,params.halfWidth,halfThickness,edgeColor);
+		PlaceQuad(*objects.edges[1],edgeCenter + right_ * horizontalOffset,halfThickness,params.halfHeight,edgeColor);
+		PlaceQuad(*objects.edges[2],edgeCenter - kWorldUp * verticalOffset,params.halfWidth,halfThickness,edgeColor);
+		PlaceQuad(*objects.edges[3],edgeCenter - right_ * horizontalOffset,halfThickness,params.halfHeight,edgeColor);
+
+		// 名前は枠の真ん中に、枠の横幅に合わせた大きさで置く
+		const float labelHalfWidth = params.halfWidth * kLabelWidthRate;
+		PlaceQuad(*objects.label,frame.center + toPlayer * kLabelDepthOffset,labelHalfWidth,labelHalfWidth * kLabelAspect,WithAlpha(kWhite,alpha));
+	}
+}
+
+// 枠の4つの角を画面上へ写し、それを囲む範囲を枠の画面上の範囲にする
+void FrameChoice::UpdateScreenRects(const Params& params,const Vector3& cameraPosition,const Vector3& cameraForward,const Matrix4x4& viewProjection){
 	const float screenWidth = static_cast<float>(WinAPI::kClientWidth);
 	const float screenHeight = static_cast<float>(WinAPI::kClientHeight);
 	for(Frame& frame : frames_){
 		if(!FrameKind::IsValid(frame.kind)){
 			continue;
 		}
-		frame.center = basePosition + forward * distance + kWorldUp * params.height + right * (frame.side * params.sideOffset);
-
-		// カメラの後ろにあるときは、画面上の範囲が求まらないため描かない
+		// カメラの後ろにあるときは、画面上の範囲が求まらない
 		frame.isOnScreen = Dot(frame.center - cameraPosition,cameraForward) > kMinForwardDistance;
 		if(!frame.isOnScreen){
 			continue;
 		}
-
-		// 4つの角を画面上へ写し、それを囲む範囲を枠の画面上の範囲にする
 		const Vector3 corners[kEdgeCount] = {
-			frame.center - right * params.halfWidth + kWorldUp * params.halfHeight,
-			frame.center + right * params.halfWidth + kWorldUp * params.halfHeight,
-			frame.center + right * params.halfWidth - kWorldUp * params.halfHeight,
-			frame.center - right * params.halfWidth - kWorldUp * params.halfHeight
+			frame.center - right_ * params.halfWidth + kWorldUp * params.halfHeight,
+			frame.center + right_ * params.halfWidth + kWorldUp * params.halfHeight,
+			frame.center + right_ * params.halfWidth - kWorldUp * params.halfHeight,
+			frame.center - right_ * params.halfWidth - kWorldUp * params.halfHeight
 		};
 		frame.screenMin = {screenWidth, screenHeight};
 		frame.screenMax = {0.0f, 0.0f};
@@ -433,6 +449,61 @@ void FrameChoice::UpdateFramePlacement(const Params& params,float distance,const
 			frame.screenMin = {(std::min)(frame.screenMin.x,pixel.x), (std::min)(frame.screenMin.y,pixel.y)};
 			frame.screenMax = {(std::max)(frame.screenMax.x,pixel.x), (std::max)(frame.screenMax.y,pixel.y)};
 		}
+	}
+}
+
+// 選んだ枠が広がる2Dの絵と、画面の縁・色づけのスプライトを置く
+void FrameChoice::UpdateSprites(const Params& params){
+	const float screenWidth = static_cast<float>(WinAPI::kClientWidth);
+	const float screenHeight = static_cast<float>(WinAPI::kClientHeight);
+	const Vector2 screenMin = {0.0f, 0.0f};
+	const Vector2 screenMax = {screenWidth, screenHeight};
+	isChosenSpriteVisible_ = false;
+	isBorderVisible_ = false;
+	float tintAlpha = 0.0f;
+
+	// 選んだ枠は、選んだときの画面上の範囲から画面いっぱいへ広げ、縁を画面の縁の太さへ細くし、中の塗りと名前を消していく
+	if(state_ == State::Expanding && chosenIndex_ >= 0){
+		const float expandRate = (params.expandDuration > 0.0f)?Easing::EaseOutCubic((std::min)(stateTimer_ / params.expandDuration,1.0f)):1.0f;
+		const Vector4& color = FrameKind::kColors[frames_[chosenIndex_].kind];
+		const Vector2 rectMin = {Lerp(expandStartMin_.x,screenMin.x,expandRate), Lerp(expandStartMin_.y,screenMin.y,expandRate)};
+		const Vector2 rectMax = {Lerp(expandStartMax_.x,screenMax.x,expandRate), Lerp(expandStartMax_.y,screenMax.y,expandRate)};
+		const float rectWidth = rectMax.x - rectMin.x;
+		const float startThickness = (expandStartMax_.y - expandStartMin_.y) * kScreenEdgeThicknessRate;
+		const float contentAlpha = 1.0f - expandRate;
+		FrameSprites& sprites = frameSprites_[chosenIndex_];
+
+		PlaceSprite(*sprites.fill,rectMin,{rectWidth, rectMax.y - rectMin.y},WithAlpha(color,kFillAlpha * contentAlpha));
+		LayoutEdges(sprites.edges,rectMin,rectMax,Lerp(startThickness,params.borderThickness,expandRate),1.0f,color);
+		const float labelWidth = rectWidth * kLabelWidthRate;
+		Sprite& label = *sprites.labels[frames_[chosenIndex_].kind];
+		label.SetPosition({(rectMin.x + rectMax.x) * kCenterAnchor.x, (rectMin.y + rectMax.y) * kCenterAnchor.y});
+		label.SetSize({labelWidth, labelWidth * kLabelAspect});
+		label.SetColor(WithAlpha(kWhite,contentAlpha));
+		label.Update();
+		isChosenSpriteVisible_ = true;
+
+		// 広がるのに合わせて、画面全体をその枠の色に色づけていく
+		tintAlpha = params.tintAlpha * expandRate;
+	}
+
+	// 選んだ枠が画面の縁になっている間は、力の残り時間に合わせて縁を端から消していく
+	if(state_ == State::Active && FrameKind::IsValid(playerKind_)){
+		const float remainingRate = (params.activeDuration > 0.0f)?std::clamp(1.0f - powerTimer_ / params.activeDuration,0.0f,1.0f):0.0f;
+		LayoutEdges(borderEdges_,screenMin,screenMax,params.borderThickness,remainingRate,FrameKind::kColors[playerKind_]);
+		isBorderVisible_ = true;
+		tintAlpha = params.tintAlpha;
+	}
+
+	// 力が消えたら、色づきを薄くしていく
+	if(state_ == State::Ending && chosenIndex_ >= 0){
+		tintAlpha = (params.endDuration > 0.0f)?params.tintAlpha * (std::max)(1.0f - stateTimer_ / params.endDuration,0.0f):0.0f;
+	}
+
+	// 色づけの色は、選んだ枠の色にする
+	isTintVisible_ = tintAlpha > 0.0f && chosenIndex_ >= 0;
+	if(isTintVisible_){
+		PlaceSprite(*tint_,screenMin,{screenWidth, screenHeight},WithAlpha(FrameKind::kColors[frames_[chosenIndex_].kind],tintAlpha));
 	}
 }
 
@@ -450,7 +521,7 @@ void FrameChoice::Choose(int frameIndex){
 	powerTimer_ = 0.0f;
 	isChosenPending_ = true;
 
-	// 選んだときの枠の画面上の範囲から広げ始める(画面に映っていなかったときは、画面の真ん中から広げる)
+	// 選んだときの枠の画面上の範囲から、2Dの絵で広げ始める(画面に映っていなかったときは、画面の真ん中から広げる)
 	const Frame& frame = frames_[frameIndex];
 	if(frame.isOnScreen){
 		expandStartMin_ = frame.screenMin;
@@ -464,7 +535,7 @@ void FrameChoice::Choose(int frameIndex){
 	stateTimer_ = 0.0f;
 }
 
-// 枠を選ばないまま近づききったときに、出した枠の力をすべて敵に付ける
+// 枠を選ばないまま通り過ぎたときに、出した枠の力をすべて敵に付ける
 // 枠は選ばれなかった枠と同じように消していく
 void FrameChoice::GiveAllToEnemy(){
 	ClearPowers();
@@ -524,7 +595,7 @@ void FrameChoice::LayoutEdges(std::array<std::unique_ptr<Sprite>,4>& edges,const
 			size = {thickness, visibleLength};
 			break;
 		}
-		// 消えきった辺は大きさを0にして見えなくする
+		// 消えきった辺は透明にして見えなくする
 		PlaceSprite(*edges[i],leftTop,size,(visibleLength > 0.0f)?color:WithAlpha(color,0.0f));
 	}
 }
@@ -535,4 +606,24 @@ void FrameChoice::PlaceSprite(Sprite& sprite,const Vector2& leftTop,const Vector
 	sprite.SetSize(size);
 	sprite.SetColor(color);
 	sprite.Update();
+}
+
+// 3Dの板を中心・半分の大きさ・色で置き、行列を更新する
+// 板は -1〜1 の正方形なので、半分の大きさをそのまま拡大率にする
+void FrameChoice::PlaceQuad(Obj3D& obj,const Vector3& center,float halfWidth,float halfHeight,const Vector4& color) const{
+	obj.SetTranslate(center);
+	obj.SetRotate({0.0f, yaw_, 0.0f});
+	obj.SetScale({halfWidth, halfHeight, 1.0f});
+	if(Model::Material* material = obj.GetMaterial()){
+		material->color = color;
+	}
+	obj.Update();
+}
+
+// 3Dの板を今のカメラで描く
+void FrameChoice::DrawQuad(Obj3D& obj){
+	if(Camera* activeCamera = CameraManager::GetInstance()->GetActiveCamera()){
+		obj.SetCamera(activeCamera);
+	}
+	obj.Draw();
 }
