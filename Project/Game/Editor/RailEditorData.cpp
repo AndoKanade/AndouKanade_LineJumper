@@ -49,6 +49,9 @@ bool RailEditor::SaveRailToFile(const Rail& rail,const std::string& filePath) co
 		pj["branchTargetRailIndex"] = cp.branchTargetRailIndex;
 		pj["branchTargetPointIndex"] = cp.branchTargetPointIndex;
 		pj["isCheckpoint"] = cp.isCheckpoint;
+		// 通ったときに出す左右の枠の種類
+		pj["frameLeftKind"] = cp.frameLeftKind;
+		pj["frameRightKind"] = cp.frameRightKind;
 		pointsJson.push_back(pj);
 	}
 	root["control_points"] = pointsJson;
@@ -107,6 +110,9 @@ void RailEditor::LoadRailFromFile(Rail& rail,const std::string& filePath){
 		cp.branchTargetPointIndex = pj.value("branchTargetPointIndex",-1);
 		// チェックポイントの設定(旧フォーマットのJSONには無いため、value()で既定値falseを補う)
 		cp.isCheckpoint = pj.value("isCheckpoint",false);
+		// 枠の設定(旧フォーマットのJSONには無いため、value()で「出さない」を補う)
+		cp.frameLeftKind = pj.value("frameLeftKind",FrameKind::kNone);
+		cp.frameRightKind = pj.value("frameRightKind",FrameKind::kNone);
 		rail.controlPoints.push_back(cp);
 	}
 

@@ -12,6 +12,8 @@
 namespace GameSceneInternal{
 	// GlobalVariablesのグループ名(GameSceneの調整項目)
 	inline constexpr const char* kGameSceneGroup = "GameScene";
+	// GlobalVariablesのグループ名(戦いの途中で出す枠の調整項目)
+	inline constexpr const char* kFrameChoiceGroup = "FrameChoice";
 
 	// プレイ用カメラの名前
 	inline constexpr const char* kDefaultCameraName = "default";

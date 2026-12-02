@@ -32,6 +32,7 @@
 #include "objects/ContinuePoint.h"
 #include "objects/StageInfo.h"
 #include "objects/StageResult.h"
+#include "objects/FrameChoice.h"
 // カメラ
 #include "Camera/RailCamera.h"
 #include "Camera/DebugTopCamera.h"
@@ -130,6 +131,8 @@ void GameScene::UpdateGameplay(){
 		boss_->Reset();
 		// 飛んでいるサブウェポンの弾が、Editモードに戻った後に的を壊さないよう消す
 		homingShotManager_->Clear();
+		// 出ている枠と、付いている枠の力も消す
+		frameChoice_->Reset();
 		// Editモードに戻ったら、Play前に見ていた位置のまま俯瞰デバッグカメラに戻す
 		debugTopCamera_->Enable();
 		// Play前に編集していたレールと制御点を選び直し、続けて編集できるようにする
@@ -201,7 +204,8 @@ void GameScene::UpdateGameplay(){
 		bossPhaseSlowTimer_ -= kDeltaTime;
 		bossPhaseTimeScale = kBossPhaseChangeTimeScale;
 	}
-	const float worldDeltaTime = kDeltaTime * railSwitchTimeScale_ * bossPhaseTimeScale;
+	// 枠を選んでいる間も、ゆっくりにして落ち着いて選べるようにする(カメラ・照準は通常の速さのまま)
+	const float worldDeltaTime = kDeltaTime * railSwitchTimeScale_ * bossPhaseTimeScale * frameChoice_->GetWorldTimeScale();
 
 	// 出発の演出を使うときは、ゲートが開いてから演出を始めるまでの間だけ、ゲートの先に出発台の目印を出す
 	startPlatform_->SetDeparturePadVisible(startSequence_->IsBoarding() && departureDirector_->UsesDeparturePad());
@@ -222,6 +226,8 @@ void GameScene::UpdateGameplay(){
 		railEditor_->PaintActiveRail(player_->GetRailT());
 		// チェックポイントの制御点を通ったら、落ちたときにやり直す位置として覚えておく
 		UpdateCheckpoint();
+		// 枠を出す制御点を通ったら、目の前に枠を出す
+		UpdateFrameChoiceTrigger();
 	}
 
 	// ボスの周りを回るループするレールに乗った瞬間に、照準を輪の中心にいるボスへ向ける
@@ -387,7 +393,8 @@ void GameScene::UpdateGameplay(){
 	// やられ演出の最中は、周りがスローで動き続けるように見せる
 	float enemyDeltaTime = 0.0f;
 	if(isGameplayActive){
-		enemyDeltaTime = worldDeltaTime;
+		// 敵に速さの枠の力が付いているときは、敵の動き・攻撃・弾をまとめて速くする
+		enemyDeltaTime = worldDeltaTime * frameChoice_->GetEnemyTimeRate();
 	} else if(isDefeated_){
 		enemyDeltaTime = kDeltaTime * kDefeatTimeScale;
 	}
@@ -411,8 +418,9 @@ void GameScene::UpdateGameplay(){
 		hitDamage = (std::max)(hitDamage,boss_->CheckHitToPlayer(player_->GetHitSphere()));
 
 		// 同時に複数当たっても体力の減少は1回分(一番大きいダメージ)だけにする
+		// 敵に攻撃の枠、プレイヤーに防御の枠の力が付いているときは、その倍率を掛ける
 		if(hitDamage > 0.0f){
-			player_->TakeDamage(hitDamage);
+			player_->TakeDamage(hitDamage * frameChoice_->GetEnemyDamageRate() * frameChoice_->GetPlayerDamageTakenRate());
 		}
 	}
 
@@ -476,7 +484,8 @@ void GameScene::UpdateGameplay(){
 		inkGauge_->NotifyShortage();
 	}
 	if(shootTriggered){
-		fireCooldown_ = kFireInterval;
+		// プレイヤーに速さの枠の力が付いているときは、連射の間隔を短くする
+		fireCooldown_ = kFireInterval * frameChoice_->GetPlayerFireIntervalRate();
 
 		// プレイヤーの手元から、レティクルの線(カメラの前方へ伸ばした線)の上の点へ向けて撃ち出す
 		// 手元とカメラの位置がずれているため、決まった距離の点を狙うだけだと、それより手前や奥の的ではレティクルとずれる
@@ -540,6 +549,24 @@ void GameScene::UpdateGameplay(){
 
 	// 弾の移動更新と生存時間チェック
 	bulletManager_->Move(worldDeltaTime);
+
+	// 弾の与えるダメージに、プレイヤーの攻撃の枠と、敵の防御の枠の倍率を掛ける(的・敵・ゴールの的・ボスの判定より前に決める)
+	bulletManager_->SetDamageRate(frameChoice_->GetPlayerDamageRate() * frameChoice_->GetEnemyDamageTakenRate());
+
+	// 弾が当たった枠を選び、選ばないまま枠のそばを通り過ぎたかを調べる(的・敵より先に判定し、枠に当たった弾は的・敵には当たらないようにする)
+	// 枠の見た目はゆっくりにしない実際の時間で進め、プレイ中でないときは止めておく
+	if(Camera* activeCamera = CameraManager::GetInstance()->GetActiveCamera()){
+		frameChoice_->Update(isGameplayActive?kDeltaTime:0.0f,player_->GetBasePosition(),cameraPos,cameraForward,activeCamera->GetViewProjectionMatrix(),*bulletManager_);
+	}
+	// 枠を撃って選んだ瞬間に、枠からインクを飛び散らせ、画面を揺らして放射ブラーをかけ、選んだ手応えを見せる
+	Vector3 chosenFramePos;
+	if(frameChoice_->ConsumeChosen(chosenFramePos)){
+		inkEffect_->EmitInkSplash(chosenFramePos,-cameraForward,kFrameChosenSplashCount);
+		screenImpact_->Trigger(kFrameChosenHitStopDuration,kFrameChosenShakeAmplitude,kFrameChosenShakeDuration);
+		if(Camera* activeCamera = CameraManager::GetInstance()->GetActiveCamera()){
+			Application::GetInstance()->TriggerRadialBlur(CameraPoseMath::WorldToScreenUv(chosenFramePos,activeCamera->GetViewProjectionMatrix()),kFrameChosenRadialBlurWidth,kFrameChosenRadialBlurDuration);
+		}
+	}
 
 	// 連鎖が途切れるまでの時間を進める(Edit中・開始演出中は止めておく)
 	comboCounter_->Update(isGameplayActive?worldDeltaTime:0.0f);

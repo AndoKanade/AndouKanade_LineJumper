@@ -3,6 +3,8 @@
         {
             "branchTargetPointIndex": -1,
             "branchTargetRailIndex": -1,
+            "frameLeftKind": -1,
+            "frameRightKind": -1,
             "isCheckpoint": false,
             "position": [
                 64.30000305175781,
@@ -19,6 +21,8 @@
         {
             "branchTargetPointIndex": -1,
             "branchTargetRailIndex": -1,
+            "frameLeftKind": -1,
+            "frameRightKind": -1,
             "isCheckpoint": false,
             "position": [
                 69.5999984741211,
@@ -35,6 +39,8 @@
         {
             "branchTargetPointIndex": -1,
             "branchTargetRailIndex": -1,
+            "frameLeftKind": -1,
+            "frameRightKind": -1,
             "isCheckpoint": false,
             "position": [
                 81.69999694824219,
@@ -51,6 +57,8 @@
         {
             "branchTargetPointIndex": -1,
             "branchTargetRailIndex": -1,
+            "frameLeftKind": -1,
+            "frameRightKind": -1,
             "isCheckpoint": false,
             "position": [
                 92.9000015258789,
@@ -67,6 +75,8 @@
         {
             "branchTargetPointIndex": -1,
             "branchTargetRailIndex": -1,
+            "frameLeftKind": -1,
+            "frameRightKind": -1,
             "isCheckpoint": false,
             "position": [
                 98.30000305175781,
@@ -81,5 +91,8 @@
             "speed": 1.0
         }
     ],
+    "endTransferRailIndex": -1,
+    "isGoalRail": false,
+    "isLoop": false,
     "name": "Rail 3"
 }

@@ -117,7 +117,7 @@ void EnemyManager::CheckHitByBullets(PlayerBulletManager& bullets){
 			if(inkEffect_){
 				inkEffect_->EmitSpark(enemy->GetPosition());
 			}
-			enemy->TakeDamage(bullets.GetDamage());
+			enemy->TakeDamage(bullets.ConsumeHitDamage());
 		}
 	}
 }

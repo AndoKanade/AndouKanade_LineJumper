@@ -37,6 +37,7 @@
 #include "objects/InkEffectManager.h"
 #include "objects/ComboCounter.h"
 #include "objects/StageInfo.h"
+#include "objects/FrameChoice.h"
 // カメラ
 #include "Camera/RailCamera.h"
 #include "Camera/DebugTopCamera.h"
@@ -253,6 +254,10 @@ void GameScene::Initialize(Obj3dCommon* object3dCommon,Input* input,SpriteCommon
 	// レールを進んでいる間に出すスピード線
 	speedLines_ = std::make_unique<SpeedLines>();
 	speedLines_->Initialize(spriteCommon_);
+
+	// 戦いの途中で目の前に出す枠
+	frameChoice_ = std::make_unique<FrameChoice>();
+	frameChoice_->Initialize(object3dCommon_,spriteCommon_,kFrameChoiceGroup);
 
 	// プレイヤーの体力を、画面の縁から迫る敵のインク(ポストプロセス)で表現する
 	damageInkEffect_ = std::make_unique<DamageInkEffect>();
@@ -523,6 +528,8 @@ void GameScene::Draw(){
 
 	// スタート台の足元の目印と出発の輪を描画(半透明なので、不透明な3Dオブジェクトの後に描く)
 	startPlatform_->DrawEffects();
+	// レールの先に立てた枠を描画(半透明なので、不透明な3Dオブジェクトの後に描く)
+	frameChoice_->Draw3D();
 
 	// 雲の上の霧を描画(半透明なので、奥にあるオブジェクトが透けて見えるよう3Dオブジェクトの最後に描く)
 	ground_->DrawFog();
@@ -539,6 +546,9 @@ void GameScene::Draw(){
 
 	// スピード線はレティクル・画面表示より奥に見えるよう先に描く
 	speedLines_->Draw();
+
+	// 選んだ枠が広がる絵と、画面の縁・色づけも、レティクル・画面表示より奥に描く
+	frameChoice_->Draw2D();
 
 	if(!isTitleShowing && !isDeparting && !isReturning && !isBreakingBarrier){
 		reticle_->Draw();
