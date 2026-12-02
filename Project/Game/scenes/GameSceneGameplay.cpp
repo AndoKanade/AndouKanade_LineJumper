@@ -484,6 +484,8 @@ void GameScene::UpdateGameplay(){
 	// 試し撃ちの弾は的・敵には当たらないようにして、プレイが始まる前に的を壊したり敵を倒したりしないようにする
 	fireCooldown_ = (std::max)(fireCooldown_ - kDeltaTime,0.0f);
 	bool shootTriggered = (isGameplayActive || isPlayerMovable) && input_ && input_->PushMouseButton(kShootMouseButton) && fireCooldown_ <= kFireIntervalTolerance;
+	// 雑魚敵を狙う補正の広さ(カメラから前方へ1進むごとに、敵の当たり判定の球の半径へ足す量。撃つ向きとレティクルの色で同じ値を使う)
+	const float enemyAimAssistSlope = std::tan(GlobalVariables::GetInstance()->GetFloatValue(kGameSceneGroup,kEnemyAimAssistAngleKey));
 	// プレイ中はメインの弾もインクタンクのインクを使い、足りないときは撃たずにゲージを赤く点滅させる
 	// スタート台の上の試し撃ちでは、インクを気にせず試せるようインクを使わない
 	if(shootTriggered && isGameplayActive && !inkTank_->TryConsume(inkTank_->GetMainShotCost())){
@@ -515,7 +517,6 @@ void GameScene::UpdateGameplay(){
 		Vector3 aimedEnemyVelocity;
 		float aimedEnemyDistance = 0.0f;
 		bool isAimingEnemy = false;
-		const float enemyAimAssistSlope = std::tan(GlobalVariables::GetInstance()->GetFloatValue(kGameSceneGroup,kEnemyAimAssistAngleKey));
 		if(enemyManager_->FindAimedEnemy(cameraPos,cameraForward,minAimDistance,enemyAimAssistSlope,aimedEnemyPos,aimedEnemyVelocity,aimedEnemyDistance) && (!isAimingAny || aimedEnemyDistance < aimDistance)){
 			aimDistance = aimedEnemyDistance;
 			isAimingAny = true;
@@ -683,9 +684,16 @@ void GameScene::UpdateGameplay(){
 	bulletManager_->UpdateTransforms();
 
 	// 狙えているときはレティクル中心を赤くする(ゴールの的は、レティクルの方向が当たり判定の球を通っていれば狙えているとする)
+	// 雑魚敵は撃つときと同じ補正をかけて調べ、赤くなっているときに撃てば補正した向きへ飛ぶようにする
 	float goalAimDistance = 0.0f;
 	float bossAimDistance = 0.0f;
-	reticle_->SetAiming(isAimingAtAnyTarget || goalTarget_->FindAimed(cameraPos,cameraForward,kReticleAimMinDistance,goalAimDistance) || boss_->FindAimed(cameraPos,cameraForward,kReticleAimMinDistance,bossAimDistance));
+	Vector3 reticleEnemyPos;
+	Vector3 reticleEnemyVelocity;
+	float reticleEnemyDistance = 0.0f;
+	reticle_->SetAiming(isAimingAtAnyTarget ||
+		enemyManager_->FindAimedEnemy(cameraPos,cameraForward,kReticleAimMinDistance,enemyAimAssistSlope,reticleEnemyPos,reticleEnemyVelocity,reticleEnemyDistance) ||
+		goalTarget_->FindAimed(cameraPos,cameraForward,kReticleAimMinDistance,goalAimDistance) ||
+		boss_->FindAimed(cameraPos,cameraForward,kReticleAimMinDistance,bossAimDistance));
 
 	// 演出の更新(このフレームで出した分も含めて行列を求めるため、出す処理がすべて終わってから行う)
 	// ヒットストップ中は、飛び散ったインクも空中で止める
