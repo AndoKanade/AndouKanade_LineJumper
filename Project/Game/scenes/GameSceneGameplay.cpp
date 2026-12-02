@@ -510,24 +510,37 @@ void GameScene::UpdateGameplay(){
 		if(isAimingTarget){
 			aimDistance = aimedTargetDistance;
 		}
+		// 雑魚敵は動いていて当てにくいため、レティクルが少し外れていても狙えているものとし、下で先読みした位置へ撃つ
 		Vector3 aimedEnemyPos;
+		Vector3 aimedEnemyVelocity;
 		float aimedEnemyDistance = 0.0f;
-		if(enemyManager_->FindAimedEnemy(cameraPos,cameraForward,minAimDistance,aimedEnemyPos,aimedEnemyDistance) && (!isAimingAny || aimedEnemyDistance < aimDistance)){
+		bool isAimingEnemy = false;
+		const float enemyAimAssistSlope = std::tan(GlobalVariables::GetInstance()->GetFloatValue(kGameSceneGroup,kEnemyAimAssistAngleKey));
+		if(enemyManager_->FindAimedEnemy(cameraPos,cameraForward,minAimDistance,enemyAimAssistSlope,aimedEnemyPos,aimedEnemyVelocity,aimedEnemyDistance) && (!isAimingAny || aimedEnemyDistance < aimDistance)){
 			aimDistance = aimedEnemyDistance;
 			isAimingAny = true;
+			isAimingEnemy = true;
 		}
 		// ゴールの的は左右・上下に揺れながら並走するため、狙えているときは同じように奥行きを合わせて当てやすくする
 		float aimedGoalDistance = 0.0f;
 		if(goalTarget_->FindAimed(cameraPos,cameraForward,minAimDistance,aimedGoalDistance) && (!isAimingAny || aimedGoalDistance < aimDistance)){
 			aimDistance = aimedGoalDistance;
 			isAimingAny = true;
+			isAimingEnemy = false;
 		}
 		// ボスを狙えているときは、レティクルの線が体に入る手前の面の奥行きを狙う
 		float aimedBossDistance = 0.0f;
 		if(boss_->FindAimed(cameraPos,cameraForward,minAimDistance,aimedBossDistance) && (!isAimingAny || aimedBossDistance < aimDistance)){
 			aimDistance = aimedBossDistance;
+			isAimingEnemy = false;
 		}
 		Vector3 aimPoint = cameraPos + cameraForward * aimDistance;
+		// 一番手前で狙えているのが雑魚敵のときは、弾が届くまでに敵が動く分を先読みした位置へ撃つ
+		// 敵に速さの枠の力が付いているときは、敵の時間が速く進む分も合わせる
+		if(isAimingEnemy){
+			const float leadTime = Length(aimedEnemyPos - muzzlePos) / PlayerBulletManager::GetSpeed();
+			aimPoint = aimedEnemyPos + aimedEnemyVelocity * (leadTime * frameChoice_->GetEnemyTimeRate());
+		}
 		Vector3 shootDirection = Normalize(aimPoint - muzzlePos);
 		bulletManager_->Fire(muzzlePos,shootDirection,isGameplayActive);
 
@@ -573,6 +586,19 @@ void GameScene::UpdateGameplay(){
 		if(Camera* activeCamera = CameraManager::GetInstance()->GetActiveCamera()){
 			Application::GetInstance()->TriggerRadialBlur(CameraPoseMath::WorldToScreenUv(chosenFramePos,activeCamera->GetViewProjectionMatrix()),kFrameChosenRadialBlurWidth,kFrameChosenRadialBlurDuration);
 		}
+	}
+
+	// 選ばなかった枠の力が敵に付いた瞬間に、その枠を枠の色で砕き、生きている敵それぞれに力が吸い込まれる演出を出す
+	// 力を受け取る敵がいるときだけ「敵がパワーアップ!」を出す
+	std::array<FrameChoice::GivenFrame,FrameChoice::kMaxGivenFrameCount> givenFrames;
+	const int givenFrameCount = frameChoice_->ConsumeEnemyPowered(givenFrames);
+	bool hasPoweredEnemy = false;
+	for(int i = 0; i < givenFrameCount; ++i){
+		inkEffect_->EmitBarrierBreak(givenFrames[i].center,givenFrames[i].color);
+		hasPoweredEnemy = enemyManager_->EmitPowerUpEffects(givenFrames[i].color) > 0 || hasPoweredEnemy;
+	}
+	if(hasPoweredEnemy){
+		enemyPowerBannerUI_->Begin();
 	}
 
 	// 連鎖が途切れるまでの時間を進める(Edit中・開始演出中は止めておく)
@@ -691,6 +717,7 @@ void GameScene::UpdateGameplay(){
 	// 「STAGE CLEAR!」の表示の動きを進める(出していないときは何もしない)
 	stageClearUI_->Update(kDeltaTime);
 	goalBannerUI_->Update(kDeltaTime);
+	enemyPowerBannerUI_->Update(kDeltaTime);
 	bossPhaseBannerUI_->Update(kDeltaTime);
 	bossRingHintUI_->Update(kDeltaTime);
 	// プレイ会用の設定で閉じているゲートの前に、台の上を歩いて来たら「いまは遊べないよ!!」を出す

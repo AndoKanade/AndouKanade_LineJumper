@@ -116,13 +116,13 @@ void Enemy::SetMaxHp(int maxHp){
 }
 
 // 枠の力が付いているかを設定する
-// 付いていない間は点滅の経過時間を戻し、次に付いたときは枠の色から点滅し始める
+// 付いた瞬間は一番白い位相から点滅を始め、力が入ったことを光って見せる
 void Enemy::SetPowerColor(bool hasPower,const Vector4& powerColor){
+	if(hasPower && !hasPower_){
+		powerPulseTimer_ = kPowerPulseStartPhase / kPowerPulseSpeed;
+	}
 	hasPower_ = hasPower;
 	powerColor_ = powerColor;
-	if(!hasPower_){
-		powerPulseTimer_ = 0.0f;
-	}
 }
 
 // 更新処理

@@ -75,6 +75,8 @@ public:
 	int ConsumeHitDamage();
 	// 与えるダメージの倍率を設定する(戦いの枠の力で変える。1で通常)
 	void SetDamageRate(float rate){ damageRate_ = rate; }
+	// 弾の移動速度を取得(動いている敵へ撃つときの先読みに使う)
+	static constexpr float GetSpeed(){ return kSpeed; }
 
 	// 飛んでいる弾の数を取得(デバッグ表示用)
 	int GetAliveCount() const;

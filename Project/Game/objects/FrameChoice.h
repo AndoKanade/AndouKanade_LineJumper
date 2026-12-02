@@ -22,6 +22,14 @@ class PlayerBulletManager;
 /// </summary>
 class FrameChoice{
 public:
+	// 敵に力を渡した枠(敵に力が付いた瞬間の演出に使う)
+	struct GivenFrame{
+		Vector3 center = {0.0f, 0.0f, 0.0f}; // 枠の中心(ワールド座標)
+		Vector4 color = {1.0f, 1.0f, 1.0f, 1.0f}; // 枠の色
+	};
+	// 敵に力を渡す枠の最大の数(左右の枠をどちらも渡したとき)
+	static constexpr int kMaxGivenFrameCount = 2;
+
 	FrameChoice();
 	~FrameChoice();
 
@@ -69,6 +77,13 @@ public:
 	/// </summary>
 	/// <param name="outPosition">選ばれた枠の中心(ワールド座標)</param>
 	bool ConsumeChosen(Vector3& outPosition);
+
+	/// <summary>
+	/// このフレームで敵に力が付いたかを取得し、付いていれば敵に力を渡した枠を返す(1回取得したら消える。敵に力が付いた瞬間の演出に使う)
+	/// </summary>
+	/// <param name="outFrames">敵に力を渡した枠(先頭から戻り値の数だけ入れる)</param>
+	/// <returns>敵に力を渡した枠の数(付いていなければ0)</returns>
+	int ConsumeEnemyPowered(std::array<GivenFrame,kMaxGivenFrameCount>& outFrames);
 
 	// ゲームの進む速さ(通常の何倍か。枠を選んでいる間はゆっくりにする。カメラ・照準には掛けない)
 	float GetWorldTimeScale() const{ return timeScale_; }
@@ -208,6 +223,8 @@ private:
 	Vector2 expandStartMax_ = {0.0f, 0.0f};
 	// このフレームで選ばれたか(選んだ瞬間の演出用。取得したら消す)
 	bool isChosenPending_ = false;
+	// このフレームで敵に力が付いたか(敵に力が付いた瞬間の演出用。取得したら消す)
+	bool isEnemyPoweredPending_ = false;
 
 	// プレイヤー・敵に付いている力(プレイヤーは1つ、敵は選ばれなかった枠すべて)
 	int playerKind_ = FrameKind::kNone;

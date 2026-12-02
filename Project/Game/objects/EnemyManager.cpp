@@ -123,7 +123,7 @@ void EnemyManager::CheckHitByBullets(PlayerBulletManager& bullets){
 }
 
 // レティクルの方向が当たり判定の球を通る敵のうち、カメラに一番近いものを探す
-bool EnemyManager::FindAimedEnemy(const Vector3& cameraPosition,const Vector3& cameraForward,float minDistance,Vector3& outPosition,float& outDistance) const{
+bool EnemyManager::FindAimedEnemy(const Vector3& cameraPosition,const Vector3& cameraForward,float minDistance,float assistSlope,Vector3& outPosition,Vector3& outVelocity,float& outDistance) const{
 	bool isFound = false;
 	for(const auto& enemy : enemies_){
 		if(!enemy->IsAlive()) continue;
@@ -136,12 +136,15 @@ bool EnemyManager::FindAimedEnemy(const Vector3& cameraPosition,const Vector3& c
 		if(alongDistance < minDistance) continue;
 
 		// 線と球の中心の距離が半径以内なら、線が球を通っている(平方のまま比べて平方根を省く)
+		// 動いている敵を狙いやすくするため、半径に遠いほど広がる補正の分を足し、少し外れていても狙えているものとする
 		const float distanceSquaredToLine = Dot(toCenter,toCenter) - alongDistance * alongDistance;
-		if(distanceSquaredToLine > sphere.radius * sphere.radius) continue;
+		const float assistedRadius = sphere.radius + alongDistance * assistSlope;
+		if(distanceSquaredToLine > assistedRadius * assistedRadius) continue;
 
 		// 狙えている敵のうち、手前にいるものを優先する
 		if(!isFound || alongDistance < outDistance){
 			outPosition = sphere.center;
+			outVelocity = enemy->GetVelocity();
 			outDistance = alongDistance;
 			isFound = true;
 		}
@@ -154,6 +157,20 @@ void EnemyManager::SetPowerColor(bool hasPower,const Vector4& powerColor){
 	for(auto& enemy : enemies_){
 		enemy->SetPowerColor(hasPower,powerColor);
 	}
+}
+
+// 生きている敵それぞれに、枠の力が付いた瞬間の演出を出す
+int EnemyManager::EmitPowerUpEffects(const Vector4& powerColor){
+	if(!inkEffect_){
+		return 0;
+	}
+	int emittedCount = 0;
+	for(const auto& enemy : enemies_){
+		if(!enemy->IsAlive()) continue;
+		inkEffect_->EmitPowerUp(enemy->GetHitSphere().center,powerColor);
+		++emittedCount;
+	}
+	return emittedCount;
 }
 
 // 全ての敵を初期状態に戻す

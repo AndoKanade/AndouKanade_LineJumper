@@ -33,6 +33,9 @@ namespace GameSceneInternal{
 	// 雑魚敵の弾が当たったときに減らす体力の量の調整項目名と、初期値(プレイヤーの体力の最大値は100)
 	inline constexpr const char* kEnemyBulletDamageKey = "enemyBulletDamage";
 	inline constexpr float kDefaultEnemyBulletDamage = 30.0f;
+	// 雑魚敵を狙うときの補正の広さの調整項目名と、初期値(ラジアン。レティクルの線からこの角度の内側にいる敵は、狙えているものとして先読みした位置へ撃つ)
+	inline constexpr const char* kEnemyAimAssistAngleKey = "enemyAimAssistAngle";
+	inline constexpr float kDefaultEnemyAimAssistAngle = 0.05f;
 	// 復活したときの、透明な体が元に戻る見せ方を保存する調整項目名(Model::RevealStyle の番号で保存する)と、初期値
 	inline constexpr const char* kRespawnRevealKey = "respawnRevealStyle";
 	inline constexpr Model::RevealStyle kDefaultRespawnRevealStyle = Model::RevealStyle::Stripes;

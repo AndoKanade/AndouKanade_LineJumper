@@ -3,6 +3,7 @@
 #include "Model.h"
 #include "EnemyBulletPool.h"
 #include <memory>
+#include <numbers>
 #include <vector>
 
 // クラスの前方宣言
@@ -87,6 +88,8 @@ public:
 
 	// 現在のワールド座標を取得(当たり判定・撃破演出の発生位置に使用)
 	const Vector3& GetPosition() const{ return position_; }
+	// 往復移動の今の速度を取得(1秒あたりの移動量。弾を当てやすくするための先読みに使う)
+	Vector3 GetVelocity() const{ return patrolDirection_ * (patrolSign_ * kMoveSpeed); }
 	// 生存しているかどうかを取得
 	bool IsAlive() const{ return isAlive_; }
 	// プレイヤーを検知しているかどうかを取得(デバッグ表示用)
@@ -142,6 +145,8 @@ private:
 	static constexpr float kPowerPulseSpeed = 10.0f;
 	// 点滅で白へ寄せる最大の割合(攻撃の枠の赤は体の赤とほぼ同じ色のため、白との点滅で力が付いたことを見せる)
 	static constexpr float kPowerFlashRate = 0.6f;
+	// 力が付いた瞬間の点滅の位相(一番白い位相から始め、力が付いた瞬間をはっきり見せる)
+	static constexpr float kPowerPulseStartPhase = std::numbers::pi_v<float>;
 
 	// 体力の最大値の初期値(配置エディターで指定が無いときに使う)
 	static constexpr int kDefaultMaxHp = 3;

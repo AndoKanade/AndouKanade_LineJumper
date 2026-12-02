@@ -284,6 +284,8 @@ private:
 	std::unique_ptr<StageClearUI> goalBannerUI_;
 	// 前のフレームでゴールの的が現れていたか(現れた瞬間に「撃ちまくれ!!!」を出す)
 	bool wasGoalTargetAppeared_ = false;
+	// 選ばなかった枠の力が敵に付いた瞬間に出す「敵がパワーアップ!」
+	std::unique_ptr<StageClearUI> enemyPowerBannerUI_;
 
 	// プレイ会用の設定のときに、遊べないステージのゲートの前で出す「いまは遊べないよ!!」の表示
 	std::unique_ptr<StageLockedNotice> stageLockedNotice_;
@@ -387,6 +389,9 @@ private:
 	// ゴールの的が現れたときに出す「撃ちまくれ!!!」の画像(tools/generate_stage_clear_assets.py で生成する)と、出す高さ(画面の上からの割合)
 	inline static const std::string kGoalBannerTexturePath = "resource/UI/goalBanner.png";
 	static constexpr float kGoalBannerHeightRate = 0.2f;
+	// 枠の力が敵に付いたときに出す「敵がパワーアップ!」の画像(tools/generate_stage_clear_assets.py で生成する)と、出す高さ(画面の上からの割合。枠の案内の下に出す)
+	inline static const std::string kEnemyPowerBannerTexturePath = "resource/UI/enemyPowerBanner.png";
+	static constexpr float kEnemyPowerBannerHeightRate = 0.28f;
 	// ボスが2形態目に変わったときに出す「まだ終わらない!!」と、輪を塗り返す予告のときに出す飛び移り方の案内の画像(tools/generate_boss_ui_assets.py で生成する)
 	inline static const std::string kBossPhaseBannerTexturePath = "resource/UI/bossPhaseBanner.png";
 	inline static const std::string kBossRingHintTexturePath = "resource/UI/bossRingHint.png";

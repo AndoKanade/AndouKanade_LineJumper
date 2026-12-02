@@ -400,6 +400,40 @@ void InkEffectManager::EmitBossCharge(const Vector3& center,float bodyRadius,flo
 	}
 }
 
+// 敵に枠の力が付いた瞬間の演出
+// ボスの予備動作の光の粒と同じ種類を、敵の周りから体へ向けて寿命の間にちょうど届く速さで飛ばし、力が吸い込まれたように見せる
+// 同時にその色の閃光を出し、しぶきを上へ噴き上げて、離れていても力が付いたことが分かるようにする
+void InkEffectManager::EmitPowerUp(const Vector3& center,const Vector4& color){
+	for(int i = 0; i < kPowerUpChargeCount; ++i){
+		const Vector3 direction = Normalize(RandomVector());
+		const float distance = RandomRange(kPowerUpChargeDistanceMin,kPowerUpChargeDistanceMax);
+		MeshParticleSystem::SpawnDesc charge;
+		charge.position = center + direction * distance;
+		charge.velocity = direction * (-(distance - kPowerUpChargeArriveDistance) / kPowerUpChargeLife);
+		charge.color = color;
+		charge.baseScale = RandomRange(kPowerUpChargeScaleMin,kPowerUpChargeScaleMax);
+		charge.lifeTime = kPowerUpChargeLife;
+		Spawn(Kind::Charge,charge);
+	}
+
+	MeshParticleSystem::SpawnDesc flash;
+	flash.position = center;
+	flash.color = color;
+	flash.baseScale = kPowerUpFlashScale;
+	flash.lifeTime = kPowerUpFlashLife;
+	Spawn(Kind::Flash,flash);
+
+	for(int i = 0; i < kPowerUpFountainCount; ++i){
+		MeshParticleSystem::SpawnDesc droplet;
+		droplet.position = center;
+		droplet.velocity = {RandomRange(-kPowerUpFountainSpread,kPowerUpFountainSpread), RandomRange(kPowerUpFountainUpSpeedMin,kPowerUpFountainUpSpeedMax), RandomRange(-kPowerUpFountainSpread,kPowerUpFountainSpread)};
+		droplet.color = color;
+		droplet.baseScale = RandomRange(kPowerUpFountainScaleMin,kPowerUpFountainScaleMax);
+		droplet.lifeTime = RandomRange(kPowerUpFountainLifeMin,kPowerUpFountainLifeMax);
+		Spawn(Kind::Droplet,droplet);
+	}
+}
+
 // レール・スタート台へ着地したときに、足元から輪の形に広がるインクのしぶき
 // 1周を等しい角度に分けて向きを決め(最初の向きはばらばらにして、毎回同じ形に見えないようにする)、速さだけをばらつかせる
 void InkEffectManager::EmitLandingRing(const Vector3& position){

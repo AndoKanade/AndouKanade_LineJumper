@@ -112,6 +112,7 @@ void GameScene::ResetPlayState(){
 	speedLines_->Reset();
 	stageClearUI_->Reset();
 	goalBannerUI_->Reset();
+	enemyPowerBannerUI_->Reset();
 	wasGoalTargetAppeared_ = false;
 	bossPhaseBannerUI_->Reset();
 	bossRingHintUI_->Reset();

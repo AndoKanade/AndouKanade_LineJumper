@@ -152,6 +152,7 @@ void FrameChoice::Reset(){
 	}
 	chosenIndex_ = -1;
 	isChosenPending_ = false;
+	isEnemyPoweredPending_ = false;
 	ClearPowers();
 	isFrameObjectVisible_.fill(false);
 	isChosenSpriteVisible_ = false;
@@ -201,6 +202,7 @@ void FrameChoice::Begin(int leftKind,int rightKind,const Vector3& anchorPosition
 
 	chosenIndex_ = -1;
 	isChosenPending_ = false;
+	isEnemyPoweredPending_ = false;
 	state_ = State::Choosing;
 	stateTimer_ = 0.0f;
 }
@@ -337,6 +339,25 @@ bool FrameChoice::ConsumeChosen(Vector3& outPosition){
 	isChosenPending_ = false;
 	outPosition = frames_[chosenIndex_].center;
 	return true;
+}
+
+// このフレームで敵に力が付いたかを取得し、付いていれば敵に力を渡した枠を返す
+// 選ばれた枠の力はプレイヤーに付いたため除き、選ばれなかった枠(どれも選ばれなかったときはすべての枠)を返す
+int FrameChoice::ConsumeEnemyPowered(std::array<GivenFrame,kMaxGivenFrameCount>& outFrames){
+	if(!isEnemyPoweredPending_){
+		return 0;
+	}
+	isEnemyPoweredPending_ = false;
+	int count = 0;
+	for(int i = 0; i < static_cast<int>(frames_.size()) && count < kMaxGivenFrameCount; ++i){
+		if(i == chosenIndex_ || !FrameKind::IsValid(frames_[i].kind)){
+			continue;
+		}
+		outFrames[count].center = frames_[i].center;
+		outFrames[count].color = FrameKind::kColors[frames_[i].kind];
+		++count;
+	}
+	return count;
 }
 
 // プレイヤーの与えるダメージの倍率(攻撃の枠)
@@ -561,6 +582,7 @@ void FrameChoice::Choose(int frameIndex){
 	for(int i = 0; i < static_cast<int>(frames_.size()); ++i){
 		if(i != frameIndex && FrameKind::IsValid(frames_[i].kind)){
 			enemyKinds_[frames_[i].kind] = true;
+			isEnemyPoweredPending_ = true;
 		}
 	}
 	hasPower_ = true;
@@ -589,6 +611,7 @@ void FrameChoice::GiveAllToEnemy(){
 	for(const Frame& frame : frames_){
 		if(FrameKind::IsValid(frame.kind)){
 			enemyKinds_[frame.kind] = true;
+			isEnemyPoweredPending_ = true;
 		}
 	}
 	hasPower_ = true;
