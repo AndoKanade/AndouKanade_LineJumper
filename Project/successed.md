@@ -2133,3 +2133,10 @@ Visual Studio でのビルド・画面での確認はしていない。変更し
 - `EnemyManager` に番号で敵を扱う `GetEnemyCount()` / `IsEnemyAlive()` / `GetEnemyCenter()` / `DamageEnemy()` を足した。`HomingShotManager::AimTarget` に `isEnemy` を足した。
 - 変更した .cpp（`HomingShotManager`・`EnemyManager`）は仮のヘッダーで g++ の構文チェックを通した。起動しての確認はまだしていない。
 
+### サブウェポンにも枠の力の倍率を掛けた
+
+- ゴールの的・雑魚敵へのダメージに、メインの弾と同じ倍率（プレイヤーの攻撃の枠 × 敵の防御の枠）を掛ける（`HomingShotManager::SetDamageRate()`。GameScene がメインの弾と同じ値を毎フレーム渡す）。
+- 整数にならない端数は、メインの弾と同じく次の弾へ持ち越す（`HomingShotManager::ConsumeDamage()`。0.5 倍なら2発に1回、1 を与える）。外れた弾（着く前に倒されていた）では端数を使わない。持ち越しはやり直し・ステージの切り替えなどで弾を消すときに 0 に戻す。
+- 普通の的・鍵の的は1発で壊れるため、倍率に関係なく壊す（前と同じ）。
+- 構文チェックは g++ で通した。起動しての確認はまだしていない。
+

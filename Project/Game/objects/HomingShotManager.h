@@ -40,6 +40,8 @@ public:
 
 	// 飛んでいる弾から垂れるインクの粒と、壊れていた的に着いたときのしぶきを出す演出を設定する(設定しなければ出さない)
 	void SetInkEffect(InkEffectManager* inkEffect){ inkEffect_ = inkEffect; }
+	// ゴールの的・雑魚敵へ与えるダメージの倍率を設定する(戦いの枠の力で変える。1で通常。メインの弾と同じ倍率を渡す)
+	void SetDamageRate(float rate){ damageRate_ = rate; }
 
 	/// <summary>
 	/// 狙う的を選んで3発撃つ(狙える的が無いとき、使い回す弾が足りないときは撃たない)
@@ -146,6 +148,13 @@ private:
 	// 弾の描画用の行列を更新する(球を進む向きへ少し伸ばす)
 	void UpdateShotTransform(Shot& shot,const Vector3& position,const Vector3& direction);
 
+	/// <summary>
+	/// 1発が当たったときに与えるダメージを、倍率を掛けて求める(メインの弾と同じく、整数にならない端数は次の弾へ持ち越す)
+	/// </summary>
+	/// <param name="baseDamage">倍率を掛ける前のダメージ(調整項目)</param>
+	/// <returns>与えるダメージ</returns>
+	int ConsumeDamage(int baseDamage);
+
 	Obj3dCommon* objCommon_ = nullptr;
 
 	// 調整項目を登録したGlobalVariablesのグループ名
@@ -156,6 +165,10 @@ private:
 
 	// 軌跡の粒・しぶきを出す演出(GameScene が持つものを借りる)
 	InkEffectManager* inkEffect_ = nullptr;
+
+	// 与えるダメージの倍率と、次の弾へ持ち越すダメージの端数
+	float damageRate_ = 1.0f;
+	float damageCarry_ = 0.0f;
 
 	// 1回に撃つ弾の数
 	static constexpr int kShotsPerVolley = 3;
@@ -214,4 +227,6 @@ private:
 	static constexpr int kPopSplashCount = 6;
 	// 向きを求められないとみなす長さ
 	static constexpr float kDirectionEpsilon = 0.0001f;
+	// ダメージの端数を切り捨てるときに足す、小数の誤差の分の余裕(0.5 倍を2発当てたときに、誤差で 0.999… になって切り捨てられないようにする)
+	static constexpr float kDamageRoundingTolerance = 0.0001f;
 };

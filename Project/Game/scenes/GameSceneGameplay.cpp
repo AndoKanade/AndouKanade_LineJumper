@@ -564,7 +564,10 @@ void GameScene::UpdateGameplay(){
 	bulletManager_->Move(worldDeltaTime);
 
 	// 弾の与えるダメージに、プレイヤーの攻撃の枠と、敵の防御の枠の倍率を掛ける(的・敵・ゴールの的・ボスの判定より前に決める)
-	bulletManager_->SetDamageRate(frameChoice_->GetPlayerDamageRate() * frameChoice_->GetEnemyDamageTakenRate());
+	// サブウェポンの弾にも同じ倍率を掛ける
+	const float shotDamageRate = frameChoice_->GetPlayerDamageRate() * frameChoice_->GetEnemyDamageTakenRate();
+	bulletManager_->SetDamageRate(shotDamageRate);
+	homingShotManager_->SetDamageRate(shotDamageRate);
 
 	// 弾が当たった枠を選び、選ばないまま枠のそばを通り過ぎたかを調べる(的・敵より先に判定し、枠に当たった弾は的・敵には当たらないようにする)
 	// 枠の見た目はゆっくりにしない実際の時間で進め、プレイ中でないときは止めておく

@@ -331,10 +331,13 @@ void HomingShotManager::Update(float deltaTime,TargetManager& targets,GoalTarget
 			if(shot.target.isGoal){
 				isHit = goalTarget.IsShootable();
 				if(isHit){
-					goalTarget.TakeHit(GlobalVariables::GetInstance()->GetIntValue(paramGroup_,kGoalDamageKey),-direction);
+					goalTarget.TakeHit(ConsumeDamage(GlobalVariables::GetInstance()->GetIntValue(paramGroup_,kGoalDamageKey)),-direction);
 				}
 			} else if(shot.target.isEnemy){
-				isHit = enemies.DamageEnemy(shot.target.index,GlobalVariables::GetInstance()->GetIntValue(paramGroup_,kEnemyDamageKey));
+				isHit = enemies.IsEnemyAlive(shot.target.index);
+				if(isHit){
+					enemies.DamageEnemy(shot.target.index,ConsumeDamage(GlobalVariables::GetInstance()->GetIntValue(paramGroup_,kEnemyDamageKey)));
+				}
 			} else{
 				isHit = targets.DestroyTarget(shot.target.index);
 			}
@@ -356,6 +359,15 @@ void HomingShotManager::Update(float deltaTime,TargetManager& targets,GoalTarget
 
 		UpdateShotTransform(shot,position,direction);
 	}
+}
+
+// 1発が当たったときに与えるダメージを、倍率を掛けて求める
+// 倍率を掛けた値を端数ごと貯め、整数になった分だけ与えて、残りの端数は次の弾へ持ち越す(0.5 倍なら2発に1回、1 を与える)
+int HomingShotManager::ConsumeDamage(int baseDamage){
+	damageCarry_ += static_cast<float>(baseDamage) * damageRate_;
+	const int damage = static_cast<int>(std::floor(damageCarry_ + kDamageRoundingTolerance));
+	damageCarry_ = (std::max)(damageCarry_ - static_cast<float>(damage),0.0f);
+	return damage;
 }
 
 // 弾の描画用の行列を更新する
@@ -388,4 +400,5 @@ void HomingShotManager::Clear(){
 	for(auto& shot : shots_){
 		shot.isAlive = false;
 	}
+	damageCarry_ = 0.0f;
 }
