@@ -69,6 +69,13 @@ public:
 	void SetInkEffect(InkEffectManager* inkEffect){ bulletPool_.SetInkEffect(inkEffect); }
 
 	/// <summary>
+	/// 枠の力が付いているかを設定する(付いている間は、体をその枠の色と白の間で点滅させる)
+	/// </summary>
+	/// <param name="hasPower">枠の力が付いているか</param>
+	/// <param name="powerColor">付いている枠の色</param>
+	void SetPowerColor(bool hasPower,const Vector4& powerColor);
+
+	/// <summary>
 	/// 発射済みの弾とプレイヤーの当たり判定を行い、命中した弾を消滅させる
 	/// </summary>
 	/// <param name="playerSphere">プレイヤーのモデルから求めたワールド座標系の境界球</param>
@@ -110,6 +117,11 @@ private:
 	float patrolSign_ = 1.0f;   // 現在の進行向き(+1で正方向、-1で逆方向)
 	float rotationY_ = 0.0f;    // 現在のY軸回転(向き)
 
+	// 枠の力が付いているか・付いている枠の色・点滅の経過時間(秒)
+	bool hasPower_ = false;
+	Vector4 powerColor_ = {1.0f, 1.0f, 1.0f, 1.0f};
+	float powerPulseTimer_ = 0.0f;
+
 	bool isAlive_ = true;             // 生存フラグ(falseで撃破済み)
 	bool isDetectingPlayer_ = false;  // プレイヤーを検知しているかどうか
 
@@ -125,6 +137,11 @@ private:
 	static constexpr float kDetectionRange = 25.0f;
 	// 表示スケール
 	static constexpr float kScale = 0.4f;
+
+	// 枠の力が付いている間の点滅の速さ(1秒あたりの位相の進み、ラジアン)
+	static constexpr float kPowerPulseSpeed = 10.0f;
+	// 点滅で白へ寄せる最大の割合(攻撃の枠の赤は体の赤とほぼ同じ色のため、白との点滅で力が付いたことを見せる)
+	static constexpr float kPowerFlashRate = 0.6f;
 
 	// 体力の最大値の初期値(配置エディターで指定が無いときに使う)
 	static constexpr int kDefaultMaxHp = 3;

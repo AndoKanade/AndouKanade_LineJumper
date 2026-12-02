@@ -66,6 +66,13 @@ public:
 	/// <returns>狙えている敵がいるときtrue</returns>
 	bool FindAimedEnemy(const Vector3& cameraPosition,const Vector3& cameraForward,float minDistance,Vector3& outPosition,float& outDistance) const;
 
+	/// <summary>
+	/// 全ての敵に、枠の力が付いているかを設定する(付いている間は体をその枠の色で点滅させる)
+	/// </summary>
+	/// <param name="hasPower">敵に枠の力が付いているか</param>
+	/// <param name="powerColor">付いている枠の色</param>
+	void SetPowerColor(bool hasPower,const Vector4& powerColor);
+
 	// 全ての敵を初期状態(体力満タン)に戻す
 	void Reset();
 

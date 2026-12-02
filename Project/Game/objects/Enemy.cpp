@@ -17,6 +17,9 @@ namespace{
 
 	// 雑魚敵の体の色(自機と区別できるよう、弾と同系統の赤にする)
 	constexpr Vector4 kEnemyColor = {1.0f, 0.3f, 0.3f, 1.0f};
+
+	// 枠の力が付いている間に、点滅で寄せる色
+	constexpr Vector4 kPowerFlashColor = {1.0f, 1.0f, 1.0f, 1.0f};
 }
 
 Enemy::Enemy() = default;
@@ -112,6 +115,16 @@ void Enemy::SetMaxHp(int maxHp){
 	}
 }
 
+// 枠の力が付いているかを設定する
+// 付いていない間は点滅の経過時間を戻し、次に付いたときは枠の色から点滅し始める
+void Enemy::SetPowerColor(bool hasPower,const Vector4& powerColor){
+	hasPower_ = hasPower;
+	powerColor_ = powerColor;
+	if(!hasPower_){
+		powerPulseTimer_ = 0.0f;
+	}
+}
+
 // 更新処理
 void Enemy::Update(const Vector3& playerPosition,float deltaTime){
 	// 撃破済みでも発射済みの弾は飛び続けさせるため、弾の更新は本体より先に行う
@@ -170,6 +183,23 @@ void Enemy::Update(const Vector3& playerPosition,float deltaTime){
 		obj_->SetTranslate(position_);
 		obj_->SetRotate({0.0f, rotationY_, 0.0f});
 		obj_->SetScale({kScale, kScale, kScale});
+
+		// 枠の力が付いている間は、体をその枠の色と白の間で点滅させる(付いていないときはいつもの赤)
+		// 大きさを変えると当たり判定の球も変わるため、色だけで見せる
+		if(Model::Material* material = obj_->GetMaterial()){
+			if(hasPower_){
+				powerPulseTimer_ += deltaTime;
+				const float flashRate = kPowerFlashRate * (1.0f - std::cos(powerPulseTimer_ * kPowerPulseSpeed)) * 0.5f;
+				material->color = {
+					Lerp(powerColor_.x,kPowerFlashColor.x,flashRate),
+					Lerp(powerColor_.y,kPowerFlashColor.y,flashRate),
+					Lerp(powerColor_.z,kPowerFlashColor.z,flashRate),
+					Lerp(powerColor_.w,kPowerFlashColor.w,flashRate),
+				};
+			} else{
+				material->color = kEnemyColor;
+			}
+		}
 
 		// アクティブカメラが切り替わっても正しく描画されるよう毎フレーム同期
 		if(Camera* activeCamera = CameraManager::GetInstance()->GetActiveCamera()){

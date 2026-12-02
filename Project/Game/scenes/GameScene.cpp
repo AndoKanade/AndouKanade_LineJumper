@@ -51,6 +51,7 @@
 #include "UI/BossHpGauge.h"
 #include "UI/StageLockedNotice.h"
 #include "UI/TutorialHints.h"
+#include "UI/FrameTutorialHints.h"
 #include "UI/RailSwitchPrompt.h"
 #include "UI/KeyTargetMarker.h"
 #include "UI/SpeedLines.h"
@@ -246,6 +247,8 @@ void GameScene::Initialize(Obj3dCommon* object3dCommon,Input* input,SpriteCommon
 	stageLockedNotice_->Initialize(spriteCommon_);
 	tutorialHints_ = std::make_unique<TutorialHints>();
 	tutorialHints_->Initialize(spriteCommon_);
+	frameTutorialHints_ = std::make_unique<FrameTutorialHints>();
+	frameTutorialHints_->Initialize(spriteCommon_);
 	railSwitchPrompt_ = std::make_unique<RailSwitchPrompt>();
 	railSwitchPrompt_->Initialize(spriteCommon_);
 	keyTargetMarker_ = std::make_unique<KeyTargetMarker>();
@@ -569,6 +572,7 @@ void GameScene::Draw(){
 		stageLockedNotice_->Draw();
 		keyTargetMarker_->Draw();
 		tutorialHints_->Draw();
+		frameTutorialHints_->Draw();
 		railSwitchPrompt_->Draw();
 	}
 

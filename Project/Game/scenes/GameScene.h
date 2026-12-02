@@ -39,6 +39,7 @@ class StageClearUI;
 class BossHpGauge;
 class StageLockedNotice;
 class TutorialHints;
+class FrameTutorialHints;
 class RailSwitchPrompt;
 class KeyTargetMarker;
 class SpeedLines;
@@ -289,6 +290,8 @@ private:
 
 	// 場面ごとに画面の上に出す操作の案内(チュートリアル)
 	std::unique_ptr<TutorialHints> tutorialHints_;
+	// 枠の遊び方の案内(枠を出すステージ2のチュートリアル。操作の案内と同じ場所に出す)
+	std::unique_ptr<FrameTutorialHints> frameTutorialHints_;
 
 	// 鍵の的を壊して出たレールへ飛び移れるときに、そのレールがある側に出す「A + SPACE」「D + SPACE」の案内
 	std::unique_ptr<RailSwitchPrompt> railSwitchPrompt_;

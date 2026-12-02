@@ -369,6 +369,52 @@ float FrameChoice::GetEnemyTimeRate() const{
 	return enemyKinds_[FrameKind::Rapid]?GlobalVariables::GetInstance()->GetFloatValue(paramGroup_,kEnemyRapidTimeRateKey):1.0f;
 }
 
+// 今立てている枠の数
+int FrameChoice::GetChoosingFrameCount() const{
+	if(state_ != State::Choosing){
+		return 0;
+	}
+	int count = 0;
+	for(const Frame& frame : frames_){
+		if(FrameKind::IsValid(frame.kind)){
+			++count;
+		}
+	}
+	return count;
+}
+
+// 敵に付いている枠の力の色を取得する
+// 付いている力の中から、力が付いてからの経過時間で順に1つ選ぶ
+bool FrameChoice::GetEnemyPowerColor(Vector4& outColor) const{
+	if(!hasPower_){
+		return false;
+	}
+	int powerCount = 0;
+	for(bool hasKind : enemyKinds_){
+		if(hasKind){
+			++powerCount;
+		}
+	}
+	if(powerCount == 0){
+		return false;
+	}
+
+	// 何番目に付いている力の色を出すか(1つだけのときは常にその色)
+	const int colorOrder = static_cast<int>(powerTimer_ / kEnemyPowerColorCycleDuration) % powerCount;
+	int order = 0;
+	for(int kind = 0; kind < FrameKind::Count; ++kind){
+		if(!enemyKinds_[kind]){
+			continue;
+		}
+		if(order == colorOrder){
+			outColor = FrameKind::kColors[kind];
+			return true;
+		}
+		++order;
+	}
+	return false;
+}
+
 // 調整項目の値をまとめて読む(ImGui での編集がすぐ反映されるよう、毎フレーム読む)
 FrameChoice::Params FrameChoice::LoadParams() const{
 	const GlobalVariables* gv = GlobalVariables::GetInstance();

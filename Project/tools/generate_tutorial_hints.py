@@ -21,6 +21,10 @@ HINTS = [
     ("hintRailShoot.png", [("text", "的を"), ("key", "左クリック"), ("text", "で撃ちながら進もう!")]),
     ("hintKeyTarget.png", [("text", "鍵の的を壊すと となりにレールが出る!")]),
     ("hintHomingShot.png", [("key", "Q"), ("text", "で近くの的へ3発まとめて撃てる!")]),
+    # ここから下は、枠の遊び方の案内(FrameTutorialHints。ステージ2のチュートリアル)
+    ("hintFrameShoot.png", [("text", "枠を"), ("key", "左クリック"), ("text", "で撃つと その力がもらえる!")]),
+    ("hintFrameEnemy.png", [("text", "選ばなかった枠の力は 敵に付く!")]),
+    ("hintFramePower.png", [("text", "画面の縁が消えるまで 力が続く!")]),
 ]
 
 # 画像の大きさ(ピクセル)。文の長さによらず同じ大きさにして、表示する大きさをそろえる

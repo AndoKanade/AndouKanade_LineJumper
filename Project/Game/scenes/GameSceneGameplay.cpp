@@ -46,6 +46,7 @@
 #include "UI/BossHpGauge.h"
 #include "UI/StageLockedNotice.h"
 #include "UI/TutorialHints.h"
+#include "UI/FrameTutorialHints.h"
 #include "UI/RailSwitchPrompt.h"
 #include "UI/KeyTargetMarker.h"
 #include "UI/SpeedLines.h"
@@ -108,6 +109,7 @@ void GameScene::UpdateGameplay(){
 			StageInfo::ResetProgress();
 			StageResult::ResetStageRecords();
 			tutorialHints_->Reset();
+			frameTutorialHints_->Reset();
 			hasSwitchedBossRing_ = false;
 			hasPlayedRailSwitchSlow_ = false;
 			hasDestroyedFirstKeyTarget_ = false;
@@ -146,6 +148,7 @@ void GameScene::UpdateGameplay(){
 		StageInfo::ResetProgress();
 		StageResult::ResetStageRecords();
 		tutorialHints_->Reset();
+		frameTutorialHints_->Reset();
 		hasSwitchedBossRing_ = false;
 		hasPlayedRailSwitchSlow_ = false;
 		hasDestroyedFirstKeyTarget_ = false;
@@ -398,6 +401,10 @@ void GameScene::UpdateGameplay(){
 	} else if(isDefeated_){
 		enemyDeltaTime = kDeltaTime * kDefeatTimeScale;
 	}
+	// 敵に枠の力が付いている間は、敵の体をその枠の色で点滅させ、選ばなかった枠の力が敵に付いたことを見せる
+	Vector4 enemyPowerColor = {};
+	const bool hasEnemyPower = frameChoice_->GetEnemyPowerColor(enemyPowerColor);
+	enemyManager_->SetPowerColor(hasEnemyPower,enemyPowerColor);
 	enemyManager_->Update(playerPos,enemyDeltaTime);
 
 	// 敵弾とプレイヤーの当たり判定
@@ -699,6 +706,16 @@ void GameScene::UpdateGameplay(){
 		keyTargetMarker_->Update(isKeyTargetNear && !hasDestroyedFirstKeyTarget_,nearestKeyTargetPos,cameraPos,cameraForward,activeCamera->GetViewProjectionMatrix(),kDeltaTime);
 	}
 
+	// 枠の遊び方の案内を、枠を立てている・力が付いている場面に合わせて出す
+	// 操作の案内と同じ場所に出すため、操作の案内より先に決め、出している間は操作の案内を待たせる
+	FrameTutorialHints::Situation frameTutorialSituation;
+	frameTutorialSituation.isRiding = isGameplayActive && player_->IsOnRail();
+	frameTutorialSituation.isChoosing = frameChoice_->IsChoosing();
+	frameTutorialSituation.choosingFrameCount = frameChoice_->GetChoosingFrameCount();
+	frameTutorialSituation.hasPlayerPower = frameChoice_->HasPlayerPower();
+	frameTutorialSituation.hasEnemyPower = hasEnemyPower;
+	frameTutorialHints_->Update(frameTutorialSituation,kDeltaTime);
+
 	// 操作の案内を、台の上・レールの上での操作に合わせて進める
 	TutorialHints::Situation tutorialSituation;
 	tutorialSituation.isOnPlatform = isPlayerMovable;
@@ -712,6 +729,7 @@ void GameScene::UpdateGameplay(){
 	tutorialSituation.hasFiredHomingShot = hasFiredHomingShot;
 	// 飛び移り方の案内は、この後で求めるため前のフレームに出した側で調べる
 	tutorialSituation.isRailSwitchPromptShown = lastRailSwitchSide_ != 0;
+	tutorialSituation.isFrameHintShown = frameTutorialHints_->IsShowing();
 	tutorialHints_->Update(tutorialSituation,kDeltaTime);
 
 	// 鍵の的を壊して出た、まだ乗っていないレールへ飛び移れるときは、そのレールがある側に押すキーを出す

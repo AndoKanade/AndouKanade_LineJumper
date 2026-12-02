@@ -86,6 +86,21 @@ public:
 	// 敵の時間の進む速さの倍率(速さの枠。動き・攻撃の間隔・弾の速さがまとめて速くなる)
 	float GetEnemyTimeRate() const;
 
+	// 枠を立てていて、撃って選べる最中か(枠の案内を出すのに使う)
+	bool IsChoosing() const{ return state_ == State::Choosing; }
+	// 今立てている枠の数(左右に2つ並べているときは2。枠の案内を出し分けるのに使う)
+	int GetChoosingFrameCount() const;
+	// プレイヤーに枠の力が付いているか
+	bool HasPlayerPower() const{ return hasPower_ && FrameKind::IsValid(playerKind_); }
+
+	/// <summary>
+	/// 敵に付いている枠の力の色を取得する(敵の体を光らせて、力が付いていることを見せるのに使う)
+	/// 2つ以上付いているときは、一定の時間ごとに順に切り替える
+	/// </summary>
+	/// <param name="outColor">敵に付いている枠の色</param>
+	/// <returns>敵に力が付いているときtrue</returns>
+	bool GetEnemyPowerColor(Vector4& outColor) const;
+
 private:
 	// 枠の選択の段階
 	enum class State{
@@ -264,6 +279,8 @@ private:
 	static constexpr float kLabelAspect = 256.0f / 256.0f;
 	// 2Dの絵にしたときの縁の太さ(枠の画面上の高さに対する割合。3Dの縁の太さ ÷ 枠の縦幅 に近い値にする)
 	static constexpr float kScreenEdgeThicknessRate = 0.07f;
+	// 敵に2つ以上の力が付いているときに、敵の体の色を次の力の色へ切り替える間隔(秒)
+	static constexpr float kEnemyPowerColorCycleDuration = 0.6f;
 	// 枠を立ててから、濃くなりきるまでの時間(秒)
 	static constexpr float kFadeInDuration = 0.25f;
 	// 選ばなかった枠が消えるまでの時間(秒。広がる時間より短くする)

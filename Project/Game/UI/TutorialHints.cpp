@@ -55,6 +55,10 @@ void TutorialHints::Reset(){
 // 今の段階の案内を出す場面か
 // 台の上の案内は台の上を動ける間、レールの案内はレールを進んでいる間だけ出す
 bool TutorialHints::IsShowingScene(const Situation& situation) const{
+	// 枠の遊び方の案内は同じ場所に出すため、出している間は重ねずに待つ
+	if(situation.isFrameHintShown){
+		return false;
+	}
 	switch(step_){
 	case Step::Move:
 	case Step::Shoot:

@@ -149,6 +149,13 @@ bool EnemyManager::FindAimedEnemy(const Vector3& cameraPosition,const Vector3& c
 	return isFound;
 }
 
+// 全ての敵に、枠の力が付いているかを設定する
+void EnemyManager::SetPowerColor(bool hasPower,const Vector4& powerColor){
+	for(auto& enemy : enemies_){
+		enemy->SetPowerColor(hasPower,powerColor);
+	}
+}
+
 // 全ての敵を初期状態に戻す
 void EnemyManager::Reset(){
 	for(auto& enemy : enemies_){
