@@ -3,9 +3,11 @@
         {
             "branchTargetPointIndex": -1,
             "branchTargetRailIndex": -1,
+            "frameLeftKind": -1,
+            "frameRightKind": -1,
             "isCheckpoint": false,
             "position": [
-                -14.3,
+                -14.300000190734863,
                 0.0,
                 0.0
             ],
@@ -19,9 +21,11 @@
         {
             "branchTargetPointIndex": -1,
             "branchTargetRailIndex": -1,
+            "frameLeftKind": -1,
+            "frameRightKind": -1,
             "isCheckpoint": false,
             "position": [
-                -19.3,
+                -19.299999237060547,
                 0.0,
                 0.0
             ],
@@ -35,11 +39,13 @@
         {
             "branchTargetPointIndex": -1,
             "branchTargetRailIndex": -1,
+            "frameLeftKind": -1,
+            "frameRightKind": -1,
             "isCheckpoint": false,
             "position": [
                 -25.0,
-                0.4,
-                0.4
+                0.4000000059604645,
+                0.4000000059604645
             ],
             "rotation": [
                 0.0,
@@ -51,11 +57,13 @@
         {
             "branchTargetPointIndex": -1,
             "branchTargetRailIndex": -1,
+            "frameLeftKind": -1,
+            "frameRightKind": -1,
             "isCheckpoint": false,
             "position": [
                 -31.0,
-                1.2,
-                2.6
+                1.2000000476837158,
+                2.5999999046325684
             ],
             "rotation": [
                 0.0,
@@ -67,10 +75,12 @@
         {
             "branchTargetPointIndex": -1,
             "branchTargetRailIndex": -1,
+            "frameLeftKind": -1,
+            "frameRightKind": -1,
             "isCheckpoint": false,
             "position": [
                 -37.0,
-                2.2,
+                2.200000047683716,
                 7.0
             ],
             "rotation": [
@@ -83,11 +93,13 @@
         {
             "branchTargetPointIndex": -1,
             "branchTargetRailIndex": -1,
+            "frameLeftKind": -1,
+            "frameRightKind": -1,
             "isCheckpoint": false,
             "position": [
                 -43.0,
-                3.1,
-                11.2
+                3.0999999046325684,
+                11.199999809265137
             ],
             "rotation": [
                 0.0,
@@ -99,11 +111,13 @@
         {
             "branchTargetPointIndex": -1,
             "branchTargetRailIndex": -1,
+            "frameLeftKind": -1,
+            "frameRightKind": -1,
             "isCheckpoint": false,
             "position": [
                 -49.0,
-                3.7,
-                13.4
+                3.700000047683716,
+                13.399999618530273
             ],
             "rotation": [
                 0.0,
@@ -115,6 +129,8 @@
         {
             "branchTargetPointIndex": -1,
             "branchTargetRailIndex": -1,
+            "frameLeftKind": -1,
+            "frameRightKind": -1,
             "isCheckpoint": false,
             "position": [
                 -55.0,
@@ -131,6 +147,8 @@
         {
             "branchTargetPointIndex": -1,
             "branchTargetRailIndex": -1,
+            "frameLeftKind": -1,
+            "frameRightKind": -1,
             "isCheckpoint": false,
             "position": [
                 -60.0,
@@ -147,6 +165,8 @@
         {
             "branchTargetPointIndex": -1,
             "branchTargetRailIndex": -1,
+            "frameLeftKind": -1,
+            "frameRightKind": -1,
             "isCheckpoint": false,
             "position": [
                 -65.0,

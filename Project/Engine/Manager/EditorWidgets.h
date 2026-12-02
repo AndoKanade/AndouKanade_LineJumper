@@ -108,6 +108,9 @@ namespace EditorWidgets{
 		PanelRect editorSelector, globalVars;
 	};
 
+	// 上部ツールバーのパネル名(Framework が開き、シーンが同じ名前で開き直して後ろに項目を足す)
+	constexpr const char* kToolbarPanelName = "##Toolbar";
+
 #ifdef USE_IMGUI
 	// メインビューポートを基準に固定レイアウトを計算する
 	inline Layout ComputeLayout(){

@@ -243,7 +243,7 @@ void Boss::Update(bool isBossStage,const Vector3& playerPosition,PlayerBulletMan
 	if(canBeHit && !isChangingPhase){
 		const Model::BoundingSphere hitSphere = GetHitSphere();
 		while(hp_ > 0 && bullets.CheckHit(hitSphere)){
-			hp_ -= bullets.GetDamage();
+			hp_ -= bullets.ConsumeHitDamage();
 			// 火花は、体の中心からプレイヤーの方へ向いた体の表面に出す(中心に出すと体に隠れて見えない)
 			const Vector3 toPlayer = playerPosition - position_;
 			const Vector3 sparkPosition = (Length(toPlayer) >= kMinFaceDistance)?position_ + Normalize(toPlayer) * hitSphere.radius:position_;

@@ -44,6 +44,10 @@ void RailCamera::Initialize(const std::string& paramGroup){
 	gv->AddItem(paramGroup_,"cameraHeightOffset",kDefaultHeightOffset);
 	gv->AddItem(paramGroup_,"cameraDistance",kDefaultDistance);                  // プレイヤーの後ろへ離す距離
 	gv->AddItem(paramGroup_,"cameraFollowSharpness",kDefaultFollowSharpness);    // レールの向きへの追従の速さ
+	gv->AddItem(paramGroup_,"cameraPitchFollowRate",kDefaultPitchFollowRate);           // レールの上下の傾きをカメラへ映す割合
+	gv->AddItem(paramGroup_,"cameraPitchFollowSharpness",kDefaultPitchFollowSharpness); // 上下の向きの追従の速さ
+	gv->AddItem(paramGroup_,"cameraTurnLeadRate",kDefaultTurnLeadRate);                 // 曲がり続けているときの先回りの強さ
+	gv->AddItem(paramGroup_,"cameraTurnSpeedSmoothing",kDefaultTurnSpeedSmoothing);     // 曲がる速さをならす速さ
 	// 照準(エイム)まわりの手触り調整用パラメータ(照準操作はマウスで行う)
 	gv->AddItem(paramGroup_,"mouseSensitivity",kDefaultMouseSensitivity); // マウス1移動量あたりの回転量(ラジアン)
 	gv->AddItem(paramGroup_,"aimPitchLimit",kDefaultAimPitchLimit);       // 上下の可動範囲(左右は360度振り向けるため制限しない)
@@ -74,6 +78,7 @@ void RailCamera::TurnAimToward(const Vector3& basePosition,const Vector3& baseRo
 	GlobalVariables* gv = GlobalVariables::GetInstance();
 	const float heightOffset = gv->GetFloatValue(paramGroup_,"cameraHeightOffset");
 	const float aimPitchLimit = gv->GetFloatValue(paramGroup_,"aimPitchLimit");
+	const float pitchFollowRate = gv->GetFloatValue(paramGroup_,"cameraPitchFollowRate");
 
 	// カメラの回転の中心(基準位置より少し上)から、指定した点への向き
 	const Vector3 toTarget = {target.x - basePosition.x, target.y - (basePosition.y + heightOffset), target.z - basePosition.z};
@@ -85,8 +90,9 @@ void RailCamera::TurnAimToward(const Vector3& basePosition,const Vector3& baseRo
 	const float targetPitch = -std::asin(std::clamp(toTarget.y / distance,-1.0f,1.0f));
 
 	// 基準の向きから見た、指定した点への照準オフセット
+	// 上下は、追従の行き先(レールの傾きを割合で弱めた向き)から見たオフセットにする
 	const float newYawOffset = WrapAngle(targetYaw - baseRotation.y,kPi);
-	const float newPitchOffset = std::clamp(WrapAngle(targetPitch - baseRotation.x,kPi),-aimPitchLimit,aimPitchLimit);
+	const float newPitchOffset = std::clamp(WrapAngle(targetPitch - baseRotation.x * pitchFollowRate,kPi),-aimPitchLimit,aimPitchLimit);
 
 	followRotation_.y = WrapAngle(followRotation_.y - WrapAngle(newYawOffset - aimYawOffset_,kPi),kPi);
 	followRotation_.x -= newPitchOffset - aimPitchOffset_;
@@ -104,6 +110,10 @@ void RailCamera::Update(const Vector3& basePosition,const Vector3& baseRotation,
 	float followSharpness = gv->GetFloatValue(paramGroup_,"cameraFollowSharpness");
 	float mouseSensitivity = gv->GetFloatValue(paramGroup_,"mouseSensitivity");
 	float aimPitchLimit = gv->GetFloatValue(paramGroup_,"aimPitchLimit");
+	float pitchFollowRate = gv->GetFloatValue(paramGroup_,"cameraPitchFollowRate");
+	float pitchFollowSharpness = gv->GetFloatValue(paramGroup_,"cameraPitchFollowSharpness");
+	float turnLeadRate = gv->GetFloatValue(paramGroup_,"cameraTurnLeadRate");
+	float turnSpeedSmoothing = gv->GetFloatValue(paramGroup_,"cameraTurnSpeedSmoothing");
 
 	// プレイヤー入力で照準(カメラの向き)をレールの向きに上乗せする
 	// Edit中・開始演出中は入力を受け付けない(ゲームは静止)
@@ -119,15 +129,34 @@ void RailCamera::Update(const Vector3& basePosition,const Vector3& baseRotation,
 		if(aimPitchOffset_ < -aimPitchLimit) aimPitchOffset_ = -aimPitchLimit;
 	}
 
+	// 上下は、レールの傾きをそのまま映すと上り・下りで画面が空・地面ばかりを向くため、割合で弱めた向きへ追従させる
+	const float targetPitch = baseRotation.x * pitchFollowRate;
+
 	// レールの向き(基準向き)へ少し遅れて追従させる
 	// 経過時間に依存しない指数的な補間にして、フレームレートが変わっても追従の速さを同じにする
 	if(isFollowSnapRequested_){
-		followRotation_ = baseRotation;
+		followRotation_ = {targetPitch, baseRotation.y, baseRotation.z};
+		prevBaseYaw_ = baseRotation.y;
+		baseYawSpeed_ = 0.0f;
 		isFollowSnapRequested_ = false;
-	} else{
+	} else if(deltaTime > 0.0f){
+		// 基準向きが左右へ曲がっている速さを求め、ならしておく
+		// レールの乗り換えなどで向きが一瞬で切り替わったフレームは、曲がったのではないため含めない
+		const float rawYawSpeed = WrapAngle(baseRotation.y - prevBaseYaw_,kPi) / deltaTime;
+		prevBaseYaw_ = baseRotation.y;
+		if(std::abs(rawYawSpeed) < kYawJumpSpeedThreshold){
+			const float clampedYawSpeed = std::clamp(rawYawSpeed,-kMaxTurnLeadYawSpeed,kMaxTurnLeadYawSpeed);
+			baseYawSpeed_ += (clampedYawSpeed - baseYawSpeed_) * (1.0f - std::exp(-turnSpeedSmoothing * deltaTime));
+		}
+
+		// 指数的な追従は、一定の速さで曲がり続けると「曲がる速さ / 追従の速さ」だけ遅れたままになり、らせんでは画面がカーブの外側を向き続ける
+		// その分だけ行き先を曲がる向きへ先回りさせ、曲がり続けている間もレールの進む向きを映すようにする
+		const float yawLead = (followSharpness > 0.0f)?baseYawSpeed_ / followSharpness * turnLeadRate:0.0f;
+
 		float followRate = 1.0f - std::exp(-followSharpness * deltaTime);
-		followRotation_.x += WrapAngle(baseRotation.x - followRotation_.x,kPi) * followRate;
-		followRotation_.y += WrapAngle(baseRotation.y - followRotation_.y,kPi) * followRate;
+		float pitchRate = 1.0f - std::exp(-pitchFollowSharpness * deltaTime);
+		followRotation_.x += WrapAngle(targetPitch - followRotation_.x,kPi) * pitchRate;
+		followRotation_.y += WrapAngle(baseRotation.y + yawLead - followRotation_.y,kPi) * followRate;
 		followRotation_.z += WrapAngle(baseRotation.z - followRotation_.z,kPi) * followRate;
 	}
 

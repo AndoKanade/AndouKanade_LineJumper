@@ -5,6 +5,7 @@
 #include "CameraManager.h"
 #include "Camera.h"
 #include "InkEffectManager.h"
+#include <algorithm>
 #include <cmath>
 #include <string>
 
@@ -207,4 +208,15 @@ void PlayerBulletManager::Clear(){
 	for(auto& bullet : bullets_){
 		bullet.isAlive = false;
 	}
+	// 持ち越していたダメージの端数も消す
+	damageCarry_ = 0.0f;
+}
+
+// 弾1発が当たったときに与えるダメージ量を求める
+// 倍率を掛けたダメージを端数ごと足していき、整数になった分だけを与え、残りは次の弾へ持ち越す
+int PlayerBulletManager::ConsumeHitDamage(){
+	damageCarry_ += static_cast<float>(kDamage) * damageRate_;
+	const int damage = static_cast<int>(std::floor(damageCarry_ + kDamageRoundingTolerance));
+	damageCarry_ = (std::max)(damageCarry_ - static_cast<float>(damage),0.0f);
+	return damage;
 }

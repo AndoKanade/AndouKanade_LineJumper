@@ -30,6 +30,7 @@
 #include "objects/ContinuePoint.h"
 #include "objects/StageResult.h"
 #include "objects/StageInfo.h"
+#include "objects/FrameChoice.h"
 // カメラ
 #include "Camera/RailCamera.h"
 #include "Camera/ScreenImpact.h"
@@ -42,6 +43,8 @@
 #include "UI/RailSwitchPrompt.h"
 #include "UI/KeyTargetMarker.h"
 #include "UI/SpeedLines.h"
+#include <algorithm>
+#include <cmath>
 #include <vector>
 
 // GameSceneのうち、ゲームの流れ(始め直し・レールへの乗り込み・チェックポイント・ミスと残機・ステージの切り替えと鍵のレール・出発と帰還・クリア・壁を壊す演出)をまとめたファイル
@@ -77,6 +80,9 @@ void GameScene::ResetPlayState(){
 	// インクタンクは満タンに戻し、ゲージの点滅も止める
 	inkTank_->Reset();
 	inkGauge_->Reset();
+	// 出ている枠と、プレイヤー・敵に付いている枠の力も消し、枠を出す制御点もまだ通っていないことにする
+	frameChoice_->Reset();
+	isFrameChoicePointKnown_ = false;
 
 	// レールを0番へ戻し、インクで塗った区間も消す
 	if(railEditor_){
@@ -131,6 +137,28 @@ void GameScene::ResetPlayState(){
 	railSwitchSlowTimer_ = 0.0f;
 	railSwitchTimeScale_ = 1.0f;
 	lastRailSwitchSide_ = 0;
+}
+
+// Editモードで、前回のPlayで変わったものをPlayする前の状態に戻す
+// Editモードの選択パネルの「Reset Play」ボタンから呼ぶ
+void GameScene::ResetForEdit(){
+	// ResetPlayState()はレールを0番へ切り替えて選択を消すため、編集中のレールと制御点を先に覚えておく
+	const int railIndex = railEditor_->GetActiveRailIndex();
+	const int pointIndex = railEditor_->GetSelectedPointIndex();
+
+	// クリアしたステージを忘れ、通路の壁・ゲートのランプを元に戻す
+	// 台のインクを消すときに、クリアしたゲートの前の床を塗り直さないよう、インクを消すより先に忘れる
+	StageInfo::ResetProgress();
+
+	// 的・敵・レールの塗りと出方・プレイヤーの位置などを初期状態に戻す
+	ResetPlayState();
+
+	// 開けたゲートを閉じ、台に塗ったインクも消す
+	startPlatform_->ResetGate();
+	startPlatform_->ClearInk();
+
+	// 編集していたレールと制御点を選び直し、続けて編集できるようにする
+	railEditor_->SelectPoint(railIndex,pointIndex);
 }
 
 // タイトル・スタート演出を始め、デバッグ用の設定に合わせてレールへ乗せる
@@ -191,6 +219,40 @@ void GameScene::UpdateCheckpoint(){
 	checkpoint_.railIndex = railIndex;
 	checkpoint_.pointIndex = pointIndex;
 	checkpoint_.targetAliveStates = targetManager_->GetAliveStates();
+}
+
+// 枠を出す制御点を通ったら、その制御点に設定した左右の枠を出す
+// 進行度は少しずつしか進まないため、通った制御点が前のフレームと変わったときだけ出す
+// レールに乗った直後(やり直し・飛び移り・ループするレールの乗り始め)は、乗った位置より手前の制御点を通ったものとして覚えるだけにし、枠は出さない
+void GameScene::UpdateFrameChoiceTrigger(){
+	const int railIndex = railEditor_->GetActiveRailIndex();
+	const int pointIndex = railEditor_->FindPassedFrameChoicePoint(player_->GetRailT());
+	if(!isFrameChoicePointKnown_ || railIndex != lastFrameChoiceRailIndex_){
+		lastFrameChoiceRailIndex_ = railIndex;
+		lastFrameChoicePointIndex_ = pointIndex;
+		isFrameChoicePointKnown_ = true;
+		return;
+	}
+	// ループするレールでは、1周して進行度が始点側へ戻ると手前の制御点に変わるため、周回ごとにもう一度出す
+	if(pointIndex < 0 || pointIndex == lastFrameChoicePointIndex_){
+		return;
+	}
+	lastFrameChoicePointIndex_ = pointIndex;
+
+	// 枠はプレイヤーからレールに沿って先の位置に立てる
+	// 進行度を距離へ直す計算は今の位置の傾きで近似するため、曲がっているレールでも先の位置がずれないよう、短い距離ずつ進める
+	const float placeDistance = frameChoice_->GetPlaceDistance();
+	const int stepCount = (std::max)(static_cast<int>(std::ceil(placeDistance / kFrameAnchorStepDistance)),1);
+	const float stepDistance = placeDistance / static_cast<float>(stepCount);
+	const bool isLoopRail = railEditor_->IsLoopRail(railIndex);
+	float anchorT = player_->GetRailT();
+	for(int i = 0; i < stepCount; ++i){
+		anchorT = railEditor_->AdvanceTByDistance(anchorT,stepDistance);
+		// ループするレールは1周したら始点側へ回し、ループしないレールは終点で止める
+		anchorT = isLoopRail?anchorT - std::floor(anchorT):(std::min)(anchorT,1.0f);
+	}
+	const RailEditor::ControlPoint& point = railEditor_->GetControlPoint(pointIndex);
+	frameChoice_->Begin(point.frameLeftKind,point.frameRightKind,railEditor_->GetPositionOnRail(anchorT),railEditor_->GetForwardOnRail(anchorT));
 }
 
 // 最後に通ったチェックポイントの位置からレールに乗せ、壊した的をチェックポイントを通った時点の状態に戻す

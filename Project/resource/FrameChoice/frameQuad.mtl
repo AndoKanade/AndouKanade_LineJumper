@@ -1,0 +1,4 @@
+# 枠の板のマテリアル(tools/generate_frame_choice_assets.py で生成)
+newmtl frameQuad
+Kd 1.0 1.0 1.0
+map_Kd frameWhite.png
