@@ -57,6 +57,11 @@ namespace{
 	Vector4 WithAlpha(const Vector4& color,float alpha){
 		return {color.x, color.y, color.z, color.w * alpha};
 	}
+
+	// 2つの色を割合で混ぜた色を返す
+	Vector4 LerpColor(const Vector4& from,const Vector4& to,float t){
+		return {Lerp(from.x,to.x,t), Lerp(from.y,to.y,t), Lerp(from.z,to.z,t), Lerp(from.w,to.w,t)};
+	}
 }
 
 FrameChoice::FrameChoice() = default;
@@ -170,10 +175,30 @@ void FrameChoice::Reset(){
 	isChosenPending_ = false;
 	isEnemyPoweredPending_ = false;
 	ClearPowers();
+	releaseKind_ = FrameKind::kNone;
+	releaseRemainingRate_ = 0.0f;
 	isFrameObjectVisible_.fill(false);
 	isChosenSpriteVisible_ = false;
 	isBorderVisible_ = false;
 	isTintVisible_ = false;
+}
+
+// ステージが終わったときに、付いている力をすぐ消す
+// プレイヤーに力が付いていて画面のまわりの枠を出していたときだけ、消える動きを見せる(それ以外は何も出ていない状態に戻すだけ)
+void FrameChoice::Release(){
+	const bool hasBorder = state_ == State::Active && FrameKind::IsValid(playerKind_);
+	if(!hasBorder){
+		Reset();
+		return;
+	}
+	const Params params = LoadParams();
+	releaseKind_ = playerKind_;
+	releaseRemainingRate_ = (params.activeDuration > 0.0f)?std::clamp(1.0f - powerTimer_ / params.activeDuration,0.0f,1.0f):0.0f;
+	ClearPowers();
+	isChosenPending_ = false;
+	isEnemyPoweredPending_ = false;
+	state_ = State::Releasing;
+	stateTimer_ = 0.0f;
 }
 
 // 枠を立てる、プレイヤーからレールに沿って先の距離を取得
@@ -284,6 +309,11 @@ void FrameChoice::Update(float deltaTime,const Vector3& basePosition,const Vecto
 		if(stateTimer_ >= params.endDuration){
 			state_ = State::Idle;
 			stateTimer_ = 0.0f;
+		}
+		break;
+	case State::Releasing:
+		if(stateTimer_ >= kReleaseDuration){
+			Reset();
 		}
 		break;
 	case State::Idle:
@@ -578,6 +608,7 @@ void FrameChoice::UpdateSprites(const Params& params){
 	float borderScale = 1.0f;
 	float tagSlide = 0.0f;
 	float remainingRate = 0.0f;
+	float borderWhiteRate = 0.0f;
 	borderKind_ = FrameKind::kNone;
 	if(state_ == State::Active && FrameKind::IsValid(playerKind_)){
 		remainingRate = (params.activeDuration > 0.0f)?std::clamp(1.0f - powerTimer_ / params.activeDuration,0.0f,1.0f):0.0f;
@@ -596,9 +627,21 @@ void FrameChoice::UpdateSprites(const Params& params){
 		borderAlpha = (std::max)(1.0f - stateTimer_ / params.endDuration,0.0f);
 		borderKind_ = frames_[chosenIndex_].kind;
 	}
+	// ステージが終わって力を消すときは、枠を白く光らせてから外へ広げながら薄くし、札はゲージを空にしながら右へ抜けさせる
+	if(state_ == State::Releasing && FrameKind::IsValid(releaseKind_)){
+		const float releaseRate = (std::min)(stateTimer_ / kReleaseDuration,1.0f);
+		const float burstRate = Easing::EaseOutCubic(releaseRate);
+		borderScale = Lerp(1.0f,kReleaseScale,burstRate);
+		borderAlpha = 1.0f - releaseRate;
+		borderWhiteRate = kReleaseFlashRate * (1.0f - burstRate);
+		tagSlide = kTagSlideDistance * Easing::EaseInCubic(releaseRate);
+		remainingRate = releaseRemainingRate_ * (1.0f - burstRate);
+		borderKind_ = releaseKind_;
+		tintAlpha = params.tintAlpha * (1.0f - releaseRate);
+	}
 	isBorderVisible_ = borderAlpha > 0.0f && FrameKind::IsValid(borderKind_);
 	if(isBorderVisible_){
-		const Vector4 borderColor = WithAlpha(FrameKind::kColors[borderKind_],borderAlpha);
+		const Vector4 borderColor = WithAlpha(LerpColor(FrameKind::kColors[borderKind_],kWhite,borderWhiteRate),borderAlpha);
 		borderFrame_->SetPosition({screenWidth * kCenterAnchor.x, screenHeight * kCenterAnchor.y});
 		borderFrame_->SetSize({screenWidth * borderScale, screenHeight * borderScale});
 		borderFrame_->SetColor(borderColor);

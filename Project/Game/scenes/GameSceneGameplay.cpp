@@ -575,7 +575,8 @@ void GameScene::UpdateGameplay(){
 	// 弾が当たった枠を選び、選ばないまま枠のそばを通り過ぎたかを調べる(的・敵より先に判定し、枠に当たった弾は的・敵には当たらないようにする)
 	// 枠の見た目はゆっくりにしない実際の時間で進め、プレイ中でないときは止めておく
 	if(Camera* activeCamera = CameraManager::GetInstance()->GetActiveCamera()){
-		frameChoice_->Update(isGameplayActive?kDeltaTime:0.0f,player_->GetBasePosition(),cameraPos,cameraForward,activeCamera->GetViewProjectionMatrix(),*bulletManager_);
+		// ステージが終わって力を消している間は、大ジャンプなどでゲームが止まっていても消える動きを進める
+		frameChoice_->Update((isGameplayActive || frameChoice_->IsReleasing())?kDeltaTime:0.0f,player_->GetBasePosition(),cameraPos,cameraForward,activeCamera->GetViewProjectionMatrix(),*bulletManager_);
 	}
 	// 枠を撃って選んだ瞬間に、枠からインクを飛び散らせ、画面を揺らして放射ブラーをかけ、選んだ手応えを見せる
 	Vector3 chosenFramePos;
@@ -648,6 +649,8 @@ void GameScene::UpdateGameplay(){
 		// 壊れた的の破片を少し見せてから、大ジャンプでスタート台へ戻る
 		// 飛んでいるサブウェポンの弾は、ステージが終わったため消す
 		homingShotManager_->Clear();
+		// 付いている枠の力も、ステージが終わったため消す(画面のまわりの枠・札は、はじけるように消える)
+		frameChoice_->Release();
 		returnJump_->Begin(MakeDepartureContext());
 	}
 

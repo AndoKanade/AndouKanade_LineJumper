@@ -45,6 +45,15 @@ public:
 	// 何も出ていない状態に戻し、プレイヤー・敵に付いている力も消す(やり直し・Edit へ戻ったとき用)
 	void Reset();
 
+	/// <summary>
+	/// ステージが終わったときに、プレイヤー・敵に付いている力をすぐ消す
+	/// プレイヤーに力が付いていたときは、画面のまわりの枠を白く光らせて外へ広げながら消し、札はゲージを空にしながら右へ抜けさせる
+	/// ゲームが止まっている間(大ジャンプでスタート台へ戻る間など)も消える動きを進めるため、IsReleasing() の間は Update() に実際の時間を渡す
+	/// </summary>
+	void Release();
+	// ステージが終わって、画面のまわりの枠・札を消している最中か
+	bool IsReleasing() const{ return state_ == State::Releasing; }
+
 	// 枠を立てる、プレイヤーからレールに沿って先の距離を取得(調整項目)
 	float GetPlaceDistance() const;
 
@@ -126,7 +135,8 @@ private:
 		Choosing,  // 枠が立っている(撃って選ぶ)
 		Expanding, // 選んだ枠が画面いっぱいへ広がり、選ばなかった枠が消えていく
 		Active,    // 選んだ枠の力が付いていて、画面のまわりの枠と残り時間の札を出している
-		Ending     // 色づきが消えていく
+		Ending,    // 色づきが消えていく
+		Releasing  // ステージが終わって力を消し、画面のまわりの枠・札がはじけるように消えていく
 	};
 
 	// 1つの枠
@@ -248,6 +258,9 @@ private:
 	std::unique_ptr<Sprite> tagGauge_;
 	// 画面のまわりの枠と札に出す枠の種類
 	int borderKind_ = FrameKind::kNone;
+	// ステージが終わって消している、プレイヤーに付いていた力の種類と、消し始めたときのゲージの残り(0〜1)
+	int releaseKind_ = FrameKind::kNone;
+	float releaseRemainingRate_ = 0.0f;
 	// 今のフレームで描くかどうか(3Dの枠・選んだ枠の2Dの絵・画面のまわりの枠と札・色づけ)
 	std::array<bool,2> isFrameObjectVisible_ = {};
 	bool isChosenSpriteVisible_ = false;
@@ -340,6 +353,10 @@ private:
 	// 点滅の速さ(1秒あたりの位相の進み、ラジアン)と、点滅で一番薄くするときの濃さ
 	static constexpr float kWarnBlinkSpeed = 18.0f;
 	static constexpr float kWarnMinAlpha = 0.35f;
+	// ステージが終わって力を消すときの、枠・札が消えきるまでの時間(秒)と、枠を外へ広げる倍率、出始めに白く光らせる割合
+	static constexpr float kReleaseDuration = 0.5f;
+	static constexpr float kReleaseScale = 1.25f;
+	static constexpr float kReleaseFlashRate = 0.8f;
 	// 残り時間の札の大きさ(生成した画像 560 × 130 と同じ)と、画面の右下の角からの余白(ピクセル)
 	static constexpr Vector2 kTagSize = {560.0f, 130.0f};
 	static constexpr float kTagMargin = 32.0f;
