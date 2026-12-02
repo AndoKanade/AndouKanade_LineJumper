@@ -1,8 +1,9 @@
-# 枠を選んだとき・敵に力が付いたときに画面を横切るカットインと、力が付いている間の画面の角の飾りの画像を生成するスクリプト(仮素材)
+# 枠を選んだとき・敵に力が付いたときに画面を横切るカットインと、力が付いている間の画面の枠・残り時間の札の画像を生成するスクリプト(仮素材)
 # 使い方: python tools/generate_frame_cutin_assets.py  (Projectフォルダで実行する。Pillow が必要)
 # 出力先: resource/FrameChoice/
 #   cutInBand.png   : 画面を斜めに横切る帯。黒い地に白い線と網点(白い所はゲーム側で枠の色を掛けて色を付ける)
-#   cutInCorner.png : 力が付いている間に画面の四隅に出す、とがった角の飾り(左上の向き。白い塗りに黒い縁取り。白い所に枠の色を掛ける)
+#   powerFrame.png  : 力が付いている間に画面のまわりに出す枠(画面と同じ大きさ。内側をぎざぎざに切った縁・四隅の黒いくさび・網点。白い所に枠の色を掛ける)
+#   powerTag.png    : 力が付いている間に画面の左下に出す、残り時間の札(黒い平行四辺形に白い線とゲージの溝。白い所に枠の色を掛ける)
 #   cutInTextPower.png / cutInTextGuard.png / cutInTextRapid.png : プレイヤーが選んだ枠の文字(色は焼き込み済み)
 #   cutInTextEnemy.png : 敵に力が付いたときの文字(色は焼き込み済み)
 # 黒・白・枠の色の3色で、斜めにとがった形・傾けた太い文字にして、勢いのある見た目にする。
@@ -36,11 +37,32 @@ HALFTONE_START_RATE = 0.72
 HALFTONE_SPACING = 22
 HALFTONE_MAX_RADIUS = 9
 
-# 角の飾りの大きさ(ピクセル)・縁取りの太さ
-CORNER_SIZE = 256
-CORNER_OUTLINE = 10
-# 角の飾りの形(左上の角。とがった L 字に、斜めに切り欠いた先端を付ける)
-CORNER_POINTS = [(8, 8), (240, 8), (200, 52), (64, 52), (52, 64), (52, 200), (8, 240)]
+# 画面の枠の大きさ(ピクセル。画面と同じ)と、なめらかな縁にするために大きく描いてから縮める倍率
+FRAME_SIZE = (1600, 900)
+FRAME_SUPERSAMPLE = 2
+# 縁の内側の線を、辺に沿ってこの長さの範囲ずつ区切り、区切りごとに縁の太さを変えて段を付ける(段の境目は斜めに切る)
+FRAME_SEGMENT_LENGTH = (90, 220)
+FRAME_INSETS = (14, 22, 30, 18, 38, 24)
+FRAME_STEP_SLANT = 22
+# 縁の内側の線の黒い縁取りの太さ
+FRAME_OUTLINE = 5
+# 四隅の黒いくさびの大きさと、くさびの斜めの辺に沿って入れる色の線の位置(くさびの大きさに対する割合)と太さ
+WEDGE_SIZE = 230
+WEDGE_STRIPE_RATE = 0.78
+WEDGE_STRIPE_WIDTH = 10
+# 四隅から内側へ広がる網点の範囲・点の間隔・最大の半径
+FRAME_HALFTONE_RADIUS = 330
+FRAME_HALFTONE_SPACING = 20
+FRAME_HALFTONE_MAX_DOT = 6
+
+# 残り時間の札の大きさ・平行四辺形のずれ・上の白い線の太さ・左端の白い三角の大きさ
+TAG_SIZE = (560, 130)
+TAG_SLANT = 40
+TAG_TOP_LINE = 7
+TAG_ACCENT_SIZE = 46
+# ゲージの溝の位置と大きさ(左上 x, y, 幅, 高さ。FrameChoice.h の kTagGaugeSlot と同じ値にする)と、溝の色
+TAG_GAUGE_SLOT = (166, 72, 340, 26)
+TAG_GAUGE_SLOT_COLOR = (70, 70, 70, 255)
 
 # 文字の画像の大きさ・文字の大きさ・縁取り・傾き・影のずらし量
 TEXT_SIZE = (1400, 260)
@@ -112,12 +134,84 @@ def generate_band():
     print(f"生成しました: {OUTPUT_DIR / 'cutInBand.png'}")
 
 
-def generate_corner():
-    """白い塗りに黒い縁取りの、とがった角の飾り(左上の向き)を書き出す"""
-    image = Image.new("RGBA", (CORNER_SIZE, CORNER_SIZE), TRANSPARENT)
-    ImageDraw.Draw(image).polygon(CORNER_POINTS, fill=WHITE, outline=BLACK, width=CORNER_OUTLINE)
-    image.save(OUTPUT_DIR / "cutInCorner.png")
-    print(f"生成しました: {OUTPUT_DIR / 'cutInCorner.png'}")
+def frame_inner_contour(width, height, rng):
+    """画面の枠の内側の線(左上から時計回り)を、辺ごとに段を付けた点の並びで返す"""
+    points = []
+
+    def edge(length, to_point):
+        # 辺に沿って区切りごとに太さを変え、境目は斜めに切る(to_point は辺に沿った位置と太さから座標を返す)
+        position = 0
+        inset = rng.choice(FRAME_INSETS)
+        while position < length:
+            segment = rng.randint(*FRAME_SEGMENT_LENGTH)
+            end = min(position + segment, length)
+            points.append(to_point(position, inset))
+            points.append(to_point(max(end - FRAME_STEP_SLANT, position), inset))
+            position = end
+            inset = rng.choice(FRAME_INSETS)
+
+    edge(width, lambda p, i: (p, i))
+    edge(height, lambda p, i: (width - i, p))
+    edge(width, lambda p, i: (width - p, height - i))
+    edge(height, lambda p, i: (i, height - p))
+    return points
+
+
+def generate_power_frame():
+    """画面のまわりの枠(内側を段々に切った白い縁・四隅の黒いくさび・網点)を書き出す"""
+    scale = FRAME_SUPERSAMPLE
+    width, height = FRAME_SIZE[0] * scale, FRAME_SIZE[1] * scale
+    rng = random.Random(RANDOM_SEED)
+    contour = [(x * scale, y * scale) for x, y in frame_inner_contour(*FRAME_SIZE, rng)]
+
+    image = Image.new("RGBA", (width, height), TRANSPARENT)
+    draw = ImageDraw.Draw(image)
+
+    # 四隅から内側へ広がる網点(四隅に近いほど点を大きくする)
+    corners = [(0, 0), (width, 0), (0, height), (width, height)]
+    radius_limit = FRAME_HALFTONE_RADIUS * scale
+    spacing = FRAME_HALFTONE_SPACING * scale
+    for y in range(0, height, spacing):
+        for x in range(0, width, spacing):
+            distance = min(((x - cx) ** 2 + (y - cy) ** 2) ** 0.5 for cx, cy in corners)
+            if distance < radius_limit:
+                dot = FRAME_HALFTONE_MAX_DOT * scale * (1.0 - distance / radius_limit)
+                draw.ellipse([x - dot, y - dot, x + dot, y + dot], fill=WHITE)
+
+    # 白い縁: 画面全体を白で塗り、内側の線の中だけを透明に戻す(内側の線には黒い縁取りを付ける)
+    band = Image.new("RGBA", (width, height), WHITE)
+    hole = Image.new("L", (width, height), 255)
+    ImageDraw.Draw(hole).polygon(contour, fill=0)
+    image.paste(band, (0, 0), hole)
+    draw = ImageDraw.Draw(image)
+    draw.line(contour + [contour[0]], fill=BLACK, width=FRAME_OUTLINE * scale, joint="curve")
+
+    # 四隅の黒いくさびと、斜めの辺に沿った色の線
+    wedge = WEDGE_SIZE * scale
+    stripe = wedge * WEDGE_STRIPE_RATE
+    for sx, sy in [(1, 1), (-1, 1), (1, -1), (-1, -1)]:
+        ox = 0 if sx > 0 else width
+        oy = 0 if sy > 0 else height
+        draw.polygon([(ox, oy), (ox + sx * wedge, oy), (ox, oy + sy * wedge)], fill=BLACK)
+        draw.line([(ox + sx * stripe, oy), (ox, oy + sy * stripe)], fill=WHITE, width=WEDGE_STRIPE_WIDTH * scale)
+
+    image = image.resize(FRAME_SIZE, Image.LANCZOS)
+    image.save(OUTPUT_DIR / "powerFrame.png")
+    print(f"生成しました: {OUTPUT_DIR / 'powerFrame.png'}")
+
+
+def generate_power_tag():
+    """黒い平行四辺形に白い線・白い三角・ゲージの溝を入れた、残り時間の札を書き出す"""
+    width, height = TAG_SIZE
+    image = Image.new("RGBA", TAG_SIZE, TRANSPARENT)
+    draw = ImageDraw.Draw(image)
+    draw.polygon([(TAG_SLANT, 0), (width, 0), (width - TAG_SLANT, height), (0, height)], fill=BLACK)
+    draw.polygon([(TAG_SLANT, 0), (width, 0), (width - TAG_TOP_LINE * TAG_SLANT / height, TAG_TOP_LINE), (TAG_SLANT - TAG_TOP_LINE * TAG_SLANT / height, TAG_TOP_LINE)], fill=WHITE)
+    draw.polygon([(TAG_SLANT, 0), (TAG_SLANT + TAG_ACCENT_SIZE, 0), (TAG_SLANT - TAG_ACCENT_SIZE * TAG_SLANT / height, TAG_ACCENT_SIZE)], fill=WHITE)
+    x, y, slot_width, slot_height = TAG_GAUGE_SLOT
+    draw.rectangle([x, y, x + slot_width, y + slot_height], fill=TAG_GAUGE_SLOT_COLOR)
+    image.save(OUTPUT_DIR / "powerTag.png")
+    print(f"生成しました: {OUTPUT_DIR / 'powerTag.png'}")
 
 
 def draw_sheared_text(file_name, main_text, sub_text, shadow_color):
@@ -146,7 +240,8 @@ def draw_sheared_text(file_name, main_text, sub_text, shadow_color):
 def main():
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     generate_band()
-    generate_corner()
+    generate_power_frame()
+    generate_power_tag()
     for file_name, main_text, sub_text, shadow_color in TEXTS:
         draw_sheared_text(file_name, main_text, sub_text, shadow_color)
 

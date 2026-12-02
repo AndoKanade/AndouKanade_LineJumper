@@ -18,7 +18,7 @@ class PlayerBulletManager;
 /// 枠はその場に固定した3Dの板で描くため、近づくにつれて大きくなり、手前の物には隠れる。
 /// 弾を当てた枠は、その瞬間に画面上の同じ位置の2Dの絵へ切り替え、画面いっぱいに広げて画面の縁にし、画面全体をその枠の色に色づける。
 /// 選んだ枠の力はプレイヤーに、選ばなかった枠の力は敵に付く。どちらも撃たないまま枠のそばを通り過ぎたら、出した枠の力はすべて敵に付く。
-/// 縁は時間とともに端から消えていき、消えきると力も消える。
+/// 力が付いている間は、画面のまわりに枠の色の枠を出し、画面の右下の札のゲージで力の残り時間を見せる。ゲージが空になると力も消える。
 /// </summary>
 class FrameChoice{
 public:
@@ -125,7 +125,7 @@ private:
 		Idle,      // 何も出ていない(付いている力が残っていることはある)
 		Choosing,  // 枠が立っている(撃って選ぶ)
 		Expanding, // 選んだ枠が画面いっぱいへ広がり、選ばなかった枠が消えていく
-		Active,    // 選んだ枠が画面の縁になり、時間とともに消えていく
+		Active,    // 選んだ枠の力が付いていて、画面のまわりの枠と残り時間の札を出している
 		Ending     // 色づきが消えていく
 	};
 
@@ -237,20 +237,22 @@ private:
 	// 付いている力が残っているか
 	bool hasPower_ = false;
 
-	// 左右の枠の3Dの板と、選んだ枠の2Dのスプライト、画面の縁のスプライト、画面全体の色づけのスプライト
+	// 左右の枠の3Dの板と、選んだ枠の2Dのスプライト、画面全体の色づけのスプライト
 	std::array<FrameObjects,2> frameObjects_;
 	std::array<FrameSprites,2> frameSprites_;
-	std::array<std::unique_ptr<Sprite>,4> borderEdges_;
 	std::unique_ptr<Sprite> tint_;
-	// 画面の縁の下に敷く黒い縁取りと、画面の四隅に出すとがった角の飾り(左上・右上・左下・右下)
-	std::array<std::unique_ptr<Sprite>,4> borderOutlineEdges_;
-	std::array<std::unique_ptr<Sprite>,4> borderCorners_;
-	// 今のフレームで描くかどうか(3Dの枠・選んだ枠の2Dの絵・画面の縁・色づけ)
+	// 力が付いている間に画面のまわりに出す枠と、画面の右下に出す残り時間の札(札・枠のマーク(種類ごと)・ゲージ)
+	std::unique_ptr<Sprite> borderFrame_;
+	std::unique_ptr<Sprite> tag_;
+	std::array<std::unique_ptr<Sprite>,FrameKind::Count> tagIcons_;
+	std::unique_ptr<Sprite> tagGauge_;
+	// 画面のまわりの枠と札に出す枠の種類
+	int borderKind_ = FrameKind::kNone;
+	// 今のフレームで描くかどうか(3Dの枠・選んだ枠の2Dの絵・画面のまわりの枠と札・色づけ)
 	std::array<bool,2> isFrameObjectVisible_ = {};
 	bool isChosenSpriteVisible_ = false;
 	bool isBorderVisible_ = false;
 	bool isTintVisible_ = false;
-	bool isBorderCornerVisible_ = false;
 
 	// 調整項目の初期値(保存済みJSONがあればそちらが優先される)
 	// 枠を立てる、プレイヤーからレールに沿って先の距離(弾の射程 10 より少し先に立て、近づきながら選べるようにする)
@@ -263,7 +265,7 @@ private:
 	static constexpr float kDefaultTimeScaleSharpness = 10.0f;
 	// 選んだ枠が画面いっぱいに広がるまでの時間(秒)
 	static constexpr float kDefaultExpandDuration = 0.35f;
-	// 力が続く時間(秒。縁が消えきるまでの時間)
+	// 力が続く時間(秒。残り時間の札のゲージが空になるまでの時間)
 	static constexpr float kDefaultActiveDuration = 20.0f;
 	// 色づきが消えていく時間(秒)
 	static constexpr float kDefaultEndDuration = 0.4f;
@@ -280,7 +282,7 @@ private:
 	static constexpr float kDefaultHitRadius = 1.3f;
 	// 画面全体の色づけの濃さ(見づらくならないよう薄くする)
 	static constexpr float kDefaultTintAlpha = 0.12f;
-	// 画面の縁の太さ(ピクセル)
+	// 選んだ枠が画面いっぱいに広がりきったときの縁の太さ(ピクセル)
 	static constexpr float kDefaultBorderThickness = 14.0f;
 
 	// 力の調整項目の初期値
@@ -328,10 +330,25 @@ private:
 	static constexpr Vector2 kCenterAnchor = {0.5f, 0.5f};
 	// 縁の辺の数
 	static constexpr int kEdgeCount = 4;
-	// 画面の縁の下に敷く黒い縁取りの、縁より太くする量(ピクセル)
-	static constexpr float kBorderOutlineWidth = 6.0f;
-	// 画面の四隅の角の飾りの大きさ(ピクセル)と、出始めに大きくから元の大きさへ戻す倍率・戻るまでの時間(秒)
-	static constexpr float kCornerSize = 150.0f;
-	static constexpr float kCornerPopScale = 1.4f;
-	static constexpr float kCornerPopDuration = 0.2f;
+	// 半分を求めるときの割合
+	static constexpr float kHalf = 0.5f;
+	// 画面のまわりの枠が出始めるときの大きさの倍率(少し大きくから画面の大きさへ縮めて、はめ込むように見せる)と、はまるまでの時間(秒)
+	static constexpr float kBorderAppearScale = 1.06f;
+	static constexpr float kBorderAppearDuration = 0.2f;
+	// 力の残りがこの時間(秒)より少なくなったら、画面のまわりの枠と札を点滅させる
+	static constexpr float kWarnDuration = 3.0f;
+	// 点滅の速さ(1秒あたりの位相の進み、ラジアン)と、点滅で一番薄くするときの濃さ
+	static constexpr float kWarnBlinkSpeed = 18.0f;
+	static constexpr float kWarnMinAlpha = 0.35f;
+	// 残り時間の札の大きさ(生成した画像 560 × 130 と同じ)と、画面の右下の角からの余白(ピクセル)
+	static constexpr Vector2 kTagSize = {560.0f, 130.0f};
+	static constexpr float kTagMargin = 32.0f;
+	// 札が出始めるときに、画面の右の外から滑り込ませる距離(ピクセル)
+	static constexpr float kTagSlideDistance = 640.0f;
+	// 札の左上から見た、枠のマークの中心と大きさ(ピクセル)
+	static constexpr Vector2 kTagIconCenter = {92.0f, 65.0f};
+	static constexpr float kTagIconSize = 112.0f;
+	// 札の左上から見た、ゲージの溝の左上と大きさ(ピクセル。tools/generate_frame_cutin_assets.py の TAG_GAUGE_SLOT と同じ値)
+	static constexpr Vector2 kTagGaugeLeftTop = {166.0f, 72.0f};
+	static constexpr Vector2 kTagGaugeSize = {340.0f, 26.0f};
 };

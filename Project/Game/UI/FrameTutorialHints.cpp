@@ -62,7 +62,7 @@ bool FrameTutorialHints::IsShowingScene(int hint,const Situation& situation) con
 		// 左右に2つ並んだ枠を選んでいる間と、敵に力が付いている間に出す(選ばずに通り過ぎたときも、敵に付いたことを伝える)
 		return (situation.isChoosing && situation.choosingFrameCount >= kChoiceFrameCount) || situation.hasEnemyPower;
 	case PowerTime:
-		// 力をもらった後に出し、画面の縁が力の残り時間だと伝える
+		// 力をもらった後に出し、右下の札のゲージが力の残り時間だと伝える
 		return situation.hasPlayerPower;
 	default:
 		return false;

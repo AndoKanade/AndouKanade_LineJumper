@@ -24,7 +24,7 @@ HINTS = [
     # ここから下は、枠の遊び方の案内(FrameTutorialHints。ステージ2のチュートリアル)
     ("hintFrameShoot.png", [("text", "枠を"), ("key", "左クリック"), ("text", "で撃つと その力がもらえる!")]),
     ("hintFrameEnemy.png", [("text", "選ばなかった枠の力は 敵に付く!")]),
-    ("hintFramePower.png", [("text", "画面の縁が消えるまで 力が続く!")]),
+    ("hintFramePower.png", [("text", "右下のゲージが なくなるまで 力が続く!")]),
 ]
 
 # 画像の大きさ(ピクセル)。文の長さによらず同じ大きさにして、表示する大きさをそろえる
