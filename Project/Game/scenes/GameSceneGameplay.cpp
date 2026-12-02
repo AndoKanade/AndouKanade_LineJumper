@@ -550,7 +550,7 @@ void GameScene::UpdateGameplay(){
 		if(!inkTank_->CanAfford(homingShotCost)){
 			inkGauge_->NotifyShortage();
 		} else if(Camera* activeCamera = CameraManager::GetInstance()->GetActiveCamera()){
-			hasFiredHomingShot = homingShotManager_->Fire(playerPos,cameraForward,activeCamera->GetViewProjectionMatrix(),*targetManager_,*goalTarget_);
+			hasFiredHomingShot = homingShotManager_->Fire(playerPos,cameraForward,activeCamera->GetViewProjectionMatrix(),*targetManager_,*goalTarget_,*enemyManager_);
 			if(hasFiredHomingShot){
 				inkTank_->TryConsume(homingShotCost);
 			}
@@ -600,10 +600,10 @@ void GameScene::UpdateGameplay(){
 	// 的の照準判定と弾との当たり判定
 	bool isAimingAtAnyTarget = targetManager_->Update(cameraPos,cameraForward,*bulletManager_,worldDeltaTime);
 
-	// サブウェポンの弾を進め、着いた弾の的を壊す・ゴールの的の体力を減らす
+	// サブウェポンの弾を進め、着いた弾の的を壊す・ゴールの的と雑魚敵の体力を減らす
 	// 壊れた的は弾が当たって壊れた的と同じ一覧に入るため、的の判定の後・壊れた的の演出の前に行う
 	// ゴールの的を壊したときも、このフレームのクリア判定に入るよう、ゴールの的の更新より前に行う
-	homingShotManager_->Update(worldDeltaTime,*targetManager_,*goalTarget_);
+	homingShotManager_->Update(worldDeltaTime,*targetManager_,*goalTarget_,*enemyManager_);
 
 	// 壊れた的ごとに、破片・しぶき・閃光を出して連鎖数を増やす
 	// 演出の量は、その的を壊す前までの連鎖数で決める(連鎖が続いているほど派手にする)

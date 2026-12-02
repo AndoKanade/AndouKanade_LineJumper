@@ -54,6 +54,21 @@ public:
 	// プレイヤーの弾と敵本体の当たり判定(当たった敵の体力を減らす)
 	void CheckHitByBullets(PlayerBulletManager& bullets);
 
+	// 敵の数を取得(サブウェポンで狙う敵を番号で選ぶのに使う)
+	int GetEnemyCount() const{ return static_cast<int>(enemies_.size()); }
+	// 指定した番号の敵が生きているか(範囲外の番号は false)
+	bool IsEnemyAlive(int index) const;
+	// 指定した番号の敵の当たり判定の球の中心を取得(範囲外の番号は原点)
+	Vector3 GetEnemyCenter(int index) const;
+
+	/// <summary>
+	/// 指定した番号の敵の体力を減らし、当たったところに火花を出す(サブウェポンの弾が着いたときに使う)
+	/// </summary>
+	/// <param name="index">敵の番号</param>
+	/// <param name="damage">減らす体力の量</param>
+	/// <returns>生きている敵に当たったときtrue(範囲外の番号・倒されていた敵はfalse)</returns>
+	bool DamageEnemy(int index,int damage);
+
 	/// <summary>
 	/// レティクルの方向(カメラの前方へ伸ばした線)が当たり判定の球を通る敵のうち、カメラに一番近いものを探す
 	/// 弾をその敵の中心へ向けて撃ち、レティクルを敵に重ねたときは狙った敵へ飛ぶようにするのに使う

@@ -123,6 +123,33 @@ void EnemyManager::CheckHitByBullets(PlayerBulletManager& bullets){
 	}
 }
 
+// 指定した番号の敵が生きているか
+bool EnemyManager::IsEnemyAlive(int index) const{
+	return index >= 0 && index < GetEnemyCount() && enemies_[index]->IsAlive();
+}
+
+// 指定した番号の敵の当たり判定の球の中心を取得
+Vector3 EnemyManager::GetEnemyCenter(int index) const{
+	if(index < 0 || index >= GetEnemyCount()){
+		return {0.0f, 0.0f, 0.0f};
+	}
+	return enemies_[index]->GetHitSphere().center;
+}
+
+// 指定した番号の敵の体力を減らし、当たったところに火花を出す
+// メインの弾が当たったとき(CheckHitByBullets)と同じ見せ方にする
+bool EnemyManager::DamageEnemy(int index,int damage){
+	if(!IsEnemyAlive(index)){
+		return false;
+	}
+	Enemy& enemy = *enemies_[index];
+	if(inkEffect_){
+		inkEffect_->EmitSpark(enemy.GetPosition());
+	}
+	enemy.TakeDamage(damage);
+	return true;
+}
+
 // レティクルの方向が当たり判定の球を通る敵のうち、カメラに一番近いものを探す
 bool EnemyManager::FindAimedEnemy(const Vector3& cameraPosition,const Vector3& cameraForward,float minDistance,Vector3& outPosition,float& outDistance) const{
 	bool isFound = false;
