@@ -419,6 +419,62 @@
                 0.0
             ],
             "unlockRailIndex": -1
+        },
+        {
+            "facesCamera": true,
+            "position": [
+                0.7,
+                4.6,
+                44.0
+            ],
+            "rotation": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "unlockRailIndex": 1
+        },
+        {
+            "facesCamera": true,
+            "position": [
+                -10.3,
+                8.6,
+                121.0
+            ],
+            "rotation": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "unlockRailIndex": 3
+        },
+        {
+            "facesCamera": true,
+            "position": [
+                0.7,
+                10.6,
+                190.0
+            ],
+            "rotation": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "unlockRailIndex": 5
+        },
+        {
+            "facesCamera": true,
+            "position": [
+                -10.3,
+                12.6,
+                301.0
+            ],
+            "rotation": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "unlockRailIndex": 7
         }
     ]
 }

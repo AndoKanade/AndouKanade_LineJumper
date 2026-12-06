@@ -149,7 +149,7 @@
             "branchTargetRailIndex": -1,
             "frameLeftKind": -1,
             "frameRightKind": -1,
-            "isCheckpoint": false,
+            "isCheckpoint": true,
             "position": [
                 -4.8,
                 10.0,
@@ -167,7 +167,7 @@
             "branchTargetRailIndex": -1,
             "frameLeftKind": -1,
             "frameRightKind": -1,
-            "isCheckpoint": true,
+            "isCheckpoint": false,
             "position": [
                 -4.8,
                 10.0,
