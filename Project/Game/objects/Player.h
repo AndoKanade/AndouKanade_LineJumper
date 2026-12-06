@@ -294,7 +294,8 @@ private:
 	static constexpr float kDefaultHpRegenStartDelay = 3.0f;
 	static constexpr float kDefaultHpRegenSpeed = 12.0f;
 	// ジャンプ初速(上方向、1秒あたりの速度)
-	static constexpr float kJumpSpeed = 6.0f;
+	// 最高到達点は 初速^2 / (2 * 重力) で約1.28m。スタート台のゲートの柱(1.4m)を超えない高さにしている
+	static constexpr float kJumpSpeed = 5.0f;
 	// 重力加速度(1秒あたりの下方向への速度変化量)
 	static constexpr float kGravity = 9.8f;
 	// オフレール中のWASD移動速度(1秒あたりの移動量)

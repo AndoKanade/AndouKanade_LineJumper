@@ -372,6 +372,9 @@
     <ClCompile Include="Game\objects\Boss.cpp">
       <Filter>ソース ファイル\Game\objects</Filter>
     </ClCompile>
+    <ClCompile Include="Game\objects\MidBoss.cpp">
+      <Filter>ソース ファイル\Game\objects</Filter>
+    </ClCompile>
     <ClCompile Include="Game\objects\EnemyManager.cpp">
       <Filter>ソース ファイル\Game\objects</Filter>
     </ClCompile>
@@ -729,6 +732,9 @@
       <Filter>ヘッダー ファイル\Game\objects</Filter>
     </ClInclude>
     <ClInclude Include="Game\objects\Boss.h">
+      <Filter>ヘッダー ファイル\Game\objects</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\objects\MidBoss.h">
       <Filter>ヘッダー ファイル\Game\objects</Filter>
     </ClInclude>
     <ClInclude Include="Game\objects\EnemyManager.h">

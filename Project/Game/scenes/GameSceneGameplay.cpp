@@ -26,6 +26,7 @@
 #include "objects/TargetManager.h"
 #include "objects/GoalTarget.h"
 #include "objects/Boss.h"
+#include "objects/MidBoss.h"
 #include "objects/EnemyManager.h"
 #include "objects/InkEffectManager.h"
 #include "objects/ComboCounter.h"
@@ -69,6 +70,8 @@ namespace{
 	constexpr float kMinAimAheadOfMuzzle = 1.0f;
 	// レティクルの中心を赤くするかを決めるときは、カメラより前にあるものをすべて狙えているものとして扱う
 	constexpr float kReticleAimMinDistance = 0.0f;
+	// 中ボスの体力をボスの体力ゲージに出すときに渡す形態(中ボスは形態が1つだけのため、ゲージの色と形態の印は1形態目のものにする)
+	constexpr int kMidBossPhase = 1;
 }
 
 // プレイ中のゲーム処理
@@ -128,8 +131,9 @@ void GameScene::UpdateGameplay(){
 		returnJump_->Reset();
 		barrierCutscene_->Reset();
 		startPlatform_->ReleaseBarrierHold();
-		// Play中に現れたゴールの的が、Editモードで出たままにならないよう消す
+		// Play中に現れたゴールの的・中ボスが、Editモードで出たままにならないよう消す
 		goalTarget_->Reset();
+		midBoss_->Reset();
 		// Play中に減らした・倒したボスも、Editモードでは体力満タンで出す
 		boss_->Reset();
 		// 飛んでいるサブウェポンの弾が、Editモードに戻った後に的を壊さないよう消す
@@ -426,12 +430,13 @@ void GameScene::UpdateGameplay(){
 
 		// 命中した弾は無敵中でもここで消滅させ、すり抜けて後から当たらないようにする
 		// プレイヤーの行列はこのフレームの配置処理でUpdate()済み
-		// 雑魚敵の弾はどれも同じダメージ、ボスの弾は種類ごとのダメージを持つ
+		// 雑魚敵の弾はどれも同じダメージ、ボス・中ボスの弾は種類ごとのダメージを持つ
 		float hitDamage = 0.0f;
 		if(enemyManager_->CheckHitToPlayer(player_->GetHitSphere()) > 0){
 			hitDamage = GlobalVariables::GetInstance()->GetFloatValue(kGameSceneGroup,kEnemyBulletDamageKey);
 		}
 		hitDamage = (std::max)(hitDamage,boss_->CheckHitToPlayer(player_->GetHitSphere()));
+		hitDamage = (std::max)(hitDamage,midBoss_->CheckHitToPlayer(player_->GetHitSphere()));
 
 		// 同時に複数当たっても体力の減少は1回分(一番大きいダメージ)だけにする
 		// 敵に攻撃の枠、プレイヤーに防御の枠の力が付いているときは、その倍率を掛ける
@@ -535,6 +540,12 @@ void GameScene::UpdateGameplay(){
 		float aimedBossDistance = 0.0f;
 		if(boss_->FindAimed(cameraPos,cameraForward,minAimDistance,aimedBossDistance) && (!isAimingAny || aimedBossDistance < aimDistance)){
 			aimDistance = aimedBossDistance;
+			isAimingAny = true;
+		}
+		// 中ボスもボスと同じく、レティクルの線が体に入る手前の面の奥行きを狙う
+		float aimedMidBossDistance = 0.0f;
+		if(midBoss_->FindAimed(cameraPos,cameraForward,minAimDistance,aimedMidBossDistance) && (!isAimingAny || aimedMidBossDistance < aimDistance)){
+			aimDistance = aimedMidBossDistance;
 		}
 		Vector3 aimPoint = cameraPos + cameraForward * aimDistance;
 		Vector3 shootDirection = Normalize(aimPoint - muzzlePos);
@@ -599,6 +610,11 @@ void GameScene::UpdateGameplay(){
 	for(int i = 0; i < givenFrameCount; ++i){
 		inkEffect_->EmitBarrierBreak(givenFrames[i].center,givenFrames[i].color);
 		hasPoweredEnemy = enemyManager_->EmitPowerUpEffects(givenFrames[i].color) > 0 || hasPoweredEnemy;
+		// 中ボスと戦っている間は、中ボスにも力が吸い込まれる演出を出す(枠の力は雑魚敵と同じく中ボスの弾・攻撃の速さ・受けるダメージに効く)
+		if(midBoss_->IsActive()){
+			inkEffect_->EmitPowerUp(midBoss_->GetPosition(),givenFrames[i].color);
+			hasPoweredEnemy = true;
+		}
 		enemyPowerKinds[givenFrames[i].kind] = true;
 	}
 	if(hasPoweredEnemy){
@@ -625,20 +641,28 @@ void GameScene::UpdateGameplay(){
 
 	// ゴールの的の並走と弾との当たり判定
 	// プレイヤーがゴールのレールに乗っている間だけ、プレイヤーより先を並走させる(Edit中・開始演出中は出さない)
+	// 中ボスのいるステージでは、ゴールの的の代わりに中ボスが先を飛ぶため、ゴールの的は出さない
 	const bool isOnGoalRail = isGameplayActive && player_->IsOnRail() && railEditor_->IsGoalRail(railEditor_->GetActiveRailIndex());
-	goalTarget_->Update(railEditor_.get(),player_->GetRailT(),isOnGoalRail,cameraPos,*bulletManager_,isGameplayActive?worldDeltaTime:0.0f);
-	// ゴールの的が現れた瞬間に「撃ちまくれ!!!」を出し、体力の多い的を撃ち続ければよいと伝える
-	if(goalTarget_->IsAppeared() && !wasGoalTargetAppeared_){
+	const bool isMidBossStage = railEditor_->GetStageIndex() == StageInfo::kMidBossStageIndex;
+	goalTarget_->Update(railEditor_.get(),player_->GetRailT(),isOnGoalRail && !isMidBossStage,cameraPos,*bulletManager_,isGameplayActive?worldDeltaTime:0.0f);
+
+	// 中ボスの更新と弾との当たり判定(ステージ3でだけ出す。Edit中・開始演出中は弾を当てず、攻撃もしない)
+	// 雑魚敵と同じく、敵に付いた速さの枠の力・やられ演出のスローが効く時間で動かす
+	midBoss_->Update(isMidBossStage,railEditor_.get(),player_->GetRailT(),isOnGoalRail,playerPos,*bulletManager_,isGameplayActive,enemyDeltaTime);
+
+	// ゴールの的・中ボスが現れた瞬間に「撃ちまくれ!!!」を出し、体力の多い相手を撃ち続ければよいと伝える
+	const bool isGoalAppeared = goalTarget_->IsAppeared() || midBoss_->IsAppeared();
+	if(isGoalAppeared && !wasGoalTargetAppeared_){
 		goalBannerUI_->Begin();
 	}
-	wasGoalTargetAppeared_ = goalTarget_->IsAppeared();
+	wasGoalTargetAppeared_ = isGoalAppeared;
 
 	// クリア判定
-	// ゴールの的の体力を0にして壊したらステージクリアとし、撃破演出を見せてから大ジャンプでスタート台へ戻る
+	// ゴールの的の体力を0にして壊したら(中ボスのいるステージでは、中ボスを倒したら)ステージクリアとし、撃破演出を見せてから大ジャンプでスタート台へ戻る
 	// スタート台へ戻る大ジャンプの最中はプレイ可能でなくなるため、クリアの処理が二重に起きることはない
-	if(isGameplayActive && goalTarget_->IsDestroyed()){
+	if(isGameplayActive && (goalTarget_->IsDestroyed() || midBoss_->IsDefeated())){
 		// 普通の的より大きな破片・多くのしぶき・大きな閃光を出し、連鎖数を増やす
-		const Vector3 goalBreakPosition = goalTarget_->GetPosition();
+		const Vector3 goalBreakPosition = midBoss_->IsDefeated()?midBoss_->GetPosition():goalTarget_->GetPosition();
 		inkEffect_->EmitGoalBreak(goalBreakPosition);
 		comboCounter_->AddHit();
 		// 一瞬動きを止めて画面を大きく揺らし、的を中心に放射ブラーをかけて、倒した手応えを見せる
@@ -692,12 +716,14 @@ void GameScene::UpdateGameplay(){
 	// 雑魚敵も、レティクルの方向が当たり判定の球を通っていれば狙えているとする
 	float goalAimDistance = 0.0f;
 	float bossAimDistance = 0.0f;
+	float midBossAimDistance = 0.0f;
 	Vector3 reticleEnemyPos;
 	float reticleEnemyDistance = 0.0f;
 	reticle_->SetAiming(isAimingAtAnyTarget ||
 		enemyManager_->FindAimedEnemy(cameraPos,cameraForward,kReticleAimMinDistance,reticleEnemyPos,reticleEnemyDistance) ||
 		goalTarget_->FindAimed(cameraPos,cameraForward,kReticleAimMinDistance,goalAimDistance) ||
-		boss_->FindAimed(cameraPos,cameraForward,kReticleAimMinDistance,bossAimDistance));
+		boss_->FindAimed(cameraPos,cameraForward,kReticleAimMinDistance,bossAimDistance) ||
+		midBoss_->FindAimed(cameraPos,cameraForward,kReticleAimMinDistance,midBossAimDistance));
 
 	// 演出の更新(このフレームで出した分も含めて行列を求めるため、出す処理がすべて終わってから行う)
 	// ヒットストップ中は、飛び散ったインクも空中で止める
@@ -725,7 +751,12 @@ void GameScene::UpdateGameplay(){
 	// 画面表示の更新(左上のアイコンには残機を出す)
 	stageHUD_->Update(lives_,kMaxLives,targetManager_->GetDestroyedCount(),targetManager_->GetTotalCount(),*comboCounter_);
 	// ボスの体力ゲージは、プレイが始まっていて、ボスがまだ倒されていない間だけ出す
-	bossHpGauge_->Update(isPlayMode && startSequence_->IsPlayable() && boss_->IsActive(),boss_->GetHp(),boss_->GetMaxHp(),boss_->GetPhase(),kDeltaTime);
+	// 中ボスと戦っている間は、同じゲージに中ボスの体力を出す(形態は1つだけ)
+	if(midBoss_->IsActive()){
+		bossHpGauge_->Update(isPlayMode && startSequence_->IsPlayable(),midBoss_->GetHp(),midBoss_->GetMaxHp(),kMidBossPhase,kDeltaTime);
+	} else{
+		bossHpGauge_->Update(isPlayMode && startSequence_->IsPlayable() && boss_->IsActive(),boss_->GetHp(),boss_->GetMaxHp(),boss_->GetPhase(),kDeltaTime);
+	}
 	// 「STAGE CLEAR!」の表示の動きを進める(出していないときは何もしない)
 	stageClearUI_->Update(kDeltaTime);
 	goalBannerUI_->Update(kDeltaTime);
