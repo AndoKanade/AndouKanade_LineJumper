@@ -1,3 +1,95 @@
 {
-    "enemies": []
+    "enemies": [
+        {
+            "maxHp": 4,
+            "patrolDirection": [
+                0.0,
+                0.0,
+                1.0
+            ],
+            "position": [
+                -9.3,
+                11.6,
+                262.0
+            ]
+        },
+        {
+            "maxHp": 4,
+            "patrolDirection": [
+                0.0,
+                0.0,
+                1.0
+            ],
+            "position": [
+                -0.3,
+                11.9,
+                270.0
+            ]
+        },
+        {
+            "maxHp": 4,
+            "patrolDirection": [
+                1.0,
+                0.0,
+                0.0
+            ],
+            "position": [
+                -4.8,
+                13.4,
+                280.0
+            ]
+        },
+        {
+            "maxHp": 5,
+            "patrolDirection": [
+                0.0,
+                0.0,
+                1.0
+            ],
+            "position": [
+                -0.3,
+                10.0,
+                368.0
+            ]
+        },
+        {
+            "maxHp": 5,
+            "patrolDirection": [
+                0.0,
+                0.0,
+                1.0
+            ],
+            "position": [
+                -9.3,
+                10.0,
+                376.0
+            ]
+        },
+        {
+            "maxHp": 5,
+            "patrolDirection": [
+                1.0,
+                0.0,
+                0.0
+            ],
+            "position": [
+                -4.8,
+                11.5,
+                386.0
+            ]
+        },
+        {
+            "maxHp": 5,
+            "patrolDirection": [
+                0.0,
+                0.0,
+                1.0
+            ],
+            "position": [
+                -0.3,
+                10.5,
+                392.0
+            ]
+        }
+    ]
 }
