@@ -13,6 +13,8 @@ struct StageInfo{
 	static constexpr int kStageCount = 4;
 	// 最後のステージ(後ろの辺。ほかのステージをすべてクリアすると出られる)
 	static constexpr int kFinalStageIndex = kStageCount - 1;
+	// 中ボスのいるステージ(左の辺のステージ3。ゴールのレールでは、ゴールの的の代わりに中ボスが先を飛ぶ)
+	static constexpr int kMidBossStageIndex = 2;
 
 	// 今編集・プレイしているステージ(0始まり)
 	inline static int currentStageIndex = 0;

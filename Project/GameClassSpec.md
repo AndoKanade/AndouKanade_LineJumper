@@ -31,7 +31,7 @@ Game/
 ├── scenes/    GameScene（本編）、ClearScene、GameOverScene
 ├── Title/     GameScene 内で動くステージ開始演出（タイトル → 回り込み → スタート台で準備 → 出発ゲート → レールへ乗り込む）と、クリア後にスタート台へ戻る大ジャンプ（ReturnJump）
 │   └── Departure/  スタート台からレールへ移るときの出発の演出（1 種類 1 クラス）
-├── objects/   Player / PlayerBulletManager / TargetManager / GoalTarget / Boss / Enemy / EnemyManager / EnemyBulletPool / Ground / Sun / StartPlatform / InkEffectManager / ComboCounter / StageResult / StageInfo
+├── objects/   Player / PlayerBulletManager / TargetManager / GoalTarget / Boss / MidBoss / Enemy / EnemyManager / EnemyBulletPool / Ground / Sun / StartPlatform / InkEffectManager / ComboCounter / StageResult / StageInfo
 ├── Camera/    RailCamera（プレイ用カメラ）/ DebugTopCamera（俯瞰デバッグカメラ）/ ScreenImpact（ヒットストップ・画面の揺れ）/ CameraPose（演出のカメラの補間）
 ├── UI/        Reticle（画面中央のレティクル）/ StageHUD（残機・的の数・連鎖数）/ StageClearUI（「STAGE CLEAR!」）/ BossHpGauge（ボスの体力ゲージ）/ SpeedLines（スピード線）/ DamageInkEffect（体力を画面の縁のインクで表現）/ HelpOverlay（H キーで開く操作説明）
 └── Editor/    RailEditor / TargetEditor / EnemyEditor（Editモード中の配置ツール）/ EditHistory・EditorDocumentManager（Undo/Redo と保存の管理）/ EditorPicking（Scene ビューでのマウス選択）
@@ -186,6 +186,7 @@ Game/
 | `targetManager_` | 的（TargetManager） |
 | `goalTarget_` | ゴールの的（GoalTarget）。ゴールのレールに乗ると現れて先を並走し、壊すとステージクリア |
 | `boss_` | 最後のステージのボス（Boss）。輪の中心に浮かび、倒すとクリア画面へ移る |
+| `midBoss_` | ステージ3の中ボス（MidBoss）。ゴールのレールに乗ると、ゴールの的の代わりに現れて先を飛びながら撃ってくる。倒すとステージクリア |
 | `bossHpGauge_` | ボスの体力ゲージ（BossHpGauge） |
 | `bossPhaseBannerUI_` / `bossRingHintUI_` | ボスが2形態目に変わったときの「まだ終わらない!!」/ 輪を塗り返す予告のときの「W / S + SPACE で となりの輪へ!」（どちらも StageClearUI を画像と高さを変えて使う） |
 | `enemyManager_` | 雑魚敵（EnemyManager） |
@@ -248,9 +249,10 @@ Game/
 | チェックポイント | レールを進んでいる間に、チェックポイントにした制御点（`isCheckpoint`）を通ったら、レールと制御点・その時点の的ごとの生存状態を覚える（`UpdateCheckpoint()`）。落ちたらその制御点の位置からレールに乗せ、的を覚えた状態に戻す（チェックポイントより前に壊した的は壊れたまま、後の的は復活する）。体力・敵・連鎖数・レールの塗りは最初の状態に戻る。Play に入り直したときと R キーのやり直しでは忘れる。「Start From Selected Point」で始めたときは、始めた制御点より手前のチェックポイントは通ったものとしない |
 | ステージ選択 | スタート台の真ん中から始まり、行きたいステージのゲートの前の目印で SPACE を押すと、そのゲートが開き、`SwitchStage()` でそのステージのレール・的・敵に切り替わる（ゲートの番号とステージの番号は同じ）。最後のステージのゲートは、ステージ1〜3をすべてクリアするまで開けられない。クリアしたステージは `StageInfo::clearedStages` に残り、Play に入ったとき（コンティニューを除く）と R キーのやり直しで忘れる |
 | ゴールの的 | ゴールのレール（Rail Editor の「Goal Rail」を ON にしたレール。ステージ1は Rail 5）に乗ると、ゴールの的（GoalTarget）が現れてプレイヤーの先を並走する。ゴールのレールは終点でレールから外れず止まるため、壊すまで撃ち続けられる（ほかのレールの終点ではレールから外れて落ちる） |
+| 中ボス | ステージ3（`StageInfo::kMidBossStageIndex`）では、ゴールのレールに乗ってもゴールの的を出さず、代わりに中ボス（MidBoss）が現れて先を飛びながら撃ってくる。現れた瞬間に「撃ちまくれ!!!」を出し、体力はボスの体力ゲージ（1形態目の色）に出す。中ボスの弾のダメージ・攻撃の速さには、雑魚敵と同じく敵に付いた枠の力が効き、敵に力が付いた瞬間は中ボスにも力が吸い込まれる演出を出して、敵の側のカットインを出す。倒したらゴールの的を壊したときと同じ流れ（大きな破片・ヒットストップ・大ジャンプ）でクリアにする。落ちてやり直したときは体力満タンの出ていない状態に戻す |
 | ボス戦 | 最後のステージ（ステージ4）では、ゲートからのレールの終点で輪（ループするレール）へ自動で飛び移り、輪の中心のボス（Boss）の周りを回りながら撃つ。輪に乗った瞬間に照準がボスへ向く（`RailCamera::TurnAimToward()`）。輪に乗っている間だけボスが攻撃する。輪に乗っている間は、ゲートからのレールを出ていない状態（点線）にする。ボスを倒すと、体が震えて小さな破片を出し続け、1.2 秒後に大きく弾けて消えて「STAGE CLEAR!」を出し、倒してから 3.4 秒後に結果を書き込んでクリア画面へ移る。残機を減らしてやり直すときはボスの体力を残し（弾は消す）、Play に入り直したとき・R キー・Edit へ戻ったときに1形態目の満タンへ戻す |
 | プレイヤーの体力 | 最大 100 の連続した値。雑魚敵の弾は `enemyBulletDamage`、ボスの弾は種類ごとのダメージを受ける（同時に複数当たっても一番大きい 1 回分だけ）。最後にダメージを受けてから `hpRegenStartDelay` 秒たつと、1 秒あたり `hpRegenSpeed` ずつ戻る（プレイ可能な間だけ進む）。0 で残機が 1 つ減る |
-| クリア | ゴールの的の体力を 0 にして壊したらステージクリア。普通の的より派手な破片（`InkEffectManager::EmitGoalBreak()`）を出し、0.2 秒のヒットストップ・画面の揺れ・的を中心にした放射ブラーをかける。そのまま `ReturnJump` を始め、1.2 秒待つ間は破片・しぶきを 0.3 倍のスローにする。跳び上がった瞬間に「STAGE CLEAR!」を出す。スタート台に着地したら、ステージ1〜3なら `RestartFromReturnJump()` でスタート台の上から始め直し（次のステージのゲートを選べる）、最後のステージはゴールの的を置かず、ボスを倒すとクリア画面へ移る（的を全部壊すことはクリアの条件にしない）。プレイ会用の設定でも流れは同じで、ステージ1をクリアすると大ジャンプでスタート台へ戻り、クリア画面へは移らない |
+| クリア | ゴールの的の体力を 0 にして壊したら（ステージ3は中ボスを倒したら）ステージクリア。普通の的より派手な破片（`InkEffectManager::EmitGoalBreak()`）を出し、0.2 秒のヒットストップ・画面の揺れ・的を中心にした放射ブラーをかける。そのまま `ReturnJump` を始め、1.2 秒待つ間は破片・しぶきを 0.3 倍のスローにする。跳び上がった瞬間に「STAGE CLEAR!」を出す。スタート台に着地したら、ステージ1〜3なら `RestartFromReturnJump()` でスタート台の上から始め直し（次のステージのゲートを選べる）、最後のステージはゴールの的を置かず、ボスを倒すとクリア画面へ移る（的を全部壊すことはクリアの条件にしない）。プレイ会用の設定でも流れは同じで、ステージ1をクリアすると大ジャンプでスタート台へ戻り、クリア画面へは移らない |
 | 復活の見せ方 | 落下リスタート・残機を減らしたやり直し・コンティニューで始めるときは、透明な体がだんだん元に戻る見せ方にする（`Player::StartReveal()`、0.8 秒）。暗転が明けてから進める。見せ方は Edit モードの「GameScene Debug」パネルの「Respawn Reveal」で、Stripes（細い横じまだけ見えている状態から、しまが太くなってすき間が埋まる）と Sweep（光る境界線が下から上へ通り、線より下だけ見える）から選ぶ。「Preview Respawn Reveal」でその場で確認できる。選んだものは調整項目 `respawnRevealStyle` に入り、Global Variables の Save で保存する（初期値は Stripes） |
 | やられ演出 | 残機が 0 になったら、すぐには切り替えず `StartDefeat()` を呼ぶ。自機が敵のインク（ピンク）になって弾け（`InkEffectManager::EmitDefeatBurst()`）、一瞬動きを止めて（0.15 秒）画面を揺らし、自機を中心に放射ブラーをかける。自機は描かず、操作・判定は止め、敵とインクの演出は 0.35 倍のスローで動かす。カメラはその場に止まる |
 | ゲームオーバー | やられ演出が始まってから 1.4 秒たったら（`UpdateDefeat()`）、暗いインクが垂れる演出（`InkDrip`）で GAMEOVER へ移る |
@@ -262,7 +264,7 @@ Game/
 
 | 関数 | 内容 |
 | --- | --- |
-| `ResetPlayState()` | Player・RailCamera・TargetManager・GoalTarget・EnemyManager を初期状態に戻し、弾を消し、アクティブレールを 0 番にする。演出・画面の揺れ・出発の演出・大ジャンプ・「STAGE CLEAR!」も止める |
+| `ResetPlayState()` | Player・RailCamera・TargetManager・GoalTarget・MidBoss・EnemyManager を初期状態に戻し、弾を消し、アクティブレールを 0 番にする。演出・画面の揺れ・出発の演出・大ジャンプ・「STAGE CLEAR!」も止める |
 | `UpdateCheckpoint()` / `RespawnAtCheckpoint()` | 通ったチェックポイントを覚える / 覚えたチェックポイントからレールに乗せ、的の生存状態を戻す |
 | `ApplyRailLocks(isInstant)` | 鍵の的が残っているレールを TargetManager から求め、RailEditor に渡す。最後のステージでは、2形態目で現れる輪（`Boss::GetPhase2RailIndex()`）を2形態目に変わるまで出さず、輪に乗っている間はループしないレール（ゲートからのレール）を出ていない状態にする。毎フレームは的の判定の後に演出つきで、`ResetPlayState()` と `RespawnAtCheckpoint()` ではすぐに反映する。出ているかは的の状態から毎回求めるため、チェックポイントで的を戻すとレールも戻る |
 | `MakeDepartureContext()` | 出発の演出が動かす・参照するもの（DepartureContext）をまとめる |
@@ -866,9 +868,48 @@ Edit モードの Global Variables パネル、または `resource/GlobalVariabl
 | `phase2RailSpeedRate` / `phase2RailIndex` | 1.25 / 2 | 2形態目で輪を回る速さに掛ける倍率 / 現れる輪のレールの番号 |
 | `ringWarnTime` / `ringDangerTime` / `ringDamagePerSecond` | 1.5 / 2.5 / 35 | 輪の塗り返しの予告の時間・攻撃中の時間（秒）・1 秒あたりのダメージ |
 
+### MidBoss（`objects/MidBoss.h/.cpp`）
+
+ステージ3の中ボス。ゴールのレールに乗ると現れ、ゴールの的と同じくプレイヤーより決まった距離だけ先をレールに沿って飛び、逃げながら後ろへ弾を撃ってくる。最後のステージのボスと戦い方が重ならないよう、輪を回るのではなく追いかける戦いにした。ステージ3以外では何もせず、描画もしない。
+
+| 項目 | 内容 |
+| --- | --- |
+| 見た目 | ボスと同じ `Boss/boss.obj` を、スケール `scale`（1.6）で出す。色は体力が満タンのとき緑（0.35, 0.95, 0.55）で、減った割合に合わせて赤（1, 0.2, 0.25）へ近づく。一つ目をプレイヤーへ向ける |
+| 先を飛ぶ | プレイヤーの進行度から、レールに沿って `aheadDistance` 先の位置に置く（ゴールの的と同じ求め方。終点を越える分は終点の進行方向へまっすぐ伸ばすため、プレイヤーが終点で止まった後も先に浮かんだまま撃ち続ける）。レールから `height` 上に置き、左右に幅 2.5、上下に幅 0.6 で、違う速さでゆっくり揺らす。高さは、戦っている間に出る枠（高さ 1.6・上下の幅 1.1）より上にして、中ボスを狙った弾が枠に当たりにくくしている |
+| 攻撃 | ボスの1形態目と同じく 連射 → 扇 → 追尾弾 の順で、1 回の攻撃のあと `attackInterval` 秒待って次を撃つ。撃つ前の `telegraphTime` 秒は体をふくらませて白く光らせ、光の粒を吸い込ませる。先読みの仕方もボスと同じ。プレイヤーがゴールのレールに乗っていて、プレイ可能な間だけ攻撃する |
+| 当たり判定・狙い | 体の球だけ（とげには当たらない）。レティクルの方向が球を通ればレティクルを赤くし、弾を体の手前の面の奥行きへ向けて撃つ。サブウェポン（Q）の狙いには入れていない（ボスと同じ） |
+| 倒したとき | 体力が 0 になったら撃った弾を消して体を描かなくなる。破片・ヒットストップ・大ジャンプは GameScene がゴールの的を壊したときと同じ処理で出す |
+
+| 関数 | 内容 |
+| --- | --- |
+| `Initialize(Obj3dCommon*)` | モデルと弾（32 発）の生成、調整項目の登録 |
+| `Reset()` | 体力満タン・出ていない状態に戻し、撃った弾を消す |
+| `Update(isMidBossStage, railEditor, playerRailT, isOnGoalRail, playerPosition, bullets, canBeHit, deltaTime)` | 先を飛ぶ位置・向き・攻撃の更新と、プレイヤーの弾との当たり判定。`isOnGoalRail` が true になったら現れる |
+| `FindAimed(cameraPosition, cameraForward, minDistance, outDistance)` | レティクルの方向が体の球を通っているか（距離は手前の面まで） |
+| `CheckHitToPlayer(playerSphere)` | 中ボスの弾とプレイヤーの当たり判定。命中した弾のダメージ（複数なら一番大きいもの）を返す |
+| `Draw()` | ステージ3で、現れていて倒されていないときに体を描き、撃った弾を描く |
+| `IsAppeared()` / `IsActive()` / `IsDefeated()` | 現れたか / 現れていてまだ倒されていないか / 倒されたか |
+| `GetPosition()` / `GetHp()` / `GetMaxHp()` | 体の中心 / 体力と最大値 |
+
+#### GlobalVariables の調整項目（グループ `MidBoss`）
+
+`resource/GlobalVariables/MidBoss.json` に保存される（Global Variables パネルで Save するとできる）。
+
+| キー | 初期値 | 内容 |
+| --- | --- | --- |
+| `maxHp` | 60 | 体力（次にやり直したときから反映される） |
+| `aheadDistance` / `height` | 14.0 / 4.0 | プレイヤーより先を飛ぶ距離（レールに沿った距離）/ レールからの高さ |
+| `scale` | 1.6 | 表示スケール（体の半径） |
+| `attackInterval` / `telegraphTime` | 1.8 / 0.7 | 攻撃の間隔・予備動作の時間（秒） |
+| `bulletSpeed` / `bulletDamage` | 12.0 / 25 | 連射・扇の弾の速さ・ダメージ |
+| `burstCount` / `burstInterval` | 3 / 0.25 | 連射の弾数・間隔（秒） |
+| `fanCount` / `fanAngle` | 5 / 0.12 | 扇の弾数・隣の弾との角度（ラジアン） |
+| `homingSpeed` / `homingTurnRate` / `homingDamage` | 8.0 / 1.2 / 35 | 追尾弾の速さ・曲がりやすさ・ダメージ |
+| `leadRate` | 1.0 | 先読みの強さ（0 で撃った瞬間の位置を狙う） |
+
 ### EnemyBulletPool（`objects/EnemyBulletPool.h/.cpp`）
 
-敵の弾の使い回し。Enemy と Boss で共用する。初期化時に決めた数だけ弾を作り、未使用の弾を使い回す。弾は等速でまっすぐ飛び、追尾弾は毎フレーム少しずつプレイヤーの方へ向きを変える。決めた時間がたつと未使用に戻る。
+敵の弾の使い回し。Enemy・Boss・MidBoss で共用する。初期化時に決めた数だけ弾を作り、未使用の弾を使い回す。弾は等速でまっすぐ飛び、追尾弾は毎フレーム少しずつプレイヤーの方へ向きを変える。決めた時間がたつと未使用に戻る。
 
 | 関数 | 内容 |
 | --- | --- |
@@ -1003,7 +1044,7 @@ Edit モードの Global Variables パネル、または `resource/GlobalVariabl
 
 | 項目 | 内容 |
 | --- | --- |
-| `kStageCount` / `kFinalStageIndex` | ステージの数（4）/ 最後のステージの番号（3） |
+| `kStageCount` / `kFinalStageIndex` / `kMidBossStageIndex` | ステージの数（4）/ 最後のステージの番号（3）/ 中ボスのいるステージの番号（2。ステージ3） |
 | `currentStageIndex` | 今編集・プレイしているステージ（0 始まり）。シーンが作り直されても残る |
 | `GetStageDirectory(stageIndex)` | `resource/stage/stage1/` などのフォルダ |
 | `GetStageLabel(stageIndex)` | エディターの一覧に出す名前（`Stage 1 (Front)` など） |
@@ -1203,7 +1244,7 @@ Edit モードの Global Variables パネル、または `resource/GlobalVariabl
 - 減った分は、白い帯が少し遅れて縮んで追いつく。
 - ゲージの下に形態の数だけ小さな印を並べ、今とこれからの形態をその形態の色で、使い切った形態を暗い色で出す。
 - 形態が変わると、空の状態から満タンまで伸ばす。
-- GameScene は、Play 中でプレイが始まっていて、ボスがまだ倒されていない間だけ出す。出すとき・消すときは濃さを少しずつ変える。
+- GameScene は、Play 中でプレイが始まっていて、ボスがまだ倒されていない間だけ出す。ステージ3の中ボスと戦っている間は、中ボスの体力を1形態目として出す（形態の印は2つ出たまま）。出すとき・消すときは濃さを少しずつ変える。
 
 | 関数 | 内容 |
 | --- | --- |
@@ -1448,6 +1489,7 @@ Scene ビュー上のマウス位置から画面奥へ伸びるレイを求め�
 | `resource/stage/stageN/enemy.json` | EnemyEditor | ステージごとの敵の座標・往復方向・最大 HP | 同上 |
 | `resource/GlobalVariables/GameScene.json` | GlobalVariables（エンジン） | GameScene の調整項目（ゴールの的の体力・並走する距離・高さを含む） | 実行中の変更が自動で反映される |
 | `resource/GlobalVariables/Boss.json` | GlobalVariables（エンジン） | ボスの調整項目（体力・攻撃・形態の変化。Save するまでファイルは無く、初期値で動く） | 同上 |
+| `resource/GlobalVariables/MidBoss.json` | GlobalVariables（エンジン） | ステージ3の中ボスの調整項目（体力・先を飛ぶ距離・高さ・攻撃。Save するまでファイルは無く、初期値で動く） | 同上 |
 | `resource/GlobalVariables/Title.json` | GlobalVariables（エンジン） | タイトルロゴの位置・大きさ・消え方、BGM・効果音の音量、ゲートを映す画の位置 | 同上 |
 
 ---

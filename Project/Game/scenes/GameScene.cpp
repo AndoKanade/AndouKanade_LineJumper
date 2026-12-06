@@ -33,6 +33,7 @@
 #include "objects/TargetManager.h"
 #include "objects/GoalTarget.h"
 #include "objects/Boss.h"
+#include "objects/MidBoss.h"
 #include "objects/EnemyManager.h"
 #include "objects/InkEffectManager.h"
 #include "objects/ComboCounter.h"
@@ -188,6 +189,10 @@ void GameScene::Initialize(Obj3dCommon* object3dCommon,Input* input,SpriteCommon
 	boss_ = std::make_unique<Boss>();
 	boss_->Initialize(object3dCommon_);
 
+	// 中ボスの生成(ステージ3でだけ、ゴールのレールに乗ると出す。調整項目はグループ「MidBoss」に登録する)
+	midBoss_ = std::make_unique<MidBoss>();
+	midBoss_->Initialize(object3dCommon_);
+
 	// 雑魚敵の生成(保存済みの配置が無い初回起動時はレールの中間地点に自動配置する)
 	enemyManager_ = std::make_unique<EnemyManager>();
 	enemyManager_->Initialize(object3dCommon_);
@@ -220,6 +225,7 @@ void GameScene::Initialize(Obj3dCommon* object3dCommon,Input* input,SpriteCommon
 	player_->SetInkEffect(inkEffect_.get());
 	goalTarget_->SetInkEffect(inkEffect_.get());
 	boss_->SetInkEffect(inkEffect_.get());
+	midBoss_->SetInkEffect(inkEffect_.get());
 	enemyManager_->SetInkEffect(inkEffect_.get());
 	bulletManager_->SetInkEffect(inkEffect_.get());
 	homingShotManager_->SetInkEffect(inkEffect_.get());
@@ -524,6 +530,9 @@ void GameScene::Draw(){
 	// ボスを描画(最後のステージで、まだ倒されていないときだけ)
 	boss_->Draw();
 
+	// 中ボスと撃った弾を描画(ステージ3で、現れていて、まだ倒されていないときだけ本体を描く)
+	midBoss_->Draw();
+
 	// 発射中の弾を描画
 	bulletManager_->Draw();
 	// 飛んでいるサブウェポンの弾を描画
@@ -565,7 +574,7 @@ void GameScene::Draw(){
 	// 体力・壊した的の数・連鎖数はPlay中だけ表示する(タイトル中・カメラの回り込み中は出さない)
 	if(EditorContext::GetInstance()->IsPlayMode() && !isTitleShowing){
 		stageHUD_->Draw();
-		// ボスの体力ゲージ(ボスと戦っている間だけ見える)
+		// ボスの体力ゲージ(ボス・中ボスと戦っている間だけ見える)
 		bossHpGauge_->Draw();
 		// 「STAGE CLEAR!」は画面表示より手前に出す
 		stageClearUI_->Draw();

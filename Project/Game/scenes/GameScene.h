@@ -29,6 +29,7 @@ class InkTank;
 class TargetManager;
 class GoalTarget;
 class Boss;
+class MidBoss;
 class EnemyManager;
 class Reticle;
 class InkGauge;
@@ -235,6 +236,8 @@ private:
 	std::unique_ptr<GoalTarget> goalTarget_;
 	// 最後のステージのボス(ループするレールの輪の中心に浮かび、倒すとクリア画面へ移る)
 	std::unique_ptr<Boss> boss_;
+	// ステージ3の中ボス(ゴールのレールに乗ると、ゴールの的の代わりに現れて先を飛びながら撃ってくる。倒すとステージクリア)
+	std::unique_ptr<MidBoss> midBoss_;
 	// 前のフレームで、ボスのいるステージのループするレールに乗っていたか(乗った瞬間に照準をボスへ向ける)
 	bool wasOnBossLoop_ = false;
 	// ボスが2形態目に変わったときに出す「まだ終わらない!!」と、輪を塗り返す予告のときに出す飛び移り方の案内

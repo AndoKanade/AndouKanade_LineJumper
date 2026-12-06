@@ -24,6 +24,7 @@
 #include "objects/TargetManager.h"
 #include "objects/GoalTarget.h"
 #include "objects/Boss.h"
+#include "objects/MidBoss.h"
 #include "objects/EnemyManager.h"
 #include "objects/InkEffectManager.h"
 #include "objects/ComboCounter.h"
@@ -73,6 +74,8 @@ void GameScene::ResetPlayState(){
 	targetManager_->Reset();
 	// ゴールの的も、体力満タンでゴールのレールに乗るまで出ていない状態に戻す
 	goalTarget_->Reset();
+	// 中ボスも、体力満タンでゴールのレールに乗るまで出ていない状態に戻し、撃った弾も消す
+	midBoss_->Reset();
 	// 開始時に残っている弾もリセットし、次に押したときすぐ撃てるようにする
 	bulletManager_->Clear();
 	fireCooldown_ = 0.0f;
