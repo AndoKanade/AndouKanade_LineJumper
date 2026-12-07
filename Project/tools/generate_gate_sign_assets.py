@@ -1,12 +1,11 @@
-# スタート台のゲートの上に立てる看板と、次に遊ぶとよいゲートに出す「NEXT!」の素材を生成するスクリプト(仮素材)
+# スタート台のゲートの上に立てる看板の素材を生成するスクリプト(仮素材)
 # 使い方: python tools/generate_gate_sign_assets.py  (Projectフォルダで実行する。Pillow が必要)
 # 出力先: resource/StartPlatform/
 #   gateSign1.png〜gateSign4.png・gateSign1.obj / .mtl〜 : ゲートの看板(STAGE 1〜3・FINAL)の画像と、それを貼った板
-#   gateNext.png・gateNext.obj / .mtl : 次に遊ぶとよいゲートの看板の上で跳ねさせる「NEXT!」の画像と、それを貼った板
 # 看板は濃い紺の板に白い文字で、縁の色を通路の壁(StartPlatform.h の kBarrierColors)と同じステージごとの色にし、
 # どの壁がどのステージのものかを看板と見比べて分かるようにする。最後のステージは赤みのある色にする。
 # 板はどれも -1〜1 の正方形で、+Z の側(法線の側)から見たときに画像が正しい向きで見える(ゲームの側で画像の縦横比に合わせて伸ばす)。
-# 看板の画像の縦横比は StartPlatform.h の kGateSignAspect、「NEXT!」は kNextMarkAspect と合わせておく。
+# 看板の画像の縦横比は StartPlatform.h の kGateSignAspect と合わせておく。
 
 from pathlib import Path
 
@@ -29,25 +28,10 @@ SIGN_BORDER_WIDTH = 18
 SIGN_FONT_SIZE = 150
 SIGN_OUTLINE_WIDTH = 10
 
-# 「NEXT!」の画像の大きさ(ピクセル。横 2 : 縦 1)
-NEXT_SIZE = (512, 256)
-# 「NEXT!」の文字の大きさ・縁取りの太さ・中心の高さ(画像の高さに対する割合)・右へ傾ける量(斜体)
-NEXT_FONT_SIZE = 108
-NEXT_OUTLINE_WIDTH = 12
-NEXT_TEXT_CENTER_RATE = 0.38
-NEXT_SHEAR = 0.15
-# 文字の下に置く、下向きの三角(看板を指す)の幅・高さ・上端の高さ(画像の大きさに対する割合)と縁取りの太さ
-NEXT_ARROW_WIDTH_RATE = 0.18
-NEXT_ARROW_HEIGHT_RATE = 0.2
-NEXT_ARROW_TOP_RATE = 0.74
-NEXT_ARROW_OUTLINE_WIDTH = 10
-
 # 色(0〜255)
 PANEL_COLOR = (24, 34, 48, 255)
 TEXT_COLOR = (255, 255, 255, 255)
 DARK_NAVY = (20, 34, 48, 255)
-# 「NEXT!」はインクの黄色にして目を引く
-NEXT_COLOR = (255, 221, 0, 255)
 
 # 看板の文字と縁の色(並びはステージの番号と同じ。ステージ1〜3は通路の壁の色)
 SIGNS = [
@@ -56,7 +40,6 @@ SIGNS = [
     ("gateSign3", "STAGE 3", (166, 89, 255, 255)),
     ("gateSign4", "FINAL", (255, 70, 100, 255)),
 ]
-NEXT_NAME = "gateNext"
 
 # -1〜1 の正方形の板(+Z 向き)
 # ゲームの読み込みは X を反転し、UV の上下を反転する。+Z の側から見ると、読み込み後の -X 側が見る人の右になるため、
@@ -127,33 +110,10 @@ def generate_sign(name, text, accent_color):
     save(image, SIGN_SIZE, name)
 
 
-def generate_next():
-    """斜体の黄色い「NEXT!」と、その下で看板を指す下向きの三角を描いた画像を作る"""
-    width, height = NEXT_SIZE[0] * SUPERSAMPLE, NEXT_SIZE[1] * SUPERSAMPLE
-    center_y = height * NEXT_TEXT_CENTER_RATE
-
-    # 文字は右へ傾けて勢いを出す(傾けた後も高さ center_y の位置が左右にずれないようにする)
-    text_layer = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-    font = ImageFont.truetype(str(FONT_PATH), NEXT_FONT_SIZE * SUPERSAMPLE)
-    draw_centered_text(text_layer, "NEXT!", font, center_y, NEXT_COLOR, NEXT_OUTLINE_WIDTH * SUPERSAMPLE)
-    text_layer = text_layer.transform((width, height), Image.AFFINE, (1, NEXT_SHEAR, -NEXT_SHEAR * center_y, 0, 1, 0), resample=Image.BICUBIC)
-
-    # 下向きの三角は縁取りを付けて、文字と同じ色にする
-    arrow_half_width = width * NEXT_ARROW_WIDTH_RATE / 2
-    arrow_top = height * NEXT_ARROW_TOP_RATE
-    arrow_bottom = arrow_top + height * NEXT_ARROW_HEIGHT_RATE
-    arrow = [(width / 2 - arrow_half_width, arrow_top), (width / 2 + arrow_half_width, arrow_top), (width / 2, arrow_bottom)]
-    arrow_layer = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-    ImageDraw.Draw(arrow_layer).polygon(arrow, fill=NEXT_COLOR, outline=DARK_NAVY, width=NEXT_ARROW_OUTLINE_WIDTH * SUPERSAMPLE)
-
-    save(Image.alpha_composite(arrow_layer, text_layer), NEXT_SIZE, NEXT_NAME)
-
-
 def main():
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     for name, text, accent_color in SIGNS:
         generate_sign(name, text, accent_color)
-    generate_next()
 
 
 if __name__ == "__main__":
