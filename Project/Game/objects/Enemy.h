@@ -2,6 +2,7 @@
 #include "MyMath.h"
 #include "Model.h"
 #include "EnemyBulletPool.h"
+#include "HitPunch.h"
 #include <memory>
 #include <numbers>
 #include <vector>
@@ -17,8 +18,9 @@ class InkEffectManager;
 ///
 /// 指定された基準座標を中心に、決められた方向へ一定距離を往復する固定パターンで移動する。
 /// プレイヤーが検知範囲内に入るとそちらを向き、弾が当たると撃破される。
-/// 検知中は一定間隔でプレイヤーへ向けて弾を発射する。
+/// 検知中は一定間隔でプレイヤーへ向けて弾を発射する。撃つ直前は体をふくらませて白く光らせ、光の粒を吸い込ませて撃つことを知らせる(予備動作)。
 /// 弾の撃ち方は今の攻撃の状態(EnemyAttackState を継承したクラス)に任せ、撃つたびに状態が決めた次の攻撃へ切り替える。
+/// 弾が当たるたびに体が一瞬つぶれて戻る(見た目だけで、当たり判定の大きさは変えない)。
 /// </summary>
 class Enemy{
 public:
@@ -66,8 +68,11 @@ public:
 	void SetPatrolDirection(const Vector3& patrolDirection);
 	// 体力の最大値を設定する(現在の体力が最大値を超える場合は最大値に合わせる)
 	void SetMaxHp(int maxHp);
-	// 撃った弾から垂れるインクの粒(軌跡)を出す演出を設定する(設定しなければ軌跡を出さない)
-	void SetInkEffect(InkEffectManager* inkEffect){ bulletPool_.SetInkEffect(inkEffect); }
+	// 撃った弾から垂れるインクの粒(軌跡)と、撃つ前の予備動作の光の粒を出す演出を設定する(設定しなければ出さない)
+	void SetInkEffect(InkEffectManager* inkEffect){
+		inkEffect_ = inkEffect;
+		bulletPool_.SetInkEffect(inkEffect);
+	}
 
 	/// <summary>
 	/// 枠の力が付いているかを設定する(付いている間は、体をその枠の色と白の間で点滅させる)
@@ -92,7 +97,7 @@ public:
 	bool IsAlive() const{ return isAlive_; }
 	// プレイヤーを検知しているかどうかを取得(デバッグ表示用)
 	bool IsDetectingPlayer() const{ return isDetectingPlayer_; }
-	// 当たり判定用に、モデルから求めたワールド座標系の境界球を取得
+	// 当たり判定用に、モデルから求めたワールド座標系の境界球を取得(予備動作のふくらみ・当たったときのつぶれは含めない)
 	Model::BoundingSphere GetHitSphere() const;
 
 private:
@@ -102,6 +107,12 @@ private:
 	Vector3 GetBulletSpawnPosition() const;
 
 	std::unique_ptr<Obj3D> obj_; // 描画用の3Dオブジェクト
+	// 撃つ前の予備動作の光の粒を出す演出(GameScene が持つものを借りる)
+	InkEffectManager* inkEffect_ = nullptr;
+	// 弾が当たったときに体を一瞬つぶして戻す変形
+	HitPunch hitPunch_;
+	// 予備動作の光の粒を、前に出してからの経過時間(秒。kChargeEmitInterval ごとに出す)
+	float chargeEmitTimer_ = 0.0f;
 
 	// 敵弾の管理用
 	EnemyBulletPool bulletPool_;   // 使い回す弾(移動・追尾・寿命・当たり判定・描画を任せる。ボスと共用のクラス)
@@ -145,6 +156,17 @@ private:
 	static constexpr float kPowerFlashRate = 0.6f;
 	// 力が付いた瞬間の点滅の位相(一番白い位相から始め、力が付いた瞬間をはっきり見せる)
 	static constexpr float kPowerPulseStartPhase = std::numbers::pi_v<float>;
+
+	// 撃つ前の予備動作を始める、撃つまでの残り時間(秒。どの攻撃の発射間隔 1.2〜2.5 秒より短くする)
+	static constexpr float kTelegraphTime = 0.4f;
+	// 予備動作で撃つ直前に体をふくらませる割合(0.25で、1.25 倍まで大きくする)
+	static constexpr float kTelegraphScaleRate = 0.25f;
+	// 予備動作で寄せる色(白)と、撃つ直前に白へ寄せる割合
+	static constexpr Vector4 kTelegraphColor = {1.0f, 1.0f, 1.0f, 1.0f};
+	static constexpr float kTelegraphColorRate = 0.8f;
+	// 予備動作の光の粒を出す間隔(秒。時間の刻みに関係なく同じ量になるよう、決まった間隔ごとに出す)
+	// 雑魚敵は何体も同時に撃つことがあるため、ボス(0.03秒)より間隔を空けて粒の数を抑える
+	static constexpr float kChargeEmitInterval = 0.06f;
 
 	// 体力の最大値の初期値(配置エディターで指定が無いときに使う)
 	static constexpr int kDefaultMaxHp = 3;

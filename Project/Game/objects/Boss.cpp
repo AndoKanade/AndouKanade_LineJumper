@@ -125,6 +125,7 @@ void Boss::ResetToPhase(int phase){
 	// 形態が変わる演出の途中でも、演出を終えた状態から始める
 	phaseChangeTimer_ = 0.0f;
 	hasPhaseChanged_ = false;
+	hitPunch_.Reset();
 	if(Model::Material* mat = obj_->GetMaterial()){
 		mat->color = (phase_ == kSecondPhase)?kPhase2FullHpColor:kFullHpColor;
 	}
@@ -244,6 +245,8 @@ void Boss::Update(bool isBossStage,const Vector3& playerPosition,PlayerBulletMan
 		const Model::BoundingSphere hitSphere = GetHitSphere();
 		while(hp_ > 0 && bullets.CheckHit(hitSphere)){
 			hp_ -= bullets.ConsumeHitDamage();
+			// 体を一瞬つぶして戻し、当たった手応えを見せる
+			hitPunch_.Start();
 			// 火花は、体の中心からプレイヤーの方へ向いた体の表面に出す(中心に出すと体に隠れて見えない)
 			const Vector3 toPlayer = playerPosition - position_;
 			const Vector3 sparkPosition = (Length(toPlayer) >= kMinFaceDistance)?position_ + Normalize(toPlayer) * hitSphere.radius:position_;
@@ -304,7 +307,9 @@ void Boss::Update(bool isBossStage,const Vector3& playerPosition,PlayerBulletMan
 	obj_->SetTranslate(position_);
 	// 予備動作の間は、撃つ直前へ向けて体をふくらませ、撃った瞬間に元の大きさへ戻す(当たり判定の大きさは変えない)
 	const float visualScale = scale_ * (1.0f + kTelegraphScaleRate * telegraphRate_ * telegraphRate_);
-	obj_->SetScale({visualScale, visualScale, visualScale});
+	// 弾が当たった直後は、体を一瞬つぶして戻す(これも見た目だけで、当たり判定の大きさは変えない)
+	hitPunch_.Update(deltaTime);
+	obj_->SetScale({visualScale * hitPunch_.GetWidthRate(), visualScale * hitPunch_.GetHeightRate(), visualScale * hitPunch_.GetWidthRate()});
 	if(Camera* activeCamera = CameraManager::GetInstance()->GetActiveCamera()){
 		obj_->SetCamera(activeCamera);
 	}

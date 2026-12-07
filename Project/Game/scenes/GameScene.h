@@ -171,6 +171,17 @@ private:
 	void UpdateGameplay();
 
 	/// <summary>
+	/// レティクルの線(カメラの前方へ伸ばした線)の上で狙えている的・敵・ゴールの的・ボス・中ボスのうち、一番手前のものの奥行きを求める
+	/// 弾を撃つ点の奥行きと、レティクルの中心を赤くするかの判定で、同じ求め方を使う
+	/// </summary>
+	/// <param name="cameraPos">カメラの位置</param>
+	/// <param name="cameraForward">カメラの前方ベクトル(正規化済み)</param>
+	/// <param name="minDistance">探すものの、カメラの前方に沿った距離の下限(これより手前のものは無視する)</param>
+	/// <param name="outDistance">一番手前のものの、カメラの前方に沿った距離(ボス・中ボスは体の手前の面まで)</param>
+	/// <returns>どれかを狙えているときtrue</returns>
+	bool FindNearestAimedDistance(const Vector3& cameraPos,const Vector3& cameraForward,float minDistance,float& outDistance) const;
+
+	/// <summary>
 	/// 最初に飛び移り方の案内を出したときだけ、ゲームをゆっくりにする(前のフレームで案内を出した側から決める)
 	/// 飛び移るか、飛び移れなくなるか、最大の時間がたったら元の速さへ戻す
 	/// </summary>
@@ -424,6 +435,16 @@ private:
 	static constexpr float kGoalBreakRadialBlurDuration = 0.6f;
 	// ゴールの的を壊してから大ジャンプで跳ぶまでの間の、破片・しぶきの時間の進み方(通常の何倍か)
 	static constexpr float kGoalBreakTimeScale = 0.3f;
+	// 雑魚敵を倒した瞬間の衝撃(動きを止める時間、画面の揺れの幅・収まるまでの時間)
+	// 何体も続けて倒すため、枠を選んだ瞬間より弱く短くし、手応えだけを足す
+	static constexpr float kEnemyDefeatHitStopDuration = 0.05f;
+	static constexpr float kEnemyDefeatShakeAmplitude = 0.08f;
+	static constexpr float kEnemyDefeatShakeDuration = 0.2f;
+	// プレイヤーが弾を受けた瞬間の衝撃(画面の揺れの幅・収まるまでの時間)
+	// 避けたり撃ち返したりする最中なので、演出の時間は止めず、画面だけを小さく揺らす(画面の縁の赤い光は DamageInkEffect が出す)
+	static constexpr float kPlayerHitHitStopDuration = 0.0f;
+	static constexpr float kPlayerHitShakeAmplitude = 0.1f;
+	static constexpr float kPlayerHitShakeDuration = 0.25f;
 	// 射撃に使うマウスボタン(左ボタン)
 	static constexpr int kShootMouseButton = 0;
 	// 押しっぱなしで連射するときの弾の発射間隔(秒)

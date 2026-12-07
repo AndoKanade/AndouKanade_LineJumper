@@ -1,0 +1,16 @@
+# スタート台のゲートの看板の板(tools/generate_gate_sign_assets.py で生成)
+mtllib gateNext.mtl
+o gateNext
+v -1.0 -1.0 0.0
+v 1.0 -1.0 0.0
+v -1.0 1.0 0.0
+v 1.0 1.0 0.0
+vt 0.0 0.0
+vt 1.0 0.0
+vt 0.0 1.0
+vt 1.0 1.0
+vn 0.0 0.0 1.0
+usemtl gateNext
+s off
+f 2/2/1 3/3/1 1/1/1
+f 2/2/1 4/4/1 3/3/1

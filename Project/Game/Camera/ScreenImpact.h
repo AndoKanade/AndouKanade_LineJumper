@@ -17,6 +17,15 @@ public:
 	/// <param name="shakeDuration">画面の揺れが収まるまでの時間(秒)</param>
 	void Trigger(float hitStopDuration,float shakeAmplitude,float shakeDuration);
 
+	/// <summary>
+	/// 今の揺れより強いときだけ揺れを起こし直す、小さな衝撃(雑魚敵を倒した・プレイヤーが被弾した瞬間に使う)
+	/// 何度も起きる小さな衝撃で、続いている大きな衝撃の揺れが打ち消されないようにする。ヒットストップは長い方を残す
+	/// </summary>
+	/// <param name="hitStopDuration">演出の時間を止める長さ(秒)</param>
+	/// <param name="shakeAmplitude">画面の揺れの最大の幅</param>
+	/// <param name="shakeDuration">画面の揺れが収まるまでの時間(秒)</param>
+	void TriggerIfStronger(float hitStopDuration,float shakeAmplitude,float shakeDuration);
+
 	// 衝撃を止めて、何もしていない状態に戻す
 	void Reset();
 

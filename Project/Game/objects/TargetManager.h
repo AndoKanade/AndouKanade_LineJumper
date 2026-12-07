@@ -15,6 +15,8 @@ class PlayerBulletManager;
 /// <summary>
 /// 的の管理
 /// 配置エディター(TargetEditor)の内容を的のリストに反映し、照準判定・弾との当たり判定・描画を行う。
+/// Play中は、カメラから決めた距離まで近づいた的を、0 から弾むように大きくして現れさせる(それまでは描かず、狙えず、当たらない)。
+/// 狙えたときの拡大は、ばねで大きさを追わせて、弾むように大きくなり、外れたら戻るようにする(当たり判定の大きさは今までどおり)。
 /// </summary>
 class TargetManager{
 public:
@@ -40,16 +42,26 @@ public:
 
 	/// <summary>
 	/// 照準判定・弾との当たり判定・描画用の行列更新
+	/// レティクルで狙えていて、弾の届く距離(手元から弾の射程以内)にある的だけを、狙えている的として大きくする
 	/// </summary>
 	/// <param name="cameraPosition">カメラの位置</param>
 	/// <param name="cameraForward">カメラの前方ベクトル(画面中央のレティクルの方向)</param>
-	/// <param name="bullets">当たり判定を行うプレイヤーの弾</param>
+	/// <param name="muzzlePosition">プレイヤーの弾を撃ち出す位置(手元。弾の届く距離を測るのに使う)</param>
+	/// <param name="bullets">当たり判定を行うプレイヤーの弾(弾の射程もここから読む)</param>
 	/// <param name="deltaTime">経過時間(秒。鍵の的を脈打たせるのに使う)</param>
-	/// <returns>いずれかの的をレティクルで狙えているときtrue</returns>
-	bool Update(const Vector3& cameraPosition,const Vector3& cameraForward,PlayerBulletManager& bullets,float deltaTime);
+	/// <returns>いずれかの的を、弾の届く距離でレティクルで狙えているときtrue</returns>
+	bool Update(const Vector3& cameraPosition,const Vector3& cameraForward,const Vector3& muzzlePosition,PlayerBulletManager& bullets,float deltaTime);
 
 	// 直前の Update() で鍵の的を壊したか(鍵の的の案内・目印を消すのに使う)
 	bool HasDestroyedKeyTarget() const{ return hasDestroyedKeyTarget_; }
+
+	// 鍵の的を壊して出たレール(壊れた鍵の的の座標と、出たレールの番号)
+	struct UnlockedRail{
+		Vector3 targetPosition;
+		int railIndex = -1;
+	};
+	// 直前の Update() と、その後の DestroyTarget() で壊れた鍵の的と、出たレールの一覧を取得(鍵の的からレールへ光の筋を飛ばすのに使う)
+	const std::vector<UnlockedRail>& GetUnlockedRails() const{ return unlockedRails_; }
 
 	/// <summary>
 	/// 生きている鍵の的のうち、指定した位置に一番近いものを探す(鍵の的の目印・案内を出すのに使う)
@@ -72,8 +84,8 @@ public:
 	/// <returns>狙えている的があるときtrue</returns>
 	bool FindAimedTarget(const Vector3& cameraPosition,const Vector3& cameraForward,float minDistance,Vector3& outPosition,float& outDistance) const;
 
-	// 指定した的が生きているか(範囲外の番号は false。サブウェポンの狙う的を選ぶのに使う)
-	bool IsTargetAlive(int index) const;
+	// 指定した的が生きていて、近づいて現れているか(範囲外の番号は false。サブウェポンの狙う的を選ぶのに使う)
+	bool IsTargetShootable(int index) const;
 	// 指定した的の中心の座標を取得(範囲内の番号を渡す)
 	const Vector3& GetTargetPosition(int index) const{ return targets_[index].position; }
 	// 指定した的の、見た目が一番大きくなったとき(狙えている・鍵の的が脈打って一番ふくらんだとき)の当たり判定の半径(範囲内の番号を渡す)
@@ -136,6 +148,12 @@ private:
 		bool facesCamera = true;
 		// カメラの方を向き続けないときの向き(ラジアン)
 		Vector3 rotation = {0.0f, 0.0f, 0.0f};
+		// 見た目の大きさ(狙えているか・いないかの大きさを、ばねで追わせた値)と、その変わる速さ(1秒あたり)
+		float displayScale = kNormalScale;
+		float displayScaleVelocity = 0.0f;
+		// 近づいて現れたか(現れる前は描かず、狙えず、当たらない)と、現れ始めてからの経過時間(秒)
+		bool isAppeared = false;
+		float appearTimer = 0.0f;
 	};
 
 	// 配置エディターの内容を的のリストに反映する
@@ -159,6 +177,8 @@ private:
 	std::vector<Vector3> destroyedPositions_;
 	// 直前の Update() で鍵の的を壊したか
 	bool hasDestroyedKeyTarget_ = false;
+	// 直前の Update() と、その後の DestroyTarget() で壊れた鍵の的と、出たレール(Update()の最初に空にする)
+	std::vector<UnlockedRail> unlockedRails_;
 	// 鍵の的を脈打たせるための経過時間(秒)
 	float keyPulseTimer_ = 0.0f;
 
@@ -179,4 +199,16 @@ private:
 	static constexpr Vector4 kSelectedTargetColor = {1.0f, 0.85f, 0.1f, 1.0f};
 	// カメラと的が重なっているとみなす距離(向きが定まらないため照準判定をしない)
 	static constexpr float kMinAimDistance = 0.001f;
+	// 見た目の大きさを、狙えているか・いないかの大きさへ追わせるばねの強さと、揺れを収める強さ
+	// 減衰を弱めにして(臨界減衰の半分)、少し行き過ぎてから収まり、弾むように見せる
+	static constexpr float kAimScaleStiffness = 400.0f;
+	static constexpr float kAimScaleDamping = 20.0f;
+	// 普通の的が現れる、カメラからの距離
+	// サブウェポンが狙う距離(プレイヤーから 25)にカメラとプレイヤーの間の距離(3)を足しても届かないものを狙わないよう、それより遠くにする
+	static constexpr float kAppearDistance = 30.0f;
+	// 鍵の的が現れる、カメラからの距離
+	// 鍵の的の目印・案内を出す距離(プレイヤーから 35。GameScene の kKeyTargetGuideDistance)より遠くにし、見えない鍵の的に目印を出さないようにする
+	static constexpr float kKeyTargetAppearDistance = 40.0f;
+	// 現れるときに、0 から弾んで元の大きさになるまでの時間(秒)
+	static constexpr float kAppearDuration = 0.35f;
 };

@@ -167,6 +167,7 @@ bool PlayerBulletManager::CheckHit(const Model::BoundingSphere& sphere){
 		Model::BoundingSphere bulletSphere = model_->GetBoundingSphere(bullet.position,kScale);
 		if(sphere.IsHit(bulletSphere)){
 			bullet.isAlive = false;
+			hasHit_ = true;
 			return true;
 		}
 	}
@@ -210,6 +211,13 @@ void PlayerBulletManager::Clear(){
 	}
 	// 持ち越していたダメージの端数も消す
 	damageCarry_ = 0.0f;
+}
+
+// 前に呼んでから、弾が何かに当たったか
+bool PlayerBulletManager::ConsumeHit(){
+	const bool hasHit = hasHit_;
+	hasHit_ = false;
+	return hasHit;
 }
 
 // 弾1発が当たったときに与えるダメージ量を求める

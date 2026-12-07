@@ -1,0 +1,4 @@
+# スタート台のゲートの看板のマテリアル(tools/generate_gate_sign_assets.py で生成)
+newmtl gateSign1
+Kd 1.0 1.0 1.0
+map_Kd gateSign1.png

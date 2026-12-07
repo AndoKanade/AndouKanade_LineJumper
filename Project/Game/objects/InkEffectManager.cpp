@@ -59,6 +59,15 @@ namespace{
 	constexpr Vector4 kSparkEndColor = {1.0f, 0.3f, 0.0f, 0.0f};
 	// ボスの予備動作の光の粒の色(白く光る体に合わせて、少し黄みがかった白)
 	constexpr Vector4 kChargeColor = {1.0f, 1.0f, 0.85f, 1.0f};
+	// 雑魚敵の破片の色(体の赤・機械の暗い灰色・一つ目の白)
+	constexpr Vector4 kEnemyShardColors[] = {
+		{1.0f, 0.3f, 0.3f, 1.0f},
+		{0.25f, 0.25f, 0.28f, 1.0f},
+		{0.94f, 0.96f, 0.94f, 1.0f},
+	};
+	constexpr size_t kEnemyShardColorCount = sizeof(kEnemyShardColors) / sizeof(kEnemyShardColors[0]);
+	// 鍵の的からレールへ飛ぶ光の粒の色(鍵の的の輪と同じ明るい水色)
+	constexpr Vector4 kRailUnlockStreakColor = {0.45f, 0.9f, 1.0f, 1.0f};
 
 	// 上方向
 	constexpr Vector3 kWorldUp = {0.0f, 1.0f, 0.0f};
@@ -313,6 +322,57 @@ void InkEffectManager::EmitGoalBreak(const Vector3& position){
 	flash.baseScale = kGoalBreakFlashScale;
 	flash.lifeTime = kGoalBreakFlashLife;
 	Spawn(Kind::Flash,flash);
+}
+
+// 雑魚敵を倒したときの演出
+// 的を壊したときと同じ作りで、破片を敵の体の色にし、しぶきを敵のインクの色にして、敵が砕けて弾けたように見せる
+// しぶきは飾りなので、面に着いても塗らない(スタート台を敵のインクで塗らないようにする)
+void InkEffectManager::EmitEnemyBreak(const Vector3& position){
+	for(int i = 0; i < kEnemyBreakShardCount; ++i){
+		MeshParticleSystem::SpawnDesc shard;
+		shard.position = position;
+		shard.velocity = Normalize(RandomVector()) * RandomRange(kEnemyBreakShardSpeedMin,kEnemyBreakShardSpeedMax) + kWorldUp * kEnemyBreakShardUpSpeed;
+		shard.angularVelocity = RandomVector() * kEnemyBreakShardSpinMax;
+		shard.color = kEnemyShardColors[static_cast<size_t>(i) % kEnemyShardColorCount];
+		shard.baseScale = RandomRange(kEnemyBreakShardScaleMin,kEnemyBreakShardScaleMax);
+		shard.lifeTime = RandomRange(kEnemyBreakShardLifeMin,kEnemyBreakShardLifeMax);
+		Spawn(Kind::Shard,shard);
+	}
+
+	for(int i = 0; i < kEnemyBreakDropletCount; ++i){
+		MeshParticleSystem::SpawnDesc droplet;
+		droplet.position = position;
+		droplet.velocity = Normalize(RandomVector()) * RandomRange(kEnemyBreakDropletSpeedMin,kEnemyBreakDropletSpeedMax) + kWorldUp * kEnemyBreakDropletUpSpeed;
+		droplet.color = kEnemyInkColor;
+		droplet.baseScale = RandomRange(kEnemyBreakDropletScaleMin,kEnemyBreakDropletScaleMax);
+		droplet.lifeTime = RandomRange(kEnemyBreakDropletLifeMin,kEnemyBreakDropletLifeMax);
+		Spawn(Kind::Droplet,droplet);
+	}
+
+	MeshParticleSystem::SpawnDesc flash;
+	flash.position = position;
+	flash.color = kFlashColor;
+	flash.baseScale = kEnemyBreakFlashScale;
+	flash.lifeTime = kEnemyBreakFlashLife;
+	Spawn(Kind::Flash,flash);
+}
+
+// 鍵の的を壊したときに、壊れた的から出てくるレールの始点へ向かって飛ぶ光の粒の筋
+// ボスの予備動作の光の粒と同じ種類を、的のまわりから出し、寿命が尽きる瞬間にちょうどレールの始点へ着く速さで飛ばす
+// 粒ごとに寿命を一番早い粒から一番遅い粒まで等しくずらし、先に出た粒を追って後の粒が流れていく筋にする
+void InkEffectManager::EmitRailUnlockStreak(const Vector3& from,const Vector3& to){
+	for(int i = 0; i < kRailUnlockStreakCount; ++i){
+		const float orderRate = static_cast<float>(i) / static_cast<float>(kRailUnlockStreakCount - 1);
+		const float lifeTime = Lerp(kRailUnlockStreakLifeMin,kRailUnlockStreakLifeMax,orderRate);
+		const Vector3 startPosition = from + RandomVector() * kRailUnlockStreakSpread;
+		MeshParticleSystem::SpawnDesc streak;
+		streak.position = startPosition;
+		streak.velocity = (to - startPosition) * (1.0f / lifeTime);
+		streak.color = kRailUnlockStreakColor;
+		streak.baseScale = RandomRange(kRailUnlockStreakScaleMin,kRailUnlockStreakScaleMax);
+		streak.lifeTime = lifeTime;
+		Spawn(Kind::Charge,streak);
+	}
 }
 
 // 最後のステージへ続く通路の壁が壊れたときの演出

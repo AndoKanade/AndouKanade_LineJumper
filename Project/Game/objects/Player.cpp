@@ -23,6 +23,40 @@ namespace{
 	const char* kMaxHpKey = "playerMaxHp";
 	const char* kHpRegenStartDelayKey = "hpRegenStartDelay";
 	const char* kHpRegenSpeedKey = "hpRegenSpeed";
+
+	// 回転の角度から、クォータニオンの成分に使う半分の角度を求める割合
+	constexpr float kHalfAngleRate = 0.5f;
+
+	/// <summary>
+	/// 照準の方向(Y軸回り)へ向けた体を、頭が傾ける向きへ倒れるように傾けた回転を求める
+	/// 傾ける回転はワールドの水平な軸回りにするため、体がどの向きを向いていても、頭は傾ける向きへそのまま倒れる
+	/// </summary>
+	/// <param name="yaw">体を向けるY軸回りの角度(ラジアン)</param>
+	/// <param name="leanDirXZ">頭を倒す向き(XZ平面の正規化ベクトル)</param>
+	/// <param name="leanAngle">傾ける角度(ラジアン)</param>
+	/// <returns>体の回転</returns>
+	Quaternion MakeLeanedBodyRotation(float yaw,const Vector3& leanDirXZ,float leanAngle){
+		// Y軸回りに体を向ける回転
+		const float halfYaw = yaw * kHalfAngleRate;
+		const Quaternion yawRotation = {0.0f, std::sin(halfYaw), 0.0f, std::cos(halfYaw)};
+
+		// 上方向を傾ける向きへ倒す回転
+		// 回転の軸は、上方向(0,1,0)と傾ける向きの外積(水平で、傾ける向きと直交する)
+		const Vector3 axis = {leanDirXZ.z, 0.0f, -leanDirXZ.x};
+		const float halfLean = leanAngle * kHalfAngleRate;
+		const float leanSin = std::sin(halfLean);
+		const Quaternion leanRotation = {axis.x * leanSin, axis.y * leanSin, axis.z * leanSin, std::cos(halfLean)};
+
+		// 体を向けてから傾けるよう、傾ける回転を後から掛ける(クォータニオンの積 a * b。a: 傾ける回転、b: 体を向ける回転)
+		const Quaternion& a = leanRotation;
+		const Quaternion& b = yawRotation;
+		return {
+			a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
+			a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
+			a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w,
+			a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z
+		};
+	}
 }
 
 // 最初はレールの上を走っている状態から始める(Reset() と同じ)
@@ -61,8 +95,10 @@ void Player::Reset(){
 	ChangeState(std::make_unique<RailRunState>());
 	freeVelocityY_ = 0.0f;
 	freeVelocityXZ_ = {0.0f, 0.0f, 0.0f};
-	// やり直す前の着地のしぶきは出さない
+	// やり直す前の着地のしぶき・体のつぶれ・伸びは出さない
 	isLandingPending_ = false;
+	isTakeoffPending_ = false;
+	squashAmount_ = 0.0f;
 
 	// 終点で外れたレールも覚えていない状態に戻す
 	endedRailIndex_ = -1;
@@ -120,6 +156,11 @@ bool Player::IsOnRail() const{
 // 足がレールに着いているかどうか
 bool Player::IsGroundedOnRail() const{
 	return state_->IsGroundedOnRail();
+}
+
+// 並走レールへ飛び移れる状態かどうか
+bool Player::CanSwitchRail() const{
+	return state_->CanSwitchRail();
 }
 
 // ゴールのレールの終点に着いて止まったかどうか
@@ -242,17 +283,29 @@ void Player::UpdateBasePose(const RailEditor* railEditor){
 
 // 表示位置の計算とモデルの行列更新
 // プレイヤーはレールの上(基準位置)に立たせ、体は照準の方向(カメラの左右の向き)へ向ける
-// レールの傾きに合わせて体を倒すと照準とずれて見えるため、体は常に直立させる
-void Player::UpdateTransform(const Vector3& cameraRotation,float hopHeight){
+// レールの傾きに合わせて体を倒すと照準とずれて見えるため、体は直立させる(並走レールへ飛び移っている間だけ、飛ぶ方向へ傾ける)
+// 着地したときは体がつぶれ、跳び上がったときは縦に伸びてから元の形に戻る
+void Player::UpdateTransform(const Vector3& cameraRotation,float hopHeight,float deltaTime){
 	position_ = basePosition_;
 
-	// レール・スタート台へ着地したフレームは、足元から輪の形にインクのしぶきを広げて着地の衝撃を見せる
+	// レール・スタート台へ着地したフレームは、足元から輪の形にインクのしぶきを広げ、体をつぶして着地の衝撃を見せる
 	if(isLandingPending_){
 		isLandingPending_ = false;
 		if(inkEffect_){
 			inkEffect_->EmitLandingRing(position_);
 		}
+		squashAmount_ = kLandingSquashAmount;
+		squashTimer_ = 0.0f;
 	}
+	// 跳び上がったフレームは体を縦に伸ばす
+	// 着地したフレームに続けて跳んだときは、着地のつぶれより後に決めて跳び上がりの伸びを見せる
+	if(isTakeoffPending_){
+		isTakeoffPending_ = false;
+		squashAmount_ = -kTakeoffStretchAmount;
+		squashTimer_ = 0.0f;
+	}
+	// つぶれ・伸びを元の形へ戻していく
+	squashTimer_ = (std::min)(squashTimer_ + deltaTime,kSquashStretchDuration);
 
 	if(!obj_){
 		return;
@@ -260,8 +313,24 @@ void Player::UpdateTransform(const Vector3& cameraRotation,float hopHeight){
 
 	// タイトル中の跳ねは見た目だけに反映し、カメラ・ロゴ・敵が基準にする position_ は動かさない
 	obj_->SetTranslate({position_.x, position_.y + hopHeight, position_.z});
-	obj_->SetRotate({0.0f, cameraRotation.y, 0.0f});
-	obj_->SetScale({kScale, kScale, kScale}); // 小さめのスケールで表示
+
+	// 並走レールへ飛び移っている間は、照準の方向へ向けた体を飛ぶ方向へ傾ける
+	const Vector3 bodyLean = state_->GetBodyLean();
+	const float leanRate = Length(bodyLean);
+	if(leanRate > 0.0f){
+		obj_->SetQuaternion(MakeLeanedBodyRotation(cameraRotation.y,Normalize(bodyLean),leanRate * kRailSwitchLeanAngle));
+	} else{
+		obj_->SetRotate({0.0f, cameraRotation.y, 0.0f});
+	}
+
+	// 小さめのスケールで表示し、つぶれ・伸びの分だけ縦横の大きさを変える
+	// モデルの原点が足元のため、つぶれても伸びても足はレールから離れない
+	// 縦に縮んだ(伸びた)割合の半分だけ横に広げ(細くし)、体のかさが変わって見えないようにする
+	// 元の形へ戻るときは少し行き過ぎてから収まり、弾むように見せる
+	const float deformRate = squashAmount_ * (1.0f - Easing::EaseOutBack(squashTimer_ / kSquashStretchDuration));
+	const float heightScale = kScale * (1.0f - deformRate);
+	const float widthScale = kScale * (1.0f + deformRate * kSquashWidthRate);
+	obj_->SetScale({widthScale, heightScale, widthScale});
 	if(Camera* activeCamera = CameraManager::GetInstance()->GetActiveCamera()){
 		obj_->SetCamera(activeCamera);
 	}
@@ -325,9 +394,9 @@ void Player::UpdateRegeneration(float deltaTime){
 
 // 敵弾が当たったときの処理
 // 連続被弾で一瞬に体力が尽きないよう、被弾後は一定時間無敵にする
-void Player::TakeDamage(float damage){
+bool Player::TakeDamage(float damage){
 	if(invincibleTimer_ > 0.0f || hp_ <= 0.0f){
-		return;
+		return false;
 	}
 
 	hp_ = (std::max)(hp_ - damage,0.0f);
@@ -339,6 +408,7 @@ void Player::TakeDamage(float damage){
 	if(inkEffect_){
 		inkEffect_->EmitSpark(position_);
 	}
+	return true;
 }
 
 // 時間に応じて減り続けるダメージを受ける
@@ -376,20 +446,22 @@ bool Player::UpdateMovement(Input* input,RailEditor* railEditor,const StartPlatf
 }
 
 // 今のレール以外で最も近いレールが、飛び移れる近さと高さにあるかを調べる
+// 跳ねている途中でも足がレールに着いているときと同じ範囲になるよう、跳ねている高さを含まない今のレールの上の位置(足元)から調べる
 bool Player::FindSideRailInReach(const RailEditor* railEditor,RailEditor::NearestRailResult& outNearest,Vector3& outToRailXZ) const{
-	outNearest = railEditor->FindNearestRail(basePosition_,railEditor->GetActiveRailIndex());
+	const Vector3 footPosition = railEditor->GetPositionOnRail(railT_);
+	outNearest = railEditor->FindNearestRail(footPosition,railEditor->GetActiveRailIndex());
 	if(outNearest.railIndex < 0){
 		return false;
 	}
 
 	// 水平方向(XZ平面)だけで見た、乗り換え先レールの最近傍点までの向きと距離
-	outToRailXZ = {outNearest.position.x - basePosition_.x, 0.0f, outNearest.position.z - basePosition_.z};
+	outToRailXZ = {outNearest.position.x - footPosition.x, 0.0f, outNearest.position.z - footPosition.z};
 	if(Length(outToRailXZ) > kSideRailSwitchMaxDistance){
 		return false;
 	}
 
 	// 高さが大きく違うレールには乗り換えない
-	return std::abs(outNearest.position.y - basePosition_.y) <= kSideRailSwitchMaxHeightDiff;
+	return std::abs(outNearest.position.y - footPosition.y) <= kSideRailSwitchMaxHeightDiff;
 }
 
 // 今のレールから飛び移れる並走レールが、左右どちらにあるかを求める

@@ -90,6 +90,21 @@ public:
 	void EmitGoalBreak(const Vector3& position);
 
 	/// <summary>
+	/// 雑魚敵を倒したときの演出(敵の体の色の破片・敵のインクのしぶき・閃光)
+	/// 的を壊したときより大きく速く飛び散らせ、体力のある相手を倒した手応えを見せる
+	/// </summary>
+	/// <param name="position">倒れた敵の体の中心</param>
+	void EmitEnemyBreak(const Vector3& position);
+
+	/// <summary>
+	/// 鍵の的を壊したときに、壊れた的から出てくるレールの始点へ向かって飛ぶ光の粒の筋
+	/// 粒ごとに着くまでの時間を変えて、的からレールへ光が流れていくように見せ、どのレールが出たかを目で追えるようにする
+	/// </summary>
+	/// <param name="from">壊れた鍵の的の座標</param>
+	/// <param name="to">出てくるレールの、管が伸び始める位置</param>
+	void EmitRailUnlockStreak(const Vector3& from,const Vector3& to);
+
+	/// <summary>
 	/// 最後のステージへ続く通路の壁が壊れたときの演出(ゴールの的を壊したときと同じ大きさで、破片だけを壁の色にする)
 	/// </summary>
 	/// <param name="position">壁の中心の座標</param>
@@ -300,6 +315,37 @@ private:
 	// ゴールの的を壊したときの閃光の大きさ・寿命
 	static constexpr float kGoalBreakFlashScale = 0.6f;
 	static constexpr float kGoalBreakFlashLife = 0.3f;
+	// 雑魚敵を倒したときの破片の数・速さ・上への速さ・大きさ・寿命・回転の速さ
+	// 敵は的より大きく体力もあるため、的を壊したとき(連鎖が一番続いたとき)より少し多く大きくする
+	static constexpr int kEnemyBreakShardCount = 16;
+	static constexpr float kEnemyBreakShardSpeedMin = 4.0f;
+	static constexpr float kEnemyBreakShardSpeedMax = 8.0f;
+	static constexpr float kEnemyBreakShardUpSpeed = 4.0f;
+	static constexpr float kEnemyBreakShardScaleMin = 0.1f;
+	static constexpr float kEnemyBreakShardScaleMax = 0.2f;
+	static constexpr float kEnemyBreakShardLifeMin = 0.7f;
+	static constexpr float kEnemyBreakShardLifeMax = 1.0f;
+	static constexpr float kEnemyBreakShardSpinMax = 18.0f;
+	// 雑魚敵を倒したときのしぶきの数・速さ・上への速さ・大きさ・寿命
+	static constexpr int kEnemyBreakDropletCount = 24;
+	static constexpr float kEnemyBreakDropletSpeedMin = 3.0f;
+	static constexpr float kEnemyBreakDropletSpeedMax = 7.0f;
+	static constexpr float kEnemyBreakDropletUpSpeed = 3.0f;
+	static constexpr float kEnemyBreakDropletScaleMin = 0.07f;
+	static constexpr float kEnemyBreakDropletScaleMax = 0.14f;
+	static constexpr float kEnemyBreakDropletLifeMin = 0.5f;
+	static constexpr float kEnemyBreakDropletLifeMax = 0.8f;
+	// 雑魚敵を倒したときの閃光の大きさ・寿命
+	static constexpr float kEnemyBreakFlashScale = 0.4f;
+	static constexpr float kEnemyBreakFlashLife = 0.18f;
+	// 鍵の的からレールへ飛ぶ光の粒の数・着くまでの時間(一番早い粒・一番遅い粒)・出す位置のばらつき・大きさ
+	// 着くまでの時間を粒ごとに少しずつずらし、的からレールへ光が流れる筋に見せる
+	static constexpr int kRailUnlockStreakCount = 20;
+	static constexpr float kRailUnlockStreakLifeMin = 0.25f;
+	static constexpr float kRailUnlockStreakLifeMax = 0.6f;
+	static constexpr float kRailUnlockStreakSpread = 0.25f;
+	static constexpr float kRailUnlockStreakScaleMin = 0.08f;
+	static constexpr float kRailUnlockStreakScaleMax = 0.14f;
 	// 壁の破片のうち、1つおきに暗くする割合(同じ色だけだと破片の重なりが見分けにくいため、明るさを2段階にする)
 	static constexpr float kBarrierShardShadeRate = 0.65f;
 	// 壁の破片の明るさを変える間隔(この数ごとに1つ暗くする)
