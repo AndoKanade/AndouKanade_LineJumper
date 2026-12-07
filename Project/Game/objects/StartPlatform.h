@@ -28,7 +28,6 @@ class PaintCanvas;
 /// クリアしたステージのゲートの前の床は、台のインクを消すたびにインクで塗り直し、どのステージをクリアしたか分かるようにする。
 /// 最後のステージへ続く通路には、ほかのステージに1枚ずつ壁を立ててふさぎ、そのステージをクリアすると壁が壊れる。
 /// 各ゲートの梁の上には、そのゲートのステージの番号の看板(STAGE 1〜3・FINAL)を台の内側へ向けて立て、台の真ん中から順番が分かるようにする。
-/// ゲートを選んでいる間は、まだクリアしていない一番小さい番号の、開けられるゲートの看板の上で「NEXT!」を跳ねさせ、次に遊ぶとよいゲートを示す。
 /// </summary>
 class StartPlatform{
 public:
@@ -167,7 +166,7 @@ public:
 	// 台とゲートの描画処理(不透明なもの)
 	void Draw();
 
-	// 足元の目印・出発の輪・ゲートの看板と「NEXT!」の描画処理(半透明なので、他の3Dオブジェクトの後に描く)
+	// 足元の目印・出発の輪・ゲートの看板の描画処理(半透明なので、他の3Dオブジェクトの後に描く)
 	void DrawEffects();
 
 	// 水平方向(XZ平面)で見て、指定した座標が台の上面の範囲に入っているか
@@ -369,10 +368,6 @@ private:
 	bool isLaunchRingActive_ = false;
 	// 出発の輪の中心
 	Vector3 launchRingPosition_ = {0.0f, 0.0f, 0.0f};
-	// 次に遊ぶとよいゲートの看板の上で跳ねさせる「NEXT!」
-	std::unique_ptr<Obj3D> nextMark_;
-	// 次に遊ぶとよいゲートの番号(-1: 無い。すべてクリアしたときなど)
-	int nextGateIndex_ = -1;
 
 	// 台の正方形の部分の一辺の長さの半分
 	static constexpr float kSquareHalfSize = 8.0f;
@@ -486,13 +481,6 @@ private:
 	// カメラのめり込み防止で看板を調べるときの、厚みの半分(看板は厚みの無い板なので、薄い箱として調べる)
 	// 下を向くとカメラが看板の高さまで上がるため、ゲートを通るときにカメラが看板を突き抜けて、看板が画面を覆わないようにする
 	static constexpr float kGateSignHalfDepth = 0.02f;
-	// 「NEXT!」の高さの半分と、画像の縦横比(横 ÷ 縦。同じスクリプトの「NEXT!」の画像と合わせる)
-	static constexpr float kNextMarkHalfHeight = 0.32f;
-	static constexpr float kNextMarkAspect = 2.0f;
-	// 看板の上の端から「NEXT!」の下の端までのすき間と、跳ねる高さ・速さ(1秒あたりの位相の進み、ラジアン)
-	static constexpr float kNextMarkGap = 0.05f;
-	static constexpr float kNextMarkBounceHeight = 0.18f;
-	static constexpr float kNextMarkBounceSpeed = 5.0f;
 
 	// 通路の壁の、台の上面の中央から後ろへの距離(壁の中心まで。並びはステージの番号と同じで、手前からステージ1・2・3の壁を並べる)
 	static constexpr float kBarrierDistances[kBarrierCount] = {8.6f, 9.4f, 10.2f};
