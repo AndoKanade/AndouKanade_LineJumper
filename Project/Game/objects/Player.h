@@ -17,7 +17,8 @@ class InkEffectManager;
 /// プレイヤー
 /// スタート台の上から始まり、台の上をWASDで自由に動いて、台と重なったレールの始点へ歩いて乗る(出発ゲートが閉じている間はゲートより先へ進めない)。
 /// レールに沿って自動で進み、レール上ではWASDで自由に動けない(射撃に専念させる)。
-/// レール上でジャンプするとレールに沿って進みながらその場で跳ね、A/Dを押しながらジャンプすると並走しているレールへ飛び移る。
+/// レール上でジャンプするとレールに沿って進みながらその場で跳ね、A/Dを押しながらジャンプすると並走しているレールへ飛び移る(跳ねている途中でも飛び移れる)。
+/// 跳ねている・飛び移っている途中に押したジャンプは、着地の直前に押したものだけ覚えておき、着地したフレームに受け付ける(先行入力)。
 /// スタート台から落下中にレールの真上でレールの高さを跨ぐと、そのレールに乗る。
 /// 体力を持ち、敵弾が当たると減る(被弾後は一定時間無敵)。
 ///
@@ -83,11 +84,12 @@ public:
 	void UpdateBasePose(const RailEditor* railEditor);
 
 	/// <summary>
-	/// 表示位置の計算とモデルの行列更新
+	/// 表示位置の計算とモデルの行列更新(着地・跳び上がりでの体のつぶれ・伸びもここで進める)
 	/// </summary>
 	/// <param name="cameraRotation">カメラの向き(体を照準の方向へ向けるために使う)</param>
 	/// <param name="hopHeight">タイトル中の跳ねの高さ(見た目だけに反映する)</param>
-	void UpdateTransform(const Vector3& cameraRotation,float hopHeight);
+	/// <param name="deltaTime">経過時間(秒。体のつぶれ・伸びを元の形へ戻すのに使う)</param>
+	void UpdateTransform(const Vector3& cameraRotation,float hopHeight,float deltaTime);
 
 	// 被弾後の無敵時間を進める
 	void UpdateInvincible(float deltaTime);
@@ -110,7 +112,8 @@ public:
 	/// 敵弾が当たったときの処理(無敵中でなければ体力を減らし、無敵時間を始める)
 	/// </summary>
 	/// <param name="damage">減らす体力の量</param>
-	void TakeDamage(float damage);
+	/// <returns>体力を減らしたときtrue(無敵中・体力が尽きているときはfalse。画面を揺らすのに使う)</returns>
+	bool TakeDamage(float damage);
 	/// <summary>
 	/// 敵のインクに浸かっている間などの、時間に応じて減り続けるダメージを受ける(無敵中でも減り、無敵時間は始めない)
 	/// </summary>
@@ -157,6 +160,8 @@ public:
 	bool IsOnRail() const;
 	// 足がレールに着いているかどうか(オンレール中で、跳ねている途中でも並走レールへ飛び移っている途中でもないときtrue)
 	bool IsGroundedOnRail() const;
+	// 並走レールへ飛び移れる状態かどうか(足がレールに着いているときと、レールの上で跳ねている途中に true。飛び移っている途中は false)
+	bool CanSwitchRail() const;
 
 	/// <summary>
 	/// 今のレールから飛び移れる並走レールが、左右どちらにあるかを求める(A/D+SPACE の案内を出すのに使う)
@@ -186,6 +191,7 @@ private:
 	// このクラスの中で宣言し、各状態からプレイヤーの位置・速度・レールの進行度を直接動かせるようにする
 	class State;
 	class RailRunState;
+	class RailAirborneState;
 	class RailHopState;
 	class RailSwitchState;
 	class OffRailState;
@@ -238,6 +244,9 @@ private:
 	// このフレームにレール・スタート台へ着地し、まだ着地のしぶきを出していないか
 	// (着地は移動の状態が決め、しぶきは足元の位置が決まる UpdateTransform() で出す)
 	bool isLandingPending_ = false;
+	// このフレームに跳び上がり(跳ねる・飛び移る・ジャンプ)、まだ体を伸ばし始めていないか
+	// (跳び上がりは移動の状態が決め、体の伸びは着地のつぶれと同じく UpdateTransform() で始める)
+	bool isTakeoffPending_ = false;
 
 	// プレイヤーの自立(ジャンプ+WASD移動)用の状態
 	// オフレール中の基準座標(オンレール中のレール上の座標に相当する、カメラ・プレイヤーの共通の基準点)
@@ -270,6 +279,10 @@ private:
 	Model::RevealStyle revealStyle_ = Model::RevealStyle::None;
 	float revealTimer_ = 0.0f;
 	float revealDuration_ = 0.0f;
+
+	// 体のつぶれ・伸びの強さ(正: 縦につぶれる、負: 縦に伸びる。0のときは変形しない)と、つぶれ・伸び始めてからの経過時間(秒)
+	float squashAmount_ = 0.0f;
+	float squashTimer_ = 0.0f;
 
 	// レールを進む速さを一時的に上げる倍率(かけ始め)と、元の速さへ戻りきるまでの時間・経過時間(秒)
 	float railBoostRate_ = 1.0f;
@@ -320,4 +333,19 @@ private:
 	static constexpr float kParabolaPeakScale = 4.0f;
 	// スタート台の上からレールへ歩いて乗れる、レールとの高さの差の最大値
 	static constexpr float kPlatformBoardHeightRange = 0.5f;
+	// レールの上で跳ねている・飛び移っている間に押した SPACE を覚えておく時間(秒)
+	// 着地の直前に押したものだけを着地したフレームに受け付け、早く押しすぎたものは捨てて思っていないジャンプにならないようにする
+	static constexpr float kJumpBufferTime = 0.15f;
+	// 並走レールへ飛び移っている途中に、飛ぶ方向へ体を傾ける最大の角度(ラジアン。約20度)
+	static constexpr float kRailSwitchLeanAngle = 0.35f;
+	// 飛び移るときに体を傾ける、水平方向に動く距離の下限(これより横へ動かない飛び移りは、傾ける向きが決まらないため傾けない)
+	static constexpr float kMinLeanOffset = 0.1f;
+	// 着地したときに体が縦につぶれる割合(0.25で、高さが一瞬 75% になる)
+	static constexpr float kLandingSquashAmount = 0.25f;
+	// 跳び上がったときに体が縦に伸びる割合(0.2で、高さが一瞬 120% になる)
+	static constexpr float kTakeoffStretchAmount = 0.2f;
+	// つぶれ・伸びから元の形へ戻るまでの時間(秒)
+	static constexpr float kSquashStretchDuration = 0.25f;
+	// 縦に縮んだ(伸びた)割合に対して、横へ広げる(細くする)割合(半分にすると、体のかさがおおよそ変わらない)
+	static constexpr float kSquashWidthRate = 0.5f;
 };

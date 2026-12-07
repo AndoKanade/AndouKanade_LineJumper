@@ -5,6 +5,8 @@
 #include "ModelManager.h"
 #include "CameraManager.h"
 #include "Camera.h"
+#include "InkEffectManager.h"
+#include <algorithm>
 #include <cmath>
 #include <string>
 
@@ -69,6 +71,10 @@ void Enemy::Reset(){
 	// 体力を最大値まで戻す
 	hp_ = maxHp_;
 
+	// 当たったときの変形・予備動作の光の粒も止める
+	hitPunch_.Reset();
+	chargeEmitTimer_ = 0.0f;
+
 	// 発射済みの弾をすべて未使用に戻し、発射間隔も初期化する
 	bulletPool_.Clear();
 
@@ -85,6 +91,8 @@ bool Enemy::TakeDamage(int damage){
 	}
 
 	hp_ -= damage;
+	// 体を一瞬つぶして戻し、当たったことを見せる
+	hitPunch_.Start();
 	if(hp_ <= 0){
 		hp_ = 0;
 		isAlive_ = false;
@@ -178,27 +186,63 @@ void Enemy::Update(const Vector3& playerPosition,float deltaTime){
 		rotationY_ = std::atan2(facingDirection.x,facingDirection.z);
 	}
 
+	// 撃つ前の予備動作の進み具合(0: していない 〜 1: 撃つ瞬間)
+	// 検知していて、撃つまでの残り時間が決めた時間を切ったら始め、撃った瞬間に次の攻撃の発射間隔へ戻るため 0 になる
+	float telegraphRate = 0.0f;
+	if(isDetectingPlayer_ && shotTimer_ < kTelegraphTime){
+		telegraphRate = 1.0f - (std::max)(shotTimer_,0.0f) / kTelegraphTime;
+	}
+
+	// 予備動作の間は、周りから光の粒を体へ吸い込ませ、撃つ瞬間に体へ届くようにする(ボスの予備動作と同じ見せ方)
+	if(telegraphRate > 0.0f && inkEffect_){
+		const Model::BoundingSphere bodySphere = GetHitSphere();
+		chargeEmitTimer_ += deltaTime;
+		while(chargeEmitTimer_ >= kChargeEmitInterval){
+			chargeEmitTimer_ -= kChargeEmitInterval;
+			inkEffect_->EmitBossCharge(bodySphere.center,bodySphere.radius,shotTimer_);
+		}
+	} else{
+		chargeEmitTimer_ = 0.0f;
+	}
+
+	// 当たったときにつぶした体を元の形へ戻していく
+	hitPunch_.Update(deltaTime);
+
 	// 描画用オブジェクトへ反映する
 	if(obj_){
 		obj_->SetTranslate(position_);
 		obj_->SetRotate({0.0f, rotationY_, 0.0f});
-		obj_->SetScale({kScale, kScale, kScale});
+		// 予備動作の間は、撃つ直前へ向けて体をふくらませる(進み具合の2乗で、撃つ直前に一気にふくらませる)
+		// 弾が当たった直後は、体を一瞬つぶして戻す(モデルの原点が足元のため、足は地面から離れない)
+		// どちらも見た目だけで、当たり判定は GetHitSphere() で元の大きさのまま求める
+		const float telegraphScale = 1.0f + kTelegraphScaleRate * telegraphRate * telegraphRate;
+		const float widthScale = kScale * telegraphScale * hitPunch_.GetWidthRate();
+		const float heightScale = kScale * telegraphScale * hitPunch_.GetHeightRate();
+		obj_->SetScale({widthScale, heightScale, widthScale});
 
 		// 枠の力が付いている間は、体をその枠の色と白の間で点滅させる(付いていないときはいつもの赤)
-		// 大きさを変えると当たり判定の球も変わるため、色だけで見せる
+		// 大きさの変化は予備動作・当たったときに使うため、色だけで見せる
 		if(Model::Material* material = obj_->GetMaterial()){
+			Vector4 bodyColor = kEnemyColor;
 			if(hasPower_){
 				powerPulseTimer_ += deltaTime;
 				const float flashRate = kPowerFlashRate * (1.0f - std::cos(powerPulseTimer_ * kPowerPulseSpeed)) * 0.5f;
-				material->color = {
+				bodyColor = {
 					Lerp(powerColor_.x,kPowerFlashColor.x,flashRate),
 					Lerp(powerColor_.y,kPowerFlashColor.y,flashRate),
 					Lerp(powerColor_.z,kPowerFlashColor.z,flashRate),
 					Lerp(powerColor_.w,kPowerFlashColor.w,flashRate),
 				};
-			} else{
-				material->color = kEnemyColor;
 			}
+
+			// 予備動作の間は、撃つ直前へ向けてだんだん白く光らせる(枠の力の点滅より優先して見せる)
+			const float telegraphColorRate = kTelegraphColorRate * telegraphRate * telegraphRate;
+			material->color = {
+				Lerp(bodyColor.x,kTelegraphColor.x,telegraphColorRate),
+				Lerp(bodyColor.y,kTelegraphColor.y,telegraphColorRate),
+				Lerp(bodyColor.z,kTelegraphColor.z,telegraphColorRate),
+				Lerp(bodyColor.w,kTelegraphColor.w,telegraphColorRate),
+			};
 		}
 
 		// アクティブカメラが切り替わっても正しく描画されるよう毎フレーム同期
@@ -248,12 +292,24 @@ int Enemy::CheckHitToPlayer(const Model::BoundingSphere& playerSphere){
 }
 
 // 当たり判定用に、モデルから求めたワールド座標系の境界球を取得
-// 本体の行列はUpdate()の最後で更新されるため、Update()後に呼べば現在の位置・向き・大きさが反映される
+// 予備動作のふくらみ・当たったときのつぶれは見た目だけにするため、表示の行列ではなく、表示スケール・今の位置と向きから求める
+// (体はY軸回転だけで向きを変えるため、モデルの境界球の中心も同じ向きへ回す。変形していないときの表示の行列から求めた球と同じになる)
 Model::BoundingSphere Enemy::GetHitSphere() const{
-	if(!obj_){
+	const Model* model = obj_?obj_->GetModel():nullptr;
+	if(!model){
 		return {position_, 0.0f};
 	}
-	return obj_->GetWorldBoundingSphere();
+
+	const Model::BoundingSphere& localSphere = model->GetBoundingSphere();
+	const Vector3 scaledCenter = localSphere.center * kScale;
+	const float cosY = std::cos(rotationY_);
+	const float sinY = std::sin(rotationY_);
+	const Vector3 rotatedCenter = {
+		scaledCenter.x * cosY + scaledCenter.z * sinY,
+		scaledCenter.y,
+		-scaledCenter.x * sinY + scaledCenter.z * cosY
+	};
+	return {position_ + rotatedCenter, localSphere.radius * kScale};
 }
 
 // 発射済みで生存している弾の数を取得(デバッグ表示用)

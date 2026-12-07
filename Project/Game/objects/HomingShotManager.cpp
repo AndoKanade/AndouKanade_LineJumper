@@ -158,7 +158,7 @@ void HomingShotManager::SelectTargets(const Vector3& playerPosition,const Matrix
 	std::vector<std::pair<float,AimTarget>> candidates;
 	float distance = 0.0f;
 	for(int i = 0; i < targets.GetTotalCount(); ++i){
-		if(!targets.IsTargetAlive(i) || isTargeted(i)){
+		if(!targets.IsTargetShootable(i) || isTargeted(i)){
 			continue;
 		}
 		if(isInReach(targets.GetTargetPosition(i),distance)){
@@ -258,7 +258,7 @@ int HomingShotManager::CountPathObstacles(const std::array<Vector3,4>& controlPo
 
 	int obstacleCount = 0;
 	for(int i = 0; i < targets.GetTotalCount(); ++i){
-		if((!aim.isGoal && !aim.isEnemy && i == aim.index) || !targets.IsTargetAlive(i)){
+		if((!aim.isGoal && !aim.isEnemy && i == aim.index) || !targets.IsTargetShootable(i)){
 			continue;
 		}
 		if(passesNear(targets.GetTargetPosition(i),targets.GetTargetMaxHitRadius(i))){
@@ -341,7 +341,9 @@ void HomingShotManager::Update(float deltaTime,TargetManager& targets,GoalTarget
 			} else{
 				isHit = targets.DestroyTarget(shot.target.index);
 			}
-			if(!isHit && inkEffect_){
+			if(isHit){
+				hasHit_ = true;
+			} else if(inkEffect_){
 				inkEffect_->EmitInkSplash(position,direction,kPopSplashCount);
 			}
 			shot.isAlive = false;
@@ -359,6 +361,13 @@ void HomingShotManager::Update(float deltaTime,TargetManager& targets,GoalTarget
 
 		UpdateShotTransform(shot,position,direction);
 	}
+}
+
+// 前に呼んでから、着いた弾が当たったか
+bool HomingShotManager::ConsumeHit(){
+	const bool hasHit = hasHit_;
+	hasHit_ = false;
+	return hasHit;
 }
 
 // 1発が当たったときに与えるダメージを、倍率を掛けて求める

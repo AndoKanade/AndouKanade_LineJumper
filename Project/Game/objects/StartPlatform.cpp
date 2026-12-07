@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <numbers>
 
 // StartPlatformのうち、台とゲートの本体(部品の生成と配置・ゲートの開閉・通路の壁・毎フレームの動きと描画)をまとめたファイル
 // インクを塗る処理はStartPlatformInk.cpp、範囲の判定とカメラ用のレイ判定はStartPlatformCollision.cppにある
@@ -33,6 +34,20 @@ namespace{
 	static_assert(std::size(kGatePillarCanvasNames) == kPillarCount,"柱の塗りテクスチャの名前と柱の数が合っていない");
 	// 目印・出発の輪に使う、輪の画像を貼った板(-1〜1で上向き。tools/generate_start_stage_assets.py で生成する)
 	const std::string kRingModelPath = "StartPlatform/ring.obj";
+	// ゲートの看板(STAGE 1〜3・FINAL)と「NEXT!」の画像を貼った板(-1〜1で +Z 向き。tools/generate_gate_sign_assets.py で生成する)
+	// 看板の並びはゲート(ステージ)の番号と同じ
+	const std::string kGateSignModelPaths[] = {
+		"StartPlatform/gateSign1.obj",
+		"StartPlatform/gateSign2.obj",
+		"StartPlatform/gateSign3.obj",
+		"StartPlatform/gateSign4.obj",
+	};
+	static_assert(std::size(kGateSignModelPaths) == StageInfo::kStageCount,"ゲートの看板の数とステージの数が合っていない");
+	const std::string kNextMarkModelPath = "StartPlatform/gateNext.obj";
+	// 看板・「NEXT!」を、ゲートから出ていく向きと反対(台の内側)へ向けるために、ゲートの向きに足す回転(半回転)
+	constexpr float kInwardFacingYawOffset = std::numbers::pi_v<float>;
+	// 看板・「NEXT!」の色(画像の色をそのまま出す)
+	constexpr Vector4 kSignColor = {1.0f, 1.0f, 1.0f, 1.0f};
 
 	// 台の色(レールのピンクや雲の白と見分けやすい灰色)
 	constexpr Vector4 kPlatformColor = {0.55f, 0.6f, 0.68f, 1.0f};
@@ -82,6 +97,10 @@ void StartPlatform::Initialize(Obj3dCommon* objCommon){
 	ModelManager::GetInstance()->LoadModel(kGatePillarModelPath);
 	ModelManager::GetInstance()->LoadModel(kGateBeamModelPath);
 	ModelManager::GetInstance()->LoadModel(kRingModelPath);
+	for(const std::string& signModelPath : kGateSignModelPaths){
+		ModelManager::GetInstance()->LoadModel(signModelPath);
+	}
+	ModelManager::GetInstance()->LoadModel(kNextMarkModelPath);
 
 	// 色は変わらないものが多いため、生成時に一度設定しておく
 	auto createObj = [objCommon](const std::string& modelPath,const Vector4& color){
@@ -99,6 +118,15 @@ void StartPlatform::Initialize(Obj3dCommon* objCommon){
 			material->alphaCutoff = kTranslucentAlphaCutoff;
 		}
 		return ring;
+	};
+	// 看板・「NEXT!」は文字を読みやすくするため光源の影響を受けずに画像の色のまま出し、角の丸みの透明な部分も捨てずに描いて縁をなめらかにする
+	auto createSign = [&createObj](const std::string& modelPath){
+		auto sign = createObj(modelPath,kSignColor);
+		SetUnlit(*sign);
+		if(Model::Material* material = sign->GetMaterial()){
+			material->alphaCutoff = kTranslucentAlphaCutoff;
+		}
+		return sign;
 	};
 
 	// 台の本体(正方形の部分と通路)はインクで塗れるようにする(前のシーンで塗ったインクが残っているため消しておく)
@@ -138,7 +166,9 @@ void StartPlatform::Initialize(Obj3dCommon* objCommon){
 		gate.bar = createObj(kPlatformModelPath,kBarColor);
 		gate.marker = createRing();
 		gate.departurePad = createRing();
+		gate.sign = createSign(kGateSignModelPaths[gateIndex]);
 	}
+	nextMark_ = createSign(kNextMarkModelPath);
 	// 通路の壁は、どのステージの壁か分かるようステージごとの色にする
 	for(int i = 0; i < kBarrierCount; ++i){
 		barriers_[i] = createObj(kPlatformModelPath,kBarrierColors[i]);
@@ -186,6 +216,13 @@ void StartPlatform::PlaceParts(){
 			UpdatePart(*gate.frames[i],gate,{pillarOffsetX * kPillarSides[i], kPillarSize.y * kHalf, 0.0f},kPillarSize);
 		}
 		UpdatePart(*gate.frames.back(),gate,{0.0f, kPillarSize.y + kBeamHeight * kHalf, 0.0f},{kGateHalfWidth + kGateHalfWidth, kBeamHeight, kBeamDepth});
+
+		// 看板は梁の上に、台の内側(プレイヤーが近づいてくる側)へ文字を向けて立てる(動かないため、ここで行列を求めておく)
+		// 板は -1〜1 なので、高さの半分と、それに縦横比を掛けた幅の半分をそのままスケールにする
+		gate.sign->SetTranslate(GateToWorld(gate,{0.0f, kGateSignCenterHeight, 0.0f}));
+		gate.sign->SetRotate({0.0f, gate.yaw + kInwardFacingYawOffset, 0.0f});
+		gate.sign->SetScale({kGateSignHalfHeight * kGateSignAspect, kGateSignHalfHeight, 1.0f});
+		gate.sign->Update();
 	}
 
 	// 通路の壁も動かないため、ここで行列を求めておく(通路の幅いっぱいをふさぐ)
@@ -395,6 +432,26 @@ void StartPlatform::Update(float deltaTime){
 		gate.marker->Update();
 	}
 
+	// 次に遊ぶとよいゲートは、まだクリアしていない一番小さい番号の、開けられるゲートにする
+	// (順番に遊んでもらうための目安で、ほかのゲートも今まで通り選べる。最後のステージは壁がすべて壊れるまで選ばない)
+	nextGateIndex_ = -1;
+	for(int gateIndex = 0; gateIndex < kGateCount; ++gateIndex){
+		if(!StageInfo::clearedStages[gateIndex] && IsGateSelectable(gateIndex)){
+			nextGateIndex_ = gateIndex;
+			break;
+		}
+	}
+	// 「NEXT!」は、そのゲートの看板の上で、床で弾むように跳ねさせる(sin 波の絶対値で、下の端で向きを変える)
+	if(nextGateIndex_ >= 0){
+		const Gate& nextGate = gates_[nextGateIndex_];
+		const float signTop = kGateSignCenterHeight + kGateSignHalfHeight;
+		const float bounce = std::fabs(std::sin(markerTimer_ * kNextMarkBounceSpeed)) * kNextMarkBounceHeight;
+		nextMark_->SetTranslate(GateToWorld(nextGate,{0.0f, signTop + kNextMarkGap + kNextMarkHalfHeight + bounce, 0.0f}));
+		nextMark_->SetRotate({0.0f, nextGate.yaw + kInwardFacingYawOffset, 0.0f});
+		nextMark_->SetScale({kNextMarkHalfHeight * kNextMarkAspect, kNextMarkHalfHeight, 1.0f});
+		nextMark_->Update();
+	}
+
 	// 出発の輪は勢いよく広がりながら薄くなって消える
 	if(isLaunchRingActive_){
 		launchRingTimer_ += deltaTime;
@@ -437,15 +494,23 @@ void StartPlatform::Draw(){
 	}
 }
 
-// 足元の目印と出発の輪の描画処理
+// 足元の目印・出発の輪・ゲートの看板の描画処理
 void StartPlatform::DrawEffects(){
 	// 目印は、どれかのゲートを開け始めたら役目を終えるので消す。まだ開けられないゲートの目印は出さない
+	// 「NEXT!」も、ゲートを選んでいる間だけ出す
 	if(!isGateOpening_){
 		for(int gateIndex = 0; gateIndex < kGateCount; ++gateIndex){
 			if(IsGateSelectable(gateIndex)){
 				DrawWithActiveCamera(*gates_[gateIndex].marker);
 			}
 		}
+		if(nextGateIndex_ >= 0){
+			DrawWithActiveCamera(*nextMark_);
+		}
+	}
+	// 看板は角の丸みが半透明なので、目印と同じく不透明な3Dオブジェクトの後に描く
+	for(Gate& gate : gates_){
+		DrawWithActiveCamera(*gate.sign);
 	}
 	if(launchRing_ && isLaunchRingActive_){
 		DrawWithActiveCamera(*launchRing_);

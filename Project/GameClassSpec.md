@@ -251,12 +251,14 @@ Game/
 | ゴールの的 | ゴールのレール（Rail Editor の「Goal Rail」を ON にしたレール。ステージ1は Rail 5）に乗ると、ゴールの的（GoalTarget）が現れてプレイヤーの先を並走する。ゴールのレールは終点でレールから外れず止まるため、壊すまで撃ち続けられる（ほかのレールの終点ではレールから外れて落ちる） |
 | 中ボス | ステージ3（`StageInfo::kMidBossStageIndex`）では、ゴールのレールに乗ってもゴールの的を出さず、代わりに中ボス（MidBoss）が現れて先を飛びながら撃ってくる。現れた瞬間に「撃ちまくれ!!!」を出し、体力はボスの体力ゲージ（1形態目の色）に出す。中ボスの弾のダメージ・攻撃の速さには、雑魚敵と同じく敵に付いた枠の力が効き、敵に力が付いた瞬間は中ボスにも力が吸い込まれる演出を出して、敵の側のカットインを出す。倒したらゴールの的を壊したときと同じ流れ（大きな破片・ヒットストップ・大ジャンプ）でクリアにする。落ちてやり直したときは体力満タンの出ていない状態に戻す |
 | ボス戦 | 最後のステージ（ステージ4）では、ゲートからのレールの終点で輪（ループするレール）へ自動で飛び移り、輪の中心のボス（Boss）の周りを回りながら撃つ。輪に乗った瞬間に照準がボスへ向く（`RailCamera::TurnAimToward()`）。輪に乗っている間だけボスが攻撃する。輪に乗っている間は、ゲートからのレールを出ていない状態（点線）にする。ボスを倒すと、体が震えて小さな破片を出し続け、1.2 秒後に大きく弾けて消えて「STAGE CLEAR!」を出し、倒してから 3.4 秒後に結果を書き込んでクリア画面へ移る。残機を減らしてやり直すときはボスの体力を残し（弾は消す）、Play に入り直したとき・R キー・Edit へ戻ったときに1形態目の満タンへ戻す |
-| プレイヤーの体力 | 最大 100 の連続した値。雑魚敵の弾は `enemyBulletDamage`、ボスの弾は種類ごとのダメージを受ける（同時に複数当たっても一番大きい 1 回分だけ）。最後にダメージを受けてから `hpRegenStartDelay` 秒たつと、1 秒あたり `hpRegenSpeed` ずつ戻る（プレイ可能な間だけ進む）。0 で残機が 1 つ減る |
+| プレイヤーの体力 | 最大 100 の連続した値。雑魚敵の弾は `enemyBulletDamage`、ボスの弾は種類ごとのダメージを受ける（同時に複数当たっても一番大きい 1 回分だけ）。最後にダメージを受けてから `hpRegenStartDelay` 秒たつと、1 秒あたり `hpRegenSpeed` ずつ戻る（プレイ可能な間だけ進む）。0 で残機が 1 つ減る。体力が減った瞬間は、画面を小さく揺らす（幅 0.1・0.25 秒、ヒットストップなし。`ScreenImpact::TriggerIfStronger()`。無敵中で減らなかったときは揺らさない） |
+| 当たった手応え | 弾（サブウェポンの弾も）が何かに当たったフレームは、レティクルにヒットマーカーを出す（`Reticle::NotifyHit()`。的を壊した・雑魚敵を倒した・ゴールの的を壊した・中ボスやボスを倒したときは赤い倒したときのマーカー）。雑魚敵を倒した瞬間は、0.05 秒のヒットストップと小さな揺れ（幅 0.08・0.2 秒）を入れる（`TriggerIfStronger()` なので、続いている大きな揺れは打ち消さない） |
+| 鍵の的の光の筋 | 鍵の的を壊してレールが出たフレームに、壊れた的から、出たレールの管が伸び始める位置（`RailEditor::GetGrowingTubeTip()`）へ光の粒の筋を飛ばす（`InkEffectManager::EmitRailUnlockStreak()`）。同じレールの鍵の的がまだ残っていてレールが出ないときは飛ばさない |
 | クリア | ゴールの的の体力を 0 にして壊したら（ステージ3は中ボスを倒したら）ステージクリア。普通の的より派手な破片（`InkEffectManager::EmitGoalBreak()`）を出し、0.2 秒のヒットストップ・画面の揺れ・的を中心にした放射ブラーをかける。そのまま `ReturnJump` を始め、1.2 秒待つ間は破片・しぶきを 0.3 倍のスローにする。跳び上がった瞬間に「STAGE CLEAR!」を出す。スタート台に着地したら、ステージ1〜3なら `RestartFromReturnJump()` でスタート台の上から始め直し（次のステージのゲートを選べる）、最後のステージはゴールの的を置かず、ボスを倒すとクリア画面へ移る（的を全部壊すことはクリアの条件にしない）。プレイ会用の設定でも流れは同じで、ステージ1をクリアすると大ジャンプでスタート台へ戻り、クリア画面へは移らない |
 | 復活の見せ方 | 落下リスタート・残機を減らしたやり直し・コンティニューで始めるときは、透明な体がだんだん元に戻る見せ方にする（`Player::StartReveal()`、0.8 秒）。暗転が明けてから進める。見せ方は Edit モードの「GameScene Debug」パネルの「Respawn Reveal」で、Stripes（細い横じまだけ見えている状態から、しまが太くなってすき間が埋まる）と Sweep（光る境界線が下から上へ通り、線より下だけ見える）から選ぶ。「Preview Respawn Reveal」でその場で確認できる。選んだものは調整項目 `respawnRevealStyle` に入り、Global Variables の Save で保存する（初期値は Stripes） |
 | やられ演出 | 残機が 0 になったら、すぐには切り替えず `StartDefeat()` を呼ぶ。自機が敵のインク（ピンク）になって弾け（`InkEffectManager::EmitDefeatBurst()`）、一瞬動きを止めて（0.15 秒）画面を揺らし、自機を中心に放射ブラーをかける。自機は描かず、操作・判定は止め、敵とインクの演出は 0.35 倍のスローで動かす。カメラはその場に止まる |
 | ゲームオーバー | やられ演出が始まってから 1.4 秒たったら（`UpdateDefeat()`）、暗いインクが垂れる演出（`InkDrip`）で GAMEOVER へ移る |
-| 当たり判定 | すべてモデルの頂点から求めた境界球（`Model::BoundingSphere`）同士の重なりで判定する。プレイヤー・敵本体はワールド行列で変換した球（`Obj3D::GetWorldBoundingSphere()`）、弾・的は現在座標と表示スケールから求めた球を使う |
+| 当たり判定 | すべてモデルの頂点から求めた境界球（`Model::BoundingSphere`）同士の重なりで判定する。プレイヤーはワールド行列で変換した球（`Obj3D::GetWorldBoundingSphere()`）、雑魚敵は今の位置・向きと表示スケール 0.4 から求めた球（予備動作・当たったときの変形は含めない）、弾・的は現在座標と表示スケール（的は狙えている・いないの大きさ）から求めた球を使う |
 
 - レール移動・ジャンプ・体力などプレイヤーの仕様は Player、カメラと照準の仕様は RailCamera、弾の仕様は PlayerBulletManager、的の仕様は TargetManager を参照。
 
@@ -603,7 +605,9 @@ Edit モードの Global Variables パネル、または `resource/GlobalVariabl
 | 往復移動 | 基準座標を中心に、往復方向へ片側 5.0 まで、速度 3.0 で往復する |
 | 検知 | プレイヤーとの距離が 25.0 以内なら検知中とし、プレイヤーの方を向く。検知していない間は進行方向を向く |
 | 攻撃 | 検知中だけ撃つ。1 回撃つごとに、単発 → 3 方向拡散 → 追尾弾 の順で切り替える。撃ち方は State パターンで、攻撃ごとのクラス（`objects/EnemyAttackState.h/.cpp`。`EnemyAttackState` を継承）に任せる。各攻撃は撃ち方（`Fire()`）・発射間隔（`GetShotInterval()`）・次の攻撃（`CreateNext()`）を持つ |
-| 体力 | 最大値は配置エディターで敵ごとに設定する（下限 1）。0 になると撃破され、描画されなくなる |
+| 体力 | 最大値は配置エディターで敵ごとに設定する（下限 1）。0 になると撃破され、描画されなくなる（破片・しぶき・閃光は EnemyManager が出す） |
+| 予備動作 | 検知中に、撃つまでの残りが 0.4 秒（`kTelegraphTime`）を切ったら、撃つ瞬間へ向けて体を最大 1.25 倍にふくらませ、色を白へ最大 80% 寄せる（どちらも進み具合の2乗）。0.06 秒ごとに、ボスと同じ光の粒（`EmitBossCharge`）を体へ吸い込ませ、撃つ瞬間に届くようにする。枠の力の点滅より白く光らせる方を優先する |
+| 当たったとき | 弾が当たるたびに体を一瞬つぶして戻す（`HitPunch`。モデルの原点が足元のため足は浮かない） |
 | 撃破後 | 発射済みの弾は消えずに飛び続ける |
 
 #### 攻撃の種類
@@ -629,7 +633,8 @@ Edit モードの Global Variables パネル、または `resource/GlobalVariabl
 | `CheckHitToPlayer(playerSphere)` | 敵弾とプレイヤーの当たり判定。弾の境界球とプレイヤーの境界球が重なったら弾を消し、その数を返す |
 | `SetBasePosition` / `SetPatrolDirection` / `SetMaxHp` | 配置エディターの編集を反映する |
 | `GetPosition` / `IsAlive` / `GetHp` / `GetMaxHp` | 状態の取得 |
-| `GetHitSphere()` | 本体のモデルから求めたワールド座標系の境界球を取得する（当たり判定用） |
+| `GetHitSphere()` | 本体のモデルの境界球を、今の位置・向き（Y軸回転）と表示スケール 0.4 で置いた球を取得する（当たり判定用。予備動作のふくらみ・当たったときのつぶれは含めない） |
+| `SetInkEffect(inkEffect)` | 撃った弾の軌跡の粒と、予備動作の光の粒を出す演出を設定する |
 | `IsDetectingPlayer` / `GetActiveBulletCount` | デバッグ表示用の取得 |
 
 ### Player（`objects/Player.h/.cpp`）
@@ -641,12 +646,13 @@ Edit モードの Global Variables パネル、または `resource/GlobalVariabl
 | 状態 | 内容 | 次の状態 |
 | --- | --- | --- |
 | `RailRunState` | レールの上を足を着けて進む | SPACE で `RailHopState`、A / D（輪では W / S も）+ SPACE で並走レールがあれば `RailSwitchState` |
-| `RailHopState` | レールに沿って進みながらその場で跳ねる（跳ねている高さを持つ） | レールの高さまで戻ったら `RailRunState`（そのフレームの SPACE も受け付ける） |
-| `RailSwitchState` | 並走レール・終点で飛び移る先のレールへ 0.4 秒かけて山なりに寄せる（寄せ始めのずれを持つ） | 寄せ終わったら `RailRunState` |
+| `RailHopState` | レールに沿って進みながらその場で跳ねる（跳ねている高さを持つ） | 跳ねている途中に A / D（輪では W / S も）+ SPACE で並走レールがあれば `RailSwitchState`（空中から飛び移る）。レールの高さまで戻ったら `RailRunState`（そのフレームの SPACE と、覚えておいた SPACE も受け付ける） |
+| `RailSwitchState` | 並走レール・終点で飛び移る先のレールへ 0.4 秒かけて山なりに寄せる（寄せ始めのずれを持つ）。飛ぶ方向へ体を傾ける | 寄せ終わったら `RailRunState`（そのフレームの SPACE と、覚えておいた SPACE も受け付ける） |
 | `PlatformState` | スタート台の上を歩く（端から落ちないよう押し戻す） | SPACE・台の端から出たら `FallState`、台と重なったレールの上まで歩いたら `RailRunState` |
 | `FallState` | レールの外でジャンプ・落下する（ゴール以外のレールの終点から飛び出したときもこの状態） | 台の上面に着地したら `PlatformState`、レールに着地したら `RailRunState` |
 
 - `PlatformState` と `FallState` は、WASD 移動・重力・着地判定を共通の `OffRailState` にまとめてある。
+- `RailHopState` と `RailSwitchState` は、着地の処理と先行入力（空中で押した SPACE を `kJumpBufferTime`（0.15 秒）だけ覚えておき、着地したフレームに受け付ける。早く押しすぎたものは捨てる）を共通の `RailAirborneState` にまとめてある。
 - 跳ねている高さ・飛び移り中のずれは、今の状態が `GetRailOffset()` で返し、`UpdateBasePose()` でレール上の位置に足す。
 
 #### 仕様
@@ -656,9 +662,10 @@ Edit モードの Global Variables パネル、または `resource/GlobalVariabl
 | 見た目 | `Player/player.obj`（インクタンクを背負いブラスターを構えたキャラクター、黄色）、スケール 0.3 |
 | レール移動 | `railT_`（0〜1）を「制御点ごとの Speed × `railSpeed` × 経過時間」で進める。終端（1.0）で止まる。跳ねている間・飛び移っている間は 0.3 倍の速さで進む。ループするレールでは、進行度が 1 を越えたら越えた分を残して 0 へ回り、進み続ける。終点で飛び移る先のレール（`RailEditor::FindEndTransfer()`）が決めてあるレールでは、終点で並走レールへの飛び移りと同じ動きでそのレールへ移る。外から倍率を掛けられる（`SetRailSpeedRate()`。ボスの2形態目で使う） |
 | 表示位置 | 基準位置（オンレール中はレール上の点、オフレール中は自由移動の座標）にそのまま立たせる |
-| 体の向き | カメラの左右の向き（照準の方向）。レールが傾いていても体は直立させる |
+| 体の向き | カメラの左右の向き（照準の方向）。レールが傾いていても体は直立させる。並走レールへ飛び移っている間だけ、飛ぶ方向（水平）へ頭を倒すように傾ける（飛び始めと着地で 0、真ん中で最大 0.35 ラジアン。`kRailSwitchLeanAngle`） |
+| 体のつぶれ・伸び | 着地したフレームに縦へ 25% つぶれ（`kLandingSquashAmount`）、跳び上がったフレーム（跳ねる・飛び移る・台の上でのジャンプ）に縦へ 20% 伸び（`kTakeoffStretchAmount`）、0.25 秒で少し行き過ぎてから元の形に戻る。横は縦の変化の半分だけ逆に変える。足元を中心に変形する。当たり判定の境界球はモデルの行列から求めるため、変形・傾きに合わせて少し動く |
 | 弾を撃ち出す位置 | 表示位置から 0.35 上（胸の高さ）。`GetMuzzlePosition()` で取得する |
-| レール上のジャンプ | SPACE でレールに沿って進みながらその場で跳ねる（初速 5.0、重力 9.8。最高点は約 1.28m で、スタート台のゲートの柱（1.4m）を超えない。2026-12-06 に 6.0 から下げた）。A / D を押しながら SPACE で、押した方向の並走レール（水平 8.0・高さ 3.0 以内）へ 0.4 秒かけて山なりに飛び移る。ループするレールの上では、W / S（カメラの前・後ろ）でも飛び移れる（輪の中心を見ていると、隣の輪が前後に来るため） |
+| レール上のジャンプ | SPACE でレールに沿って進みながらその場で跳ねる（初速 5.0、重力 9.8。最高点は約 1.28m で、スタート台のゲートの柱（1.4m）を超えない。2026-12-06 に 6.0 から下げた）。A / D を押しながら SPACE で、押した方向の並走レール（水平 8.0・高さ 3.0 以内。跳ねている途中も、跳ねている高さを含まない足元のレールの位置から測る）へ 0.4 秒かけて山なりに飛び移る。跳ねている途中でも空中から飛び移れる。ループするレールの上では、W / S（カメラの前・後ろ）でも飛び移れる（輪の中心を見ていると、隣の輪が前後に来るため） |
 | スタート台の上の移動 | WASD で、カメラ基準の水平方向へ 5.0 で動く。SPACE でジャンプ |
 | レールに乗る | 台と重なったレールの始点へ歩く（高さの差 0.5 以内）か、落下中に「水平距離が `kOnRailHorizontalThreshold`（1.0）以内」かつ「前フレームより下へレールの高さを跨いだ」ら乗る |
 | 体力 | 最大 100（`playerMaxHp`）の連続した値。敵弾が当たると弾のダメージの分だけ減り、1 秒間は無敵になる。被弾位置に火花パーティクルを出す。最後にダメージを受けてから `hpRegenStartDelay` 秒たつと、1 秒あたり `hpRegenSpeed` ずつ戻る |
@@ -671,9 +678,9 @@ Edit モードの Global Variables パネル、または `resource/GlobalVariabl
 | `Reset()` | レール先頭・オンレール・体力満タンの状態に戻す |
 | `UpdateRailProgress(railEditor, isGameplayActive, deltaTime)` | プレイ可能かつオンレール中、かつ終端未到達のときだけレールを進める |
 | `UpdateBasePose(railEditor)` | オンレール / オフレールに応じて、カメラ・プレイヤーの共通の基準位置と基準向きを求める |
-| `UpdateTransform(cameraRotation, hopHeight)` | 表示位置と体の向きを求め、モデルの行列を更新する。タイトル中の跳ね（`hopHeight`）は見た目だけに反映する |
+| `UpdateTransform(cameraRotation, hopHeight, deltaTime)` | 表示位置と体の向き（飛び移っている間の傾きを含む）を求め、モデルの行列を更新する。着地・跳び上がりでの体のつぶれ・伸びもここで始めて進める（GameScene は枠の選択などでゆっくりにした経過時間 `worldDeltaTime` を渡す）。タイトル中の跳ね（`hopHeight`）は見た目だけに反映する |
 | `UpdateInvincible(deltaTime)` | 無敵時間を進める |
-| `TakeDamage(damage)` | 無敵中でなければ体力を `damage` 減らし、無敵時間を始める |
+| `TakeDamage(damage)` | 無敵中でなければ体力を `damage` 減らし、無敵時間を始める。減らしたら true を返す（GameScene が画面を揺らすのに使う） |
 | `TakeContinuousDamage(damagePerSecond, deltaTime)` | 時間に応じて減り続けるダメージを受ける（無敵中でも減り、無敵時間は始めない。ボスが塗った輪に乗っている間に使う） |
 | `UpdateRegeneration(deltaTime)` | 体力の自然回復を進める |
 | `SetRailSpeedRate(rate)` | レールを進む速さに掛ける倍率を設定する |
@@ -687,6 +694,7 @@ Edit モードの Global Variables パネル、または `resource/GlobalVariabl
 | `GetMuzzlePosition()` | 弾を撃ち出す位置の取得 |
 | `HasReachedGoal` / `IsDead` | ゴールのレール（`RailEditor::IsGoalRail()`）の終点で止まったか（ゴール以外のレールは終点で `UpdateRailProgress` がレールから外すため、ゴールのレールでだけ true になる。止まっている間はレールを塗らない）/ ゲームオーバーの判定用 |
 | `IsGroundedOnRail()` | オンレールで足がレールに着いているか（跳ねている・飛び移っている途中は false。足元のしぶきに使う） |
+| `CanSwitchRail()` | 並走レールへ飛び移れる状態か（足がレールに着いているとき・跳ねている途中は true。飛び移り方の案内を出すかに使う） |
 | `GetHpRate()` | 体力の残りの割合（体力の表現に使う） |
 | `GetRailT` / `IsOnRail` / `GetFreeVelocityY` / `GetHp` / `GetMaxHp` / `GetInvincibleTimer` | デバッグ表示用の取得 |
 
@@ -711,6 +719,7 @@ Edit モードの Global Variables パネル、または `resource/GlobalVariabl
 | `SetLandingHandler(handler)` | 弾が面に着いたかを調べてインクを塗る処理を渡す |
 | `Move(deltaTime)` | 移動と生存時間の更新 |
 | `CheckHit(sphere)` | 指定した境界球に重なる弾を 1 発探し、見つかればその弾を消して true を返す |
+| `ConsumeHit()` | 前に呼んでから弾が何か（的・敵・ゴールの的・ボス・枠）に当たったかを返し、記録を消す（ヒットマーカー用） |
 | `UpdateTransforms()` | 飛んでいる弾の描画用の行列を更新する |
 | `Draw()` / `Clear()` | 描画 / すべての弾を未使用に戻す |
 | `GetDamage()` | 弾 1 発のダメージ量を取得する |
@@ -737,7 +746,10 @@ Edit モードの Global Variables パネル、または `resource/GlobalVariabl
 | `SetInkEffect(inkEffect)` | 軌跡の粒・しぶきを出す演出を設定する |
 | `Fire(playerPosition, cameraForward, viewProjection, targets, goalTarget)` | 狙う的を選んで3発撃つ。撃ったら true（狙える的が無い・弾が足りないときは false） |
 | `Update(deltaTime, targets, goalTarget)` | 弾を進め、着いた弾の的を壊す・ゴールの的の体力を減らす（`TargetManager::Update()` の後、`GoalTarget::Update()` の前に呼ぶ） |
+| `ConsumeHit()` | 前に呼んでから、着いた弾が的・ゴールの的・雑魚敵に当たったかを返し、記録を消す（ヒットマーカー用） |
 | `Draw()` / `Clear()` | 飛んでいる弾を描画する / すべて消す |
+
+- 狙う的・よける進路で見る的は、生きていて近づいて現れている的だけ（`TargetManager::IsTargetShootable()`）。
 
 ### InkTank（`objects/InkTank.h/.cpp`）
 
@@ -763,7 +775,9 @@ Edit モードの Global Variables パネル、または `resource/GlobalVariabl
 | 項目 | 内容 |
 | --- | --- |
 | 見た目 | `Bullseye/bullseye.obj`（同心円の模様の円盤）、スケール 0.4（狙えているときは 0.6）。模様の面を常にカメラへ向ける |
-| 照準判定 | 「カメラ → 的」の向きとカメラの前方ベクトルのなす角が `aimHitAngle` 以内なら狙えている。的が大きくなり、レティクルの中心ドットが赤くなる |
+| 照準判定 | 「カメラ → 的」の向きとカメラの前方ベクトルのなす角が `aimHitAngle` 以内で、弾の届く距離（レティクルの線の上の的と同じ奥行きの点までの、手元からの距離が `PlayerBulletManager::GetRange()` 以内）にあれば狙えている。的が大きくなり（当たり判定も同じ大きさ）、レティクルの中心ドットも赤くなる（Reticle を参照）。遠くの的は合わせても大きくならない |
+| 狙えたときの拡大 | 見た目の大きさは、狙えている・いないの大きさ（0.6 / 0.4）へばね（強さ 400・減衰 20。臨界減衰の半分）で追わせ、弾むように大きくなり、外れたら弾むように戻す。当たり判定は今までどおり、狙えている・いないの大きさをそのまま使う |
+| 現れ方 | Play 中は、カメラから 30（鍵の的は 40。目印・案内を出す 35 より遠く）まで近づいた的を、0.35 秒で 0 から弾むように大きくして現れさせる。現れる前は描かず、狙えず、弾も当たらず、サブウェポンも狙わない。一度現れたら離れても消さず、`Reset()` で現れる前に戻す。Edit モードでは全部の的をすぐに出す |
 | 命中 | 弾と的の境界球が重なったら撃破し、火花パーティクルを出す。壊れた位置は `GetDestroyedPositions()` で受け取れる（GameScene が破片・しぶきの演出と連鎖数の加算に使う） |
 | 鍵の的 | 壊すと出るレール（`unlockRailIndex`）を持つ的。普通の的の 1.5 倍の大きさにし、±12% で脈打たせて目を引く（当たり判定も同じ大きさ）。普通の的と同じ円盤に、明るい水色の輪・濃い青の真ん中・黄色い鍵の絵の画像を貼ったモデル（`Bullseye/keyTarget.obj`。画像は `tools/generate_key_target_texture.py` で生成）で描き、Target Editor の的の一覧に (Key: Rail N) と出す。同じレールを指定した的をすべて壊すとそのレールが出る |
 
@@ -772,14 +786,15 @@ Edit モードの Global Variables パネル、または `resource/GlobalVariabl
 | `Initialize(Obj3dCommon*, paramGroup)` | 調整項目 `aimHitAngle` の登録、TargetEditor の生成（全ステージの配置を読み込む） |
 | `UpdateEditor()` | TargetEditor を更新し、個数・座標を的のリストに反映する。個数が変わったときだけ生成・削除する |
 | `SetStageIndex(stageIndex)` | TargetEditor を指定のステージに切り替え、的のリストをそのステージの配置にして、すべて復活させる |
-| `Update(cameraPosition, cameraForward, bullets)` | 照準判定・弾との当たり判定・行列の更新。いずれかの的を狙えていれば true を返す |
+| `Update(cameraPosition, cameraForward, muzzlePosition, bullets, deltaTime)` | 照準判定・弾との当たり判定・行列の更新。`muzzlePosition`（手元）と弾の射程で、弾の届く距離にあるかを測る。いずれかの的を狙えていれば true を返す |
 | `FindAimedTarget(cameraPosition, cameraForward, minDistance, outPosition, outDistance)` | レティクルで狙えている的のうち、カメラの前方に沿った距離が `minDistance` 以上で一番近いものの位置と距離を返す（弾を撃つ点の奥行きを、その的に合わせるのに使う） |
 | `Reset()` / `Draw()` | 全ての的を復活させる / 生存している的を描画する |
 | `GetAliveStates()` / `RestoreAliveStates(aliveStates)` | 的ごとの生存状態を取得する / 取得した状態に戻す（チェックポイント用） |
 | `FillLockedRails(lockedRails)` | 生きている鍵の的が指定しているレールに true を入れる（範囲外のレールの指定は無視する） |
-| `IsTargetAlive(index)` / `GetTargetPosition(index)` / `GetTargetMaxHitRadius(index)` | 指定した的が生きているか / 中心の座標 / 見た目が一番大きくなったとき（狙えている・鍵の的が一番ふくらんだとき）の当たり判定の半径（サブウェポンの狙う的・よける進路を決めるのに使う） |
+| `IsTargetShootable(index)` / `GetTargetPosition(index)` / `GetTargetMaxHitRadius(index)` | 指定した的が生きていて近づいて現れているか / 中心の座標 / 見た目が一番大きくなったとき（狙えている・鍵の的が一番ふくらんだとき）の当たり判定の半径（サブウェポンの狙う的・よける進路を決めるのに使う） |
 | `DestroyTarget(index)` | サブウェポンの弾が着いた的を壊し、壊れた位置を `GetDestroyedPositions()` に足す（`Update()` の後に呼ぶ）。生きていて壊したら true |
 | `GetDestroyedPositions()` | 直前の `Update()` で壊れた的の座標の一覧を取得する |
+| `GetUnlockedRails()` | 直前の `Update()` と、その後の `DestroyTarget()` で壊れた鍵の的の座標と、出たレールの番号の一覧を取得する（鍵の的からレールへ光の筋を飛ばすのに使う） |
 | `GetTotalCount()` / `GetDestroyedCount()` | 的の総数 / 壊された的の数を取得する |
 | `ConsumeFocusRequest(outPosition)` | Target Editor で Focus の操作があれば、選択中の的の位置を返す（GameScene が俯瞰カメラを寄せる） |
 
@@ -795,8 +810,8 @@ Edit モードの Global Variables パネル、または `resource/GlobalVariabl
 | 見た目 | 普通の的と同じ円盤に、王冠ととげの付いた白黒の画像を貼った `Bullseye/goalTarget.obj`（`tools/generate_goal_target_texture.py` で生成。明るい部分を白にして、下の色がそのまま乗るようにした）、スケール 1.0（普通の的の 2.5 倍）。模様の面を常にカメラへ向ける。色は体力が満タンのとき黄色（1, 0.85, 0.2）で、減った割合に合わせて赤（1, 0.2, 0.25）へ近づける |
 | 並走 | プレイヤーの進行度から、レールに沿って `goalTargetAheadDistance` 先の位置に置く。長い距離を一度に進めると曲がったところでずれるため、1.0 ずつ進めて実際に進んだ距離を引いていく。終点を越える分は、終点の進行方向へまっすぐ伸ばす（プレイヤーが終点で止まっても、的は先に離れたまま） |
 | 高さ・揺れ | レールから `goalTargetHeight` 上に置き、左右に幅 2.0、上下に幅 0.8 で、違う速さでゆっくり揺らす |
-| 命中 | 弾と境界球が重なるたびに、弾のダメージ分の体力を減らし、火花パーティクルを出す。体力は `goalTargetMaxHp`（`Reset()` で読み直す） |
-| 狙い | レティクルの方向が当たり判定の球を通れば狙えているとし、レティクルを赤くし、弾をその奥行きへ向けて撃つ（敵と同じ判定） |
+| 命中 | 弾と境界球が重なるたびに、弾のダメージ分の体力を減らし、火花パーティクルを出し、円盤を一瞬つぶして戻す（`HitPunch`。当たり判定の大きさは変えない）。体力は `goalTargetMaxHp`（`Reset()` で読み直す） |
+| 狙い | レティクルの方向が当たり判定の球を通れば狙えているとし、弾をその奥行きへ向けて撃つ（敵と同じ判定）。弾の届く距離にあればレティクルを赤くする |
 | 出し入れ | ゴールのレールに乗っている間だけ並走する。乗っていないとき（跳ねて落ちたときなど）はその場に留める。`Reset()` で出ていない状態に戻す |
 
 | 関数 | 内容 |
@@ -817,11 +832,12 @@ Edit モードの Global Variables パネル、または `resource/GlobalVariabl
 | 項目 | 内容 |
 | --- | --- |
 | 見た目 | `Boss/boss.obj`（球の体にとげと一つ目を付けた仮のモデル。`tools/generate_boss_assets.py` で生成）。体の半径は表示スケール（`scale`）と同じ。一つ目をプレイヤーへ向け、上下にゆっくり揺れる |
-| 当たり判定 | 体の球だけ（とげには当たらない）。レティクルの方向が球を通ればレティクルを赤くし、弾を体の手前の面の奥行きへ向けて撃つ |
+| 当たり判定 | 体の球だけ（とげには当たらない）。レティクルの方向が球を通れば、弾を体の手前の面の奥行きへ向けて撃つ。弾の届く距離にあればレティクルを赤くする |
 | 体力 | 形態ごとに持つ（1形態目 `phase1Hp`、2形態目 `phase2Hp`）。色は体力が満タンのとき 1形態目が黄色・2形態目が紫で、減った割合に合わせて赤へ近づく |
 | 形態の切り替わり | 1形態目の体力が尽きると、倒れずに2形態目へ変わる。体力を2形態目の最大値に戻し、撃った弾を消し、`phaseChangeDuration` 秒かけて `phase2Rise` だけ上へ浮き上がる。この間は弾が当たらず、攻撃もしない |
 | 攻撃 | プレイヤーが輪に乗っている間だけ、1 回の攻撃のあと `attackInterval`（2形態目は `phase2AttackInterval`）秒待って次を撃つ。1形態目は 連射 → 扇 → 追尾弾、2形態目は 連射 → 輪の塗り返し → 扇 → 追尾弾 → 輪の塗り返し |
 | 予備動作 | 弾を撃つ前の `telegraphTime` 秒、体をふくらませて白く光らせ、撃った瞬間に戻す（連射の2発目以降と輪の塗り返しでは行わない。当たり判定の大きさは変えない） |
+| 当たったとき | 弾が当たるたびに体を一瞬つぶして戻す（`HitPunch`。予備動作のふくらみに掛け合わせる。当たり判定の大きさは変えない） |
 | 先読み | 前のフレームからの移動量でプレイヤーの水平方向の速さを求め、弾が届くころの位置を狙う（`leadRate` で強さを変える）。レールの上で跳ねると進みが遅くなるので避けられる |
 | 2形態目のレール | 内側の輪（`phase2RailIndex` のレール）が現れ、輪を回る速さが `phase2RailSpeedRate` 倍になる（どちらも GameScene がボスの状態を読んで反映する） |
 
@@ -877,7 +893,8 @@ Edit モードの Global Variables パネル、または `resource/GlobalVariabl
 | 見た目 | ボスと同じ `Boss/boss.obj` を、スケール `scale`（1.6）で出す。色は体力が満タンのとき緑（0.35, 0.95, 0.55）で、減った割合に合わせて赤（1, 0.2, 0.25）へ近づく。一つ目をプレイヤーへ向ける |
 | 先を飛ぶ | プレイヤーの進行度から、レールに沿って `aheadDistance` 先の位置に置く（ゴールの的と同じ求め方。終点を越える分は終点の進行方向へまっすぐ伸ばすため、プレイヤーが終点で止まった後も先に浮かんだまま撃ち続ける）。レールから `height` 上に置き、左右に幅 2.5、上下に幅 0.6 で、違う速さでゆっくり揺らす。高さは、戦っている間に出る枠（高さ 1.6・上下の幅 1.1）より上にして、中ボスを狙った弾が枠に当たりにくくしている。枠はプレイヤーの 14 先に出るため、出た直後は中ボスより奥にあり、近づくと中ボスの手前に来る |
 | 攻撃 | ボスの1形態目と同じく 連射 → 扇 → 追尾弾 の順で、1 回の攻撃のあと `attackInterval` 秒待って次を撃つ。撃つ前の `telegraphTime` 秒は体をふくらませて白く光らせ、光の粒を吸い込ませる。先読みの仕方もボスと同じ。プレイヤーがゴールのレールに乗っていて、プレイ可能な間だけ攻撃する |
-| 当たり判定・狙い | 体の球だけ（とげには当たらない）。レティクルの方向が球を通ればレティクルを赤くし、弾を体の手前の面の奥行きへ向けて撃つ。サブウェポン（Q）の狙いには入れていない（ボスと同じ） |
+| 当たり判定・狙い | 体の球だけ（とげには当たらない）。レティクルの方向が球を通れば、弾を体の手前の面の奥行きへ向けて撃つ。弾の届く距離にあればレティクルを赤くする。サブウェポン（Q）の狙いには入れていない（ボスと同じ） |
+| 当たったとき | 弾が当たるたびに体を一瞬つぶして戻す（`HitPunch`。ボスと同じ） |
 | 倒したとき | 体力が 0 になったら撃った弾を消して体を描かなくなる。破片・ヒットストップ・大ジャンプは GameScene がゴールの的を壊したときと同じ処理で出す |
 
 | 関数 | 内容 |
@@ -930,10 +947,25 @@ Edit モードの Global Variables パネル、または `resource/GlobalVariabl
 | `SetStageIndex(stageIndex)` | EnemyEditor を指定のステージに切り替え、敵のリストをそのステージの配置にして、すべて初期状態に戻す |
 | `Update(playerPosition, deltaTime)` | 全ての敵を更新する |
 | `CheckHitToPlayer(playerSphere)` | 全ての敵の弾とプレイヤーの当たり判定。命中した弾の合計数を返す |
-| `CheckHitByBullets(bullets)` | プレイヤーの弾と敵本体の当たり判定。当たった敵の体力を減らし、火花パーティクルを出す |
+| `CheckHitByBullets(bullets)` | プレイヤーの弾と敵本体の当たり判定。当たった敵の体力を減らし、火花パーティクルを出す。倒したら、体の中心から破片・しぶき・閃光（`InkEffectManager::EmitEnemyBreak()`）を出す（サブウェポンの `DamageEnemy()` も同じ） |
+| `ConsumeDefeated()` | 前に呼んでから敵を倒したかを返し、記録を消す（GameScene が倒した瞬間の揺れ・ヒットマーカーに使う） |
 | `FindAimedEnemy(cameraPosition, cameraForward, minDistance, outPosition, outDistance)` | カメラの前方へ伸ばした線が当たり判定の球を通る敵のうち、カメラの前方に沿った距離が `minDistance` 以上で一番手前のものの中心と距離を返す（弾を撃つ点の奥行きを、その敵に合わせるのに使う） |
 | `Reset()` / `Draw()` | 全ての敵を初期状態に戻す / 描画する |
 | `ShowDebugInfo()` | 生存数・弾の数・体ごとの体力を表示する（ImGui がある構成のみ） |
+
+### HitPunch（`objects/HitPunch.h`）
+
+弾が当たるたびに体を一瞬つぶし、少し行き過ぎてから元の形に戻す変形。見た目の大きさに掛ける倍率だけを返し、当たり判定には使わない。Enemy・GoalTarget・Boss・MidBoss が持つ。
+
+| 項目 | 内容 |
+| --- | --- |
+| 変形 | 当たった瞬間に高さを 85%（`kSquashAmount` 0.15）にし、横・奥行きは縮んだ割合の半分だけ広げる。0.18 秒（`kDuration`）で `EaseOutBack` で戻す（少し縦に伸びすぎてから収まる） |
+| 連射 | 当たるたびに最初からやり直す。連射の間隔（0.1 秒）より戻る時間が長いため、当て続けると震えて見える |
+
+| 関数 | 内容 |
+| --- | --- |
+| `Start()` / `Reset()` / `Update(deltaTime)` | 一番つぶれた形から戻し始める / 止める / 戻していく |
+| `GetHeightRate()` / `GetWidthRate()` | 縦 / 横・奥行きの大きさに掛ける倍率 |
 
 ### Ground（`objects/Ground.h/.cpp`）
 
@@ -975,6 +1007,8 @@ Edit モードの Global Variables パネル、または `resource/GlobalVariabl
 | 足元の目印 | `StartPlatform/ring.obj`（輪の画像を貼った板） | 各ゲートの 0.9 手前に置く黄色の輪（半径 0.5）。点滅させ、どれかのゲートを開け始めたら消す。まだ開けられないゲートには出さない |
 | 出発台の目印 | 同上 | 開けたゲートの 1.6 先に置く黄色の輪（半径 0.7）。出発台を使う演出のときだけ、ゲートが開いてから演出を始めるまで点滅させる |
 | 出発の輪 | 同上 | レールに乗り込んだ瞬間に足元から広げる黄色の輪。0.6 秒で半径 0.3 から 2.4 まで広がりながら消える |
+| ゲートの看板 | `StartPlatform/gateSign1.obj`〜`gateSign4.obj`（画像を貼った板。`tools/generate_gate_sign_assets.py` で生成） | 各ゲートの梁の上（すき間 0.05）に、幅 3.2・高さ 0.8 の看板を、台の内側へ文字を向けて立てる。「STAGE 1」「STAGE 2」「STAGE 3」「FINAL」の白い文字で、縁の色はステージ1〜3が通路の壁と同じ色（オレンジ・水色・紫）、最後のステージは赤。光源の影響を受けない。カメラのめり込み防止では厚み 0.04 の箱として調べる |
+| NEXT! | `StartPlatform/gateNext.obj`（同上） | ゲートを選んでいる間（どのゲートも開け始めていない間）、まだクリアしていない一番小さい番号の、開けられるゲート（`IsGateSelectable()`）の看板の上で、黄色い「NEXT!」（幅 1.28・高さ 0.64）を高さ 0.18 で跳ねさせる。ほかのゲートも今まで通り選べる。最後のステージは壁がすべて壊れてから付く。すべてクリアしたときは出さない |
 
 - プレイヤーの開始位置は、上面の真ん中。
 - 各ステージのレールの始点は、ゲートの先の辺から 1.5 手前（`GetRailStartPosition(gateIndex)`）に置く。正面 (1.7, 0, 0)、右 (-4.8, 0, -6.5)、左 (-4.8, 0, 6.5)、後ろ (-19.3, 0, 0)。ステージ1のレールは今の位置のままでこの位置に合う。
@@ -985,7 +1019,7 @@ Edit モードの Global Variables パネル、または `resource/GlobalVariabl
 
 | 関数 | 内容 |
 | --- | --- |
-| `Initialize(Obj3dCommon*)` | 台・ゲート・目印・輪のモデルの生成と、決まった位置への配置 |
+| `Initialize(Obj3dCommon*)` | 台・ゲート・目印・輪・看板のモデルの生成と、決まった位置への配置 |
 | `ResetGate()` / `BeginOpenGate(gateIndex)` / `IsGateOpened()` | ゲートをすべて閉じる（選んでいるゲートは今のステージのゲートに戻す）/ 指定したゲートを開け始める / 開ききったか |
 | `GetSelectedGateIndex()` | 開けている（最後に開けた）ゲートの番号 |
 | `GetRailStartPosition(gateIndex)` / `GetGateDirection(gateIndex)` | そのゲートの先のステージの、レールの始点を置く位置 / ゲートから出ていく向き |
@@ -1024,6 +1058,8 @@ Edit モードの Global Variables パネル、または `resource/GlobalVariabl
 | `EmitLaunchBurst(position, count)` | 出発の合図に、しぶきを高く打ち上げる（落ちたところにインクの跡が残る） |
 | `EmitDefeatBurst(position)` | やられ演出で、自機が敵のインク（ピンク）になって全方向へ弾け飛ぶしぶき（48 粒）と閃光。しぶきは何かに着いても塗らない |
 | `EmitGoalBreak(position)` | ゴールの的を壊したときの演出。普通の的と同じ作りで、破片 24（大きさ 0.2〜0.4）・しぶき 40（大きさ 0.1〜0.2）・閃光 1（大きさ 0.6）にし、速く遠くまで長く飛ばす |
+| `EmitEnemyBreak(position)` | 雑魚敵を倒したときの演出。破片 16（敵の赤・暗い灰色・白、大きさ 0.1〜0.2）・敵のインク（ピンク）のしぶき 24（大きさ 0.07〜0.14。何かに着いても塗らない）・閃光 1（大きさ 0.4） |
+| `EmitRailUnlockStreak(from, to)` | 鍵の的からレールの管が伸び始める位置へ飛ぶ光の粒 20 個（ボスの予備動作と同じ種類、鍵の的の輪と同じ水色）。着くまでの時間を 0.25〜0.6 秒で粒ごとにずらし、寿命が尽きる瞬間にちょうど着く速さで飛ばして、的からレールへ光が流れる筋に見せる |
 | `SetLandingHandler(handler)` | しぶきが面に着いたかを調べてインクを塗る処理を渡す（塗る半径はしぶきの大きさの 6 倍） |
 | `Update(deltaTime)` / `Draw()` | 移動・回転・縮小・寿命の更新 / 描画 |
 
@@ -1087,6 +1123,7 @@ Edit モードの Global Variables パネル、または `resource/GlobalVariabl
 | 関数 | 内容 |
 | --- | --- |
 | `Trigger(hitStopDuration, shakeAmplitude, shakeDuration)` | ヒットストップと揺れを始める（前の衝撃は上書きする） |
+| `TriggerIfStronger(hitStopDuration, shakeAmplitude, shakeDuration)` | 今の揺れ（残り時間で弱めた幅）より強いときだけ揺れを起こし直す。ヒットストップは長い方を残す（雑魚敵を倒した・プレイヤーが被弾した瞬間の小さな衝撃に使い、続いている大きな揺れを打ち消さない） |
 | `Update(float)` / `Reset()` | 進める / 止める |
 | `IsHitStopping()` / `IsShaking()` | ヒットストップ中か / 揺れている最中か |
 | `GetShakeOffset(right, up)` | カメラに足す揺れのずれ（時間とともに弱まる） |
@@ -1123,13 +1160,22 @@ Edit モードの Global Variables パネル、または `resource/GlobalVariabl
 
 ### Reticle（`UI/Reticle.h/.cpp`）
 
-画面中央固定のレティクル。外枠（`Reticle/reticleOutline.png`）と中心ドット（`Reticle/reticle.png`）の 2 枚構成で、どちらも 48 × 48。
+画面中央固定のレティクル。外枠（`Reticle/reticleOutline.png`）と中心ドット（`Reticle/reticle.png`）の 2 枚構成で、どちらも 48 × 48。弾が当たった瞬間は、中心のまわりに「×」のヒットマーカー（`Reticle/hitMarker.png`、`tools/generate_hit_marker.py` で生成）を一番上に重ねて出す。
+
+| ヒットマーカー | 大きさ | 出す時間 | 色 |
+| --- | --- | --- | --- |
+| 当てただけ | 56 × 56 | 0.2 秒 | 白 |
+| 倒した | 72 × 72 | 0.4 秒 | 赤（1, 0.25, 0.2） |
+
+- 出た瞬間は 1.5 倍の大きさで、経過時間の割合の2乗で元の大きさへ縮める。出す時間の 40% を過ぎたら薄くしていく。
+- 倒したときのマーカーを出している間は、当てただけのマーカーで上書きしない。
 
 | 関数 | 内容 |
 | --- | --- |
 | `Initialize(SpriteCommon*)` | スプライトを生成し、画面中央に置く |
-| `Update()` | 行列の更新 |
-| `SetAiming(bool)` | 狙えているときは中心ドットを赤、それ以外は白にする |
+| `Update(deltaTime)` | 行列の更新と、ヒットマーカーを縮めて薄くしていく |
+| `SetAiming(bool)` | 狙えているときは中心ドットを赤、それ以外は白にする。GameScene は、レティクルの線の上で狙えているもの（的・雑魚敵・ゴールの的・ボス・中ボス）のうち一番手前のもの（`FindNearestAimedDistance()`。弾を撃つ点の奥行きと同じ求め方）を選び、手元からその撃つ点までが弾の射程（`PlayerBulletManager::GetRange()`、10）以内のときだけ true を渡す。遠くのものに合わせただけでは赤くしない |
+| `NotifyHit(isKill)` | 弾が当たったことを知らせ、ヒットマーカーを最初から出す（`isKill` が true なら倒したときのマーカー） |
 | `Draw()` | スプライト共通の描画前処理を行ってから描画する |
 
 ### InkGauge（`UI/InkGauge.h/.cpp`）
@@ -1148,7 +1194,7 @@ Edit モードの Global Variables パネル、または `resource/GlobalVariabl
 
 | 表示 | 位置 | 内容 |
 | --- | --- | --- |
-| 残機 | 左上 | `UI/lifeIcon.png` を残機の最大値の数だけ並べ、減った分は暗く半透明にする |
+| 残機 | 左上 | `UI/lifeIcon.png` を残機の最大値の数だけ並べ、減った分は暗く半透明にする。残機が減ったときは、失ったアイコンを 0.25 秒赤く左右に震わせてから、左右の半分（テクスチャの 32 × 64 ずつ）に割り、左右へ離しながら回して跳ね上げ、0.6 秒で落として薄くして消す（割れた後の場所は暗いアイコン）。やり直しの暗転中は待たせ、画面が見えるようになってから割る。一度に2つ減ったときは1つずつ割る。残機が増えたとき（やり直し）はすぐに合わせる |
 | 壊した的の数 | 右上 | 下地（`UI/panel.png`）の上に標的のアイコンと「壊した数/総数」 |
 | 連鎖数 | 壊した的の数の下 | オレンジの吹き出し（`UI/comboBubble.png`）に「+N」。増えた瞬間に弾み、途切れる直前に薄くなる |
 
@@ -1157,7 +1203,7 @@ Edit モードの Global Variables パネル、または `resource/GlobalVariabl
 | 関数 | 内容 |
 | --- | --- |
 | `Initialize(SpriteCommon*)` | テクスチャの読み込みとスプライトの生成 |
-| `Update(lives, maxLives, destroyedCount, totalCount, combo)` | 表示内容の更新 |
+| `Update(lives, maxLives, destroyedCount, totalCount, combo, canPlayLifeLoss, deltaTime)` | 表示内容の更新。`canPlayLifeLoss` が false の間は残機のアイコンを割り始めない（GameScene は暗転中でないかを渡す） |
 | `Draw()` | スプライト共通の描画前処理を行ってから描画する |
 
 ### KeyTargetMarker（`UI/KeyTargetMarker.h/.cpp`）
@@ -1178,7 +1224,7 @@ Edit モードの Global Variables パネル、または `resource/GlobalVariabl
 鍵の的を壊して出たレールへ飛び移れるときに、そのレールがある側の画面の端に出す「A + SPACE」「D + SPACE」の案内（`UI/railSwitchLeft.png`・`railSwitchRight.png`。`tools/generate_rail_switch_prompt.py` で生成）。どちらのキーを押せばよいかを考えずに済むよう、レールがある側に、その向きのキーだけを出す。
 
 - 左は画面の幅の 20%、右は 80% の位置、高さ 55% に 432 × 168 で出す。0.6〜1 の濃さで点滅させ、飛び移る向きへ 10 ピクセル揺らす。出すときは 0.12 秒で濃くし、消すときは 0.25 秒で薄くする。
-- GameScene は、足がレールに着いていて（`Player::IsGroundedOnRail()`）、飛び移れる並走レールがあり（`Player::FindSideRailDirection()`。距離 8.0・高さの差 3.0 以内で真横。飛び移る処理と同じ条件）、それが鍵の的で出るレール（`TargetManager::IsKeyRail()`）で、今回のプレイでまだ乗っていない（`riddenRails_`）ときに、その側を渡す。乗ったレールの記録は、やり直しとステージの切り替えで消す。
+- GameScene は、飛び移れる状態で（`Player::CanSwitchRail()`。足がレールに着いているか、跳ねている途中）、飛び移れる並走レールがあり（`Player::FindSideRailDirection()`。距離 8.0・高さの差 3.0 以内で真横。飛び移る処理と同じ条件）、それが鍵の的で出るレール（`TargetManager::IsKeyRail()`）で、今回のプレイでまだ乗っていない（`riddenRails_`）ときに、その側を渡す。乗ったレールの記録は、やり直しとステージの切り替えで消す。
 - 最初にこの案内を出したときだけ、GameScene がゲームをゆっくりにする（`UpdateRailSwitchSlow()`）。レールを進む・飛び移り・敵・弾・ゴールの的・連鎖数・しぶきに渡す経過時間を 0.25 倍にし（`worldDeltaTime`）、カメラ（照準）とキーの入力は通常の速さのままにする。飛び移る（案内が消える）か、飛び移れなくなるか、実際の時間で 3 秒たったら戻す。速さは指数的に切り替える（`kRailSwitchSlowSharpness` 12）。タイトルから始め直すまで、もう一度はしない。
 
 | 関数 | 内容 |

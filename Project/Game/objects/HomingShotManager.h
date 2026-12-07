@@ -64,6 +64,9 @@ public:
 	/// <param name="enemies">着いた弾が体力を減らす雑魚敵</param>
 	void Update(float deltaTime,TargetManager& targets,GoalTarget& goalTarget,EnemyManager& enemies);
 
+	// 前に呼んでから、着いた弾が的・ゴールの的・雑魚敵に当たったか(1回読むと消える。ヒットマーカーを出すのに使う)
+	bool ConsumeHit();
+
 	// 飛んでいる弾を描画する
 	void Draw();
 
@@ -169,6 +172,9 @@ private:
 	// 与えるダメージの倍率と、次の弾へ持ち越すダメージの端数
 	float damageRate_ = 1.0f;
 	float damageCarry_ = 0.0f;
+
+	// ConsumeHit() で読まれるまでに、着いた弾が当たったか
+	bool hasHit_ = false;
 
 	// 1回に撃つ弾の数
 	static constexpr int kShotsPerVolley = 3;

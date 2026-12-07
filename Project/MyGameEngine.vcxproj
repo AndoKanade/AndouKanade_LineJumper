@@ -443,6 +443,7 @@ if not defined GITHUB_ACTIONS if exist "$(WindowsSdkDir)bin\$(TargetPlatformVers
     <ClInclude Include="Game\objects\FrameKind.h" />
     <ClInclude Include="Game\objects\StageResult.h" />
     <ClInclude Include="Game\objects\StageInfo.h" />
+    <ClInclude Include="Game\objects\HitPunch.h" />
     <ClInclude Include="Game\objects\ContinuePoint.h" />
     <ClInclude Include="Game\UI\StageHUD.h" />
     <ClInclude Include="Game\UI\StageClearUI.h" />

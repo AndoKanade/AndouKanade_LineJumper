@@ -11,6 +11,21 @@ void ScreenImpact::Trigger(float hitStopDuration,float shakeAmplitude,float shak
 	shakeElapsed_ = 0.0f;
 }
 
+// 今の揺れより強いときだけ揺れを起こし直す
+// 今の揺れの幅は、GetShakeOffset() と同じく残り時間の割合の2乗で弱めた値で比べる
+void ScreenImpact::TriggerIfStronger(float hitStopDuration,float shakeAmplitude,float shakeDuration){
+	const float remainingHitStop = hitStopTimer_;
+	float currentAmplitude = 0.0f;
+	if(shakeTimer_ > 0.0f && shakeDuration_ > 0.0f){
+		const float remainRate = shakeTimer_ / shakeDuration_;
+		currentAmplitude = shakeAmplitude_ * remainRate * remainRate;
+	}
+	if(shakeAmplitude >= currentAmplitude){
+		Trigger(hitStopDuration,shakeAmplitude,shakeDuration);
+	}
+	hitStopTimer_ = (std::max)(remainingHitStop,hitStopDuration);
+}
+
 // 衝撃を止めて、何もしていない状態に戻す
 void ScreenImpact::Reset(){
 	hitStopTimer_ = 0.0f;

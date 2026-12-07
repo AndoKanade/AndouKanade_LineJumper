@@ -359,8 +359,8 @@ void GameScene::Update(){
 	// 太陽の光の向き・色・明るさを調整項目の最新値で更新する
 	sun_->Update();
 
-	// レティクルの更新
-	reticle_->Update();
+	// レティクルの更新(ヒットマーカーは実際の時間で消していく)
+	reticle_->Update(kDeltaTime);
 
 	// レールエディターの更新
 	if(railEditor_){

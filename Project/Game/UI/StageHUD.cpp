@@ -4,6 +4,8 @@
 #include "TextureManager.h"
 #include "WinAPI.h"
 #include "objects/ComboCounter.h"
+#include <algorithm>
+#include <cmath>
 
 namespace{
 	// 数字(0〜9, +, /)を横一列に並べたテクスチャ
@@ -19,6 +21,12 @@ namespace{
 
 	// 左上を基準点にするためのアンカー
 	constexpr Vector2 kTopLeftAnchor = {0.0f, 0.0f};
+	// 割れた残機アイコンの半分の数と、左半分・右半分の番号
+	constexpr size_t kLifeHalfCount = 2;
+	constexpr size_t kLeftHalfIndex = 0;
+	// 半分の大きさ・位置を求めるための割合
+	constexpr float kHalfRate = 0.5f;
+	constexpr float kQuarterRate = 0.25f;
 }
 
 StageHUD::StageHUD() = default;
@@ -48,6 +56,14 @@ void StageHUD::Initialize(SpriteCommon* spriteCommon){
 	targetIcon_ = createSprite(kTargetIconTexture,{kTargetIconSize, kTargetIconSize},kCenterAnchor);
 	comboBubble_ = createSprite(kComboBubbleTexture,kBubbleSize,kCenterAnchor);
 
+	// 割れた残機アイコンは、テクスチャの左半分・右半分を切り出し、それぞれの中心で回す
+	const Vector2 halfTextureSize = {kLifeIconTextureSize.x * kHalfRate, kLifeIconTextureSize.y};
+	for(size_t i = 0; i < kLifeHalfCount; ++i){
+		lifeCrackHalves_[i] = createSprite(kLifeIconTexture,{kLifeIconSize * kHalfRate, kLifeIconSize},kCenterAnchor);
+		lifeCrackHalves_[i]->SetTextureLeftTop({halfTextureSize.x * static_cast<float>(i), 0.0f});
+		lifeCrackHalves_[i]->SetTextureSize(halfTextureSize);
+	}
+
 	digitSprites_.reserve(kMaxDigitCount);
 	for(size_t i = 0; i < kMaxDigitCount; ++i){
 		auto digit = createSprite(kDigitsTexture,kGlyphSize,kCenterAnchor);
@@ -58,8 +74,20 @@ void StageHUD::Initialize(SpriteCommon* spriteCommon){
 }
 
 // 表示内容の更新
-void StageHUD::Update(int lives,int maxLives,int destroyedCount,int totalCount,const ComboCounter& combo){
+void StageHUD::Update(int lives,int maxLives,int destroyedCount,int totalCount,const ComboCounter& combo,bool canPlayLifeLoss,float deltaTime){
 	usedDigitCount_ = 0;
+
+	// 初めて出すときと、残機が増えた(やり直しで戻った)ときは、割れる動きをせずにすぐ合わせる
+	if(shownLives_ < 0 || lives > shownLives_){
+		shownLives_ = lives;
+		crackingLifeIndex_ = -1;
+	} else if(lives < shownLives_ && crackingLifeIndex_ < 0 && canPlayLifeLoss){
+		// 残機が減っていたら、明るく出している一番右のアイコンを割り始める
+		// 一度に2つ以上減ったときは、1つ割り終えてから次を割る
+		--shownLives_;
+		crackingLifeIndex_ = shownLives_;
+		lifeCrackTimer_ = 0.0f;
+	}
 
 	// 残機アイコン(残機の最大値が変わったときだけ作り直す)
 	while(static_cast<int>(lifeIcons_.size()) < maxLives){
@@ -72,12 +100,7 @@ void StageHUD::Update(int lives,int maxLives,int destroyedCount,int totalCount,c
 	while(static_cast<int>(lifeIcons_.size()) > maxLives){
 		lifeIcons_.pop_back();
 	}
-	for(int i = 0; i < static_cast<int>(lifeIcons_.size()); ++i){
-		lifeIcons_[i]->SetPosition({kScreenMargin + kLifeIconSpacing * static_cast<float>(i), kScreenMargin});
-		// 残っている残機は明るく、減った分は暗く表示する
-		lifeIcons_[i]->SetColor(i < lives?kWhite:kLostLifeColor);
-		lifeIcons_[i]->Update();
-	}
+	UpdateLifeIcons(deltaTime);
 
 	// 壊した的の数(右上)
 	const float panelLeft = static_cast<float>(WinAPI::kClientWidth) - kScreenMargin - kPanelSize.x;
@@ -147,6 +170,53 @@ void StageHUD::LayoutText(const std::string& text,const Vector2& center,float ch
 	}
 }
 
+// 残機アイコンの見た目を決める
+// 割れている最中のアイコンは、最初は赤く左右に震わせ、その後は暗いアイコンの上に、左右の半分を離しながら回して落とし、薄くして消す
+void StageHUD::UpdateLifeIcons(float deltaTime){
+	if(crackingLifeIndex_ >= 0){
+		lifeCrackTimer_ += deltaTime;
+		if(lifeCrackTimer_ >= kLifeCrackShakeTime + kLifeCrackFallTime){
+			crackingLifeIndex_ = -1;
+		}
+	}
+	const bool isShaking = crackingLifeIndex_ >= 0 && lifeCrackTimer_ < kLifeCrackShakeTime;
+
+	for(int i = 0; i < static_cast<int>(lifeIcons_.size()); ++i){
+		Vector2 position = {kScreenMargin + kLifeIconSpacing * static_cast<float>(i), kScreenMargin};
+		// 残っている残機は明るく、減った分は暗く表示する
+		Vector4 color = (i < shownLives_)?kWhite:kLostLifeColor;
+		if(i == crackingLifeIndex_ && isShaking){
+			// 割れる前は赤く光らせ、左右に細かく震わせる
+			position.x += std::sin(lifeCrackTimer_ * kLifeCrackShakeSpeed) * kLifeCrackShakeWidth;
+			color = kLifeCrackShakeColor;
+		}
+		lifeIcons_[i]->SetPosition(position);
+		lifeIcons_[i]->SetColor(color);
+		lifeIcons_[i]->Update();
+	}
+
+	if(crackingLifeIndex_ < 0 || isShaking){
+		return;
+	}
+
+	// 割れた左右の半分を、アイコンのあった場所から左右へ離し、少し跳ねてから落とす
+	const float fallTime = lifeCrackTimer_ - kLifeCrackShakeTime;
+	const float fallRate = (std::min)(fallTime / kLifeCrackFallTime,1.0f);
+	const Vector2 iconCenter = {
+		kScreenMargin + kLifeIconSpacing * static_cast<float>(crackingLifeIndex_) + kLifeIconSize * kHalfRate,
+		kScreenMargin + kLifeIconSize * kHalfRate
+	};
+	const float sideOffset = kLifeIconSize * kQuarterRate + kLifeCrackSideSpeed * fallTime;
+	const float downOffset = -kLifeCrackUpSpeed * fallTime + kLifeCrackGravity * fallTime * fallTime * kHalfRate;
+	for(size_t i = 0; i < kLifeHalfCount; ++i){
+		const float sideSign = (i == kLeftHalfIndex)?-1.0f:1.0f;
+		lifeCrackHalves_[i]->SetPosition({iconCenter.x + sideOffset * sideSign, iconCenter.y + downOffset});
+		lifeCrackHalves_[i]->SetRotation(kLifeCrackSpinSpeed * fallTime * sideSign);
+		lifeCrackHalves_[i]->SetColor({kWhite.x, kWhite.y, kWhite.z, 1.0f - fallRate});
+		lifeCrackHalves_[i]->Update();
+	}
+}
+
 // 描画処理
 void StageHUD::Draw(){
 	if(!spriteCommon_){
@@ -157,6 +227,12 @@ void StageHUD::Draw(){
 
 	for(auto& icon : lifeIcons_){
 		icon->Draw();
+	}
+	// 割れた残機アイコンの半分は、震わせ終えてから暗いアイコンの上に重ねる
+	if(crackingLifeIndex_ >= 0 && lifeCrackTimer_ >= kLifeCrackShakeTime){
+		for(auto& half : lifeCrackHalves_){
+			half->Draw();
+		}
 	}
 
 	counterPanel_->Draw();

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "MyMath.h"
+#include <array>
 #include <memory>
 #include <string>
 #include <vector>
@@ -13,6 +14,7 @@ class ComboCounter;
 /// <summary>
 /// プレイ中の画面表示(HUD)
 /// 左上に残機アイコン、右上に壊した的の数、その下に連鎖数の「+N」を出す。
+/// 残機が減ったときは、失ったアイコンを赤く震わせてから左右の半分に割り、回しながら落として消す(割れた後の場所は暗いアイコンになる)。
 /// ImGui を使わずスプライトで描くため、Release 構成でも表示される。
 /// </summary>
 class StageHUD{
@@ -31,7 +33,9 @@ public:
 	/// <param name="destroyedCount">壊した的の数</param>
 	/// <param name="totalCount">配置されている的の総数</param>
 	/// <param name="combo">連鎖数</param>
-	void Update(int lives,int maxLives,int destroyedCount,int totalCount,const ComboCounter& combo);
+	/// <param name="canPlayLifeLoss">残機が減ったときの割れる動きを始めてよいか(暗転で画面が隠れている間は false にして、見えるようになってから割る)</param>
+	/// <param name="deltaTime">経過時間(秒。割れる動きを進めるのに使う)</param>
+	void Update(int lives,int maxLives,int destroyedCount,int totalCount,const ComboCounter& combo,bool canPlayLifeLoss,float deltaTime);
 
 	// 描画処理(スプライト共通の描画前処理も含む)
 	void Draw();
@@ -46,10 +50,24 @@ private:
 	/// <param name="color">文字の色</param>
 	void LayoutText(const std::string& text,const Vector2& center,float charHeight,const Vector4& color);
 
+	/// <summary>
+	/// 残機アイコンの見た目を決める(残っている・失った・割れている最中)
+	/// </summary>
+	/// <param name="deltaTime">経過時間(秒)</param>
+	void UpdateLifeIcons(float deltaTime);
+
 	SpriteCommon* spriteCommon_ = nullptr;
 
 	// 残機アイコン(残機の最大値の数だけ並べる)
 	std::vector<std::unique_ptr<Sprite>> lifeIcons_;
+	// 割れた残機アイコンの左半分・右半分
+	std::array<std::unique_ptr<Sprite>,2> lifeCrackHalves_;
+	// 残っているとして明るく出している残機の数(-1: まだ出していない)
+	// 残機が減っても、割れる動きを始めるまではこちらを減らさず、明るいまま出しておく
+	int shownLives_ = -1;
+	// 割れている最中の残機アイコンの番号(-1: 割れていない)と、割れ始めてからの経過時間(秒)
+	int crackingLifeIndex_ = -1;
+	float lifeCrackTimer_ = 0.0f;
 	// 壊した的の数の下地
 	std::unique_ptr<Sprite> counterPanel_;
 	// 壊した的の数の横に置く標的のアイコン
@@ -80,6 +98,21 @@ private:
 	static constexpr float kLifeIconSpacing = 58.0f;
 	// 減った残機のアイコンの色(暗く半透明にする)
 	static constexpr Vector4 kLostLifeColor = {0.3f, 0.3f, 0.35f, 0.5f};
+	// 残機のアイコンのテクスチャの大きさ(ピクセル。左右の半分を切り出すのに使う)
+	static constexpr Vector2 kLifeIconTextureSize = {64.0f, 64.0f};
+	// 残機を失ったとき、割れる前に赤く震わせる時間(秒)・震える幅(ピクセル)・震える速さ(1秒あたりの位相の進み、ラジアン)・色
+	static constexpr float kLifeCrackShakeTime = 0.25f;
+	static constexpr float kLifeCrackShakeWidth = 4.0f;
+	static constexpr float kLifeCrackShakeSpeed = 90.0f;
+	static constexpr Vector4 kLifeCrackShakeColor = {1.0f, 0.35f, 0.3f, 1.0f};
+	// 割れた半分を飛ばす時間(秒。震わせた後から数える)
+	static constexpr float kLifeCrackFallTime = 0.6f;
+	// 割れた半分が左右へ離れていく速さ・最初に上へ跳ねる速さ・下へ落とす重力(ピクセル/秒、ピクセル/秒の2乗)
+	static constexpr float kLifeCrackSideSpeed = 70.0f;
+	static constexpr float kLifeCrackUpSpeed = 120.0f;
+	static constexpr float kLifeCrackGravity = 900.0f;
+	// 割れた半分の回る速さ(ラジアン/秒。左半分は左回り、右半分は右回り)
+	static constexpr float kLifeCrackSpinSpeed = 4.0f;
 	// 下地の大きさ(ピクセル)
 	static constexpr Vector2 kPanelSize = {256.0f, 80.0f};
 	// 下地の中での標的アイコンの大きさと、左端からの位置(ピクセル)

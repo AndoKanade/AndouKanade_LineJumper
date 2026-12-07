@@ -161,7 +161,7 @@ float StartPlatform::Raycast(const Vector3& origin,const Vector3& direction,floa
 	return (std::min)((std::min)(squareDistance,corridorDistance),(std::min)(barrierDistance,gateDistance));
 }
 
-// ゲートの柱・梁・遮断棒とレイの交差を調べ、一番先に当たる距離を返す
+// ゲートの柱・梁・遮断棒・看板とレイの交差を調べ、一番先に当たる距離を返す
 // 部品は細く、プレイヤーが柱のそばに立つこともあるため、余白は radius より小さい kGateCameraMargin までにする
 // (余白が大きいと始点が余白の範囲に入り、当たらない扱いになってしまう。近平面より大きくしておけば、部品の中は見えない)
 float StartPlatform::RaycastGates(const Vector3& origin,const Vector3& direction,float maxDistance,float radius) const{
@@ -181,6 +181,9 @@ float StartPlatform::RaycastGates(const Vector3& origin,const Vector3& direction
 		// 遮断棒(今の高さで調べる)
 		const Vector3 barCenter = GateToWorld(gate,{0.0f, gate.barHeight, 0.0f});
 		result = RaycastOrientedBox(barCenter,gate.right,gate.forward,Vector3{barHalfLength + barHalfLength, kBarThickness, kBarThickness} * kHalf,origin,direction,result,margin);
+		// 梁の上の看板(厚みの無い板を薄い箱として調べる)
+		const Vector3 signCenter = GateToWorld(gate,{0.0f, kGateSignCenterHeight, 0.0f});
+		result = RaycastOrientedBox(signCenter,gate.right,gate.forward,{kGateSignHalfHeight * kGateSignAspect, kGateSignHalfHeight, kGateSignHalfDepth},origin,direction,result,margin);
 	}
 	return result;
 }

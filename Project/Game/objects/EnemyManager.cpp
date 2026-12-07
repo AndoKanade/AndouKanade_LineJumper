@@ -114,12 +114,30 @@ void EnemyManager::CheckHitByBullets(PlayerBulletManager& bullets){
 
 		// 敵の境界球は弾ごとに変わらないため、弾の判定の前に一度だけ求める
 		if(bullets.CheckHit(enemy->GetHitSphere())){
-			// 被弾位置に火花パーティクルを発生させ、当たったことを見た目で分かるようにする
-			if(inkEffect_){
-				inkEffect_->EmitSpark(enemy->GetPosition());
-			}
-			enemy->TakeDamage(bullets.ConsumeHitDamage());
+			ApplyDamage(*enemy,bullets.ConsumeHitDamage());
 		}
+	}
+}
+
+// 前に呼んでから、敵を倒したか
+bool EnemyManager::ConsumeDefeated(){
+	const bool hasDefeated = hasDefeatedEnemy_;
+	hasDefeatedEnemy_ = false;
+	return hasDefeated;
+}
+
+// 敵の体力を減らし、当たったところに火花を出す
+// 倒したときは、体の中心から敵の色の破片・敵のインクのしぶき・閃光を飛び散らせ、消えるだけにならないようにする
+void EnemyManager::ApplyDamage(Enemy& enemy,int damage){
+	// 被弾位置に火花パーティクルを発生させ、当たったことを見た目で分かるようにする
+	if(inkEffect_){
+		inkEffect_->EmitSpark(enemy.GetPosition());
+	}
+	if(enemy.TakeDamage(damage)){
+		if(inkEffect_){
+			inkEffect_->EmitEnemyBreak(enemy.GetHitSphere().center);
+		}
+		hasDefeatedEnemy_ = true;
 	}
 }
 
@@ -142,11 +160,7 @@ bool EnemyManager::DamageEnemy(int index,int damage){
 	if(!IsEnemyAlive(index)){
 		return false;
 	}
-	Enemy& enemy = *enemies_[index];
-	if(inkEffect_){
-		inkEffect_->EmitSpark(enemy.GetPosition());
-	}
-	enemy.TakeDamage(damage);
+	ApplyDamage(*enemies_[index],damage);
 	return true;
 }
 
@@ -227,6 +241,7 @@ void EnemyManager::Reset(){
 	for(auto& enemy : enemies_){
 		enemy->Reset();
 	}
+	hasDefeatedEnemy_ = false;
 }
 
 // 全ての敵を描画する

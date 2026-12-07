@@ -90,6 +90,7 @@ void MidBoss::Reset(){
 	isAppeared_ = false;
 	isDefeated_ = false;
 	swayTimer_ = 0.0f;
+	hitPunch_.Reset();
 	if(Model::Material* mat = obj_->GetMaterial()){
 		mat->color = kFullHpColor;
 	}
@@ -157,6 +158,8 @@ void MidBoss::Update(bool isMidBossStage,const RailEditor* railEditor,float play
 		const Model::BoundingSphere hitSphere = GetHitSphere();
 		while(hp_ > 0 && bullets.CheckHit(hitSphere)){
 			hp_ -= bullets.ConsumeHitDamage();
+			// 体を一瞬つぶして戻し、当たった手応えを見せる
+			hitPunch_.Start();
 			// 火花は、体の中心からプレイヤーの方へ向いた体の表面に出す(中心に出すと体に隠れて見えない)
 			const Vector3 toPlayer = playerPosition - position_;
 			const Vector3 sparkPosition = (Length(toPlayer) >= kMinFaceDistance)?position_ + Normalize(toPlayer) * hitSphere.radius:position_;
@@ -213,7 +216,9 @@ void MidBoss::Update(bool isMidBossStage,const RailEditor* railEditor,float play
 	obj_->SetTranslate(position_);
 	// 予備動作の間は、撃つ直前へ向けて体をふくらませ、撃った瞬間に元の大きさへ戻す(当たり判定の大きさは変えない)
 	const float visualScale = scale_ * (1.0f + kTelegraphScaleRate * telegraphRate_ * telegraphRate_);
-	obj_->SetScale({visualScale, visualScale, visualScale});
+	// 弾が当たった直後は、体を一瞬つぶして戻す(これも見た目だけで、当たり判定の大きさは変えない)
+	hitPunch_.Update(deltaTime);
+	obj_->SetScale({visualScale * hitPunch_.GetWidthRate(), visualScale * hitPunch_.GetHeightRate(), visualScale * hitPunch_.GetWidthRate()});
 	if(Camera* activeCamera = CameraManager::GetInstance()->GetActiveCamera()){
 		obj_->SetCamera(activeCamera);
 	}

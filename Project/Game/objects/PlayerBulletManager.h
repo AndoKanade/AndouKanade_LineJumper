@@ -59,6 +59,9 @@ public:
 	/// <returns>弾が当たったときtrue</returns>
 	bool CheckHit(const Model::BoundingSphere& sphere);
 
+	// 前に呼んでから、弾が何か(的・敵・ゴールの的・ボス・枠)に当たったか(1回読むと消える。ヒットマーカーを出すのに使う)
+	bool ConsumeHit();
+
 	// 弾のトランスフォームを更新する(描画用)
 	void UpdateTransforms();
 
@@ -75,6 +78,8 @@ public:
 	int ConsumeHitDamage();
 	// 与えるダメージの倍率を設定する(戦いの枠の力で変える。1で通常)
 	void SetDamageRate(float rate){ damageRate_ = rate; }
+	// 射程(まっすぐ飛び、重力を受けない距離)を取得する(レティクルの中心を赤くするかを決めるのに使う)
+	float GetRange() const{ return kRange; }
 
 	// 飛んでいる弾の数を取得(デバッグ表示用)
 	int GetAliveCount() const;
@@ -121,6 +126,9 @@ private:
 	// 与えるダメージの倍率と、次の弾へ持ち越すダメージの端数
 	float damageRate_ = 1.0f;
 	float damageCarry_ = 0.0f;
+
+	// ConsumeHit() で読まれるまでに、弾が何かに当たったか
+	bool hasHit_ = false;
 
 	// 弾のばらつきに使う乱数生成器
 	std::mt19937 randomEngine_;

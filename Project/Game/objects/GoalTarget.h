@@ -2,6 +2,7 @@
 
 #include "MyMath.h"
 #include "Model.h"
+#include "HitPunch.h"
 #include <memory>
 #include <string>
 
@@ -115,6 +116,8 @@ private:
 	bool isDestroyed_ = false;
 	// 現れてからの経過時間(秒。左右・上下の揺れに使う)
 	float swayTimer_ = 0.0f;
+	// 弾が当たったときに円盤を一瞬つぶして戻す変形(見た目だけで、当たり判定の大きさは変えない)
+	HitPunch hitPunch_;
 
 	// 体力の最大値の初期値(保存済みJSONがあればそちらが優先される)
 	static constexpr int kDefaultMaxHp = 12;

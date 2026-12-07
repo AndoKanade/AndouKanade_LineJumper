@@ -54,6 +54,7 @@ void GoalTarget::Reset(){
 	isAppeared_ = false;
 	isDestroyed_ = false;
 	swayTimer_ = 0.0f;
+	hitPunch_.Reset();
 	if(Model::Material* mat = obj_->GetMaterial()){
 		mat->color = kFullHpColor;
 	}
@@ -121,7 +122,9 @@ void GoalTarget::Update(const RailEditor* railEditor,float playerRailT,bool isOn
 		obj_->SetRotate({std::atan2(-toCamera.y,horizontalLength), std::atan2(toCamera.x,toCamera.z), 0.0f});
 	}
 	obj_->SetTranslate(position_);
-	obj_->SetScale({kScale, kScale, kScale});
+	// 弾が当たった直後は、円盤を一瞬つぶして戻し、当たった手応えを見せる(当たり判定は GetHitSphere() で元の大きさのまま求める)
+	hitPunch_.Update(deltaTime);
+	obj_->SetScale({kScale * hitPunch_.GetWidthRate(), kScale * hitPunch_.GetHeightRate(), kScale * hitPunch_.GetWidthRate()});
 	if(Camera* activeCamera = CameraManager::GetInstance()->GetActiveCamera()){
 		obj_->SetCamera(activeCamera);
 	}
@@ -135,6 +138,7 @@ void GoalTarget::TakeHit(int damage,const Vector3& splashDirection){
 		return;
 	}
 	hp_ -= damage;
+	hitPunch_.Start();
 	if(inkEffect_){
 		inkEffect_->EmitSpark(position_);
 		inkEffect_->EmitHitSplash(position_,splashDirection);

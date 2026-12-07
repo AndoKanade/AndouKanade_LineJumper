@@ -3,6 +3,7 @@
 #include "MyMath.h"
 #include "Model.h"
 #include "EnemyBulletPool.h"
+#include "HitPunch.h"
 #include <memory>
 
 // 前方宣言
@@ -153,6 +154,8 @@ private:
 	float telegraphRate_ = 0.0f;
 	// 予備動作の光の粒を、前に出してからの経過時間(秒。kChargeEmitInterval ごとに出す)
 	float chargeEmitTimer_ = 0.0f;
+	// 弾が当たったときに体を一瞬つぶして戻す変形(見た目だけで、当たり判定の大きさは変えない)
+	HitPunch hitPunch_;
 
 	// 調整項目の初期値(保存済みJSONがあればそちらが優先される)
 	// 体力の最大値(ゴールの的(12)よりずっと多く、最後のステージのボスの1形態目(120)の半分)

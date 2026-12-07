@@ -67,9 +67,8 @@ namespace{
 	// (手元はカメラの前方およそ 3 にあるため、手元からはおよそ 9 先の点になる)
 	constexpr float kAimConvergeDistance = 12.0f;
 	// 弾を向ける的・敵は、手元からカメラの前方へこの距離より先にあるものに限る(すぐ近くや後ろのものへ向けて、弾が横や後ろへ飛ばないようにする)
+	// レティクルの中心を赤くするかを決めるときも、同じく手元より先にあるもの(撃って当たるもの)だけを見る
 	constexpr float kMinAimAheadOfMuzzle = 1.0f;
-	// レティクルの中心を赤くするかを決めるときは、カメラより前にあるものをすべて狙えているものとして扱う
-	constexpr float kReticleAimMinDistance = 0.0f;
 	// 中ボスの体力をボスの体力ゲージに出すときに渡す形態(中ボスは形態が1つだけのため、ゲージの色と形態の印は1形態目のものにする)
 	constexpr int kMidBossPhase = 1;
 }
@@ -282,7 +281,7 @@ void GameScene::UpdateGameplay(){
 
 	// プレイヤーをレールの上に立たせ、照準の方向へ向ける
 	// 座標は雑魚敵の検知判定・開始演出にも使う
-	player_->UpdateTransform(railCamera_->GetRotation(),startSequence_->GetPlayerHopHeight());
+	player_->UpdateTransform(railCamera_->GetRotation(),startSequence_->GetPlayerHopHeight(),worldDeltaTime);
 	const Vector3& playerPos = player_->GetPosition();
 
 	// レールを進んでいる間は、足元から後ろへインクのしぶきを飛ばして勢いを見せる
@@ -440,8 +439,11 @@ void GameScene::UpdateGameplay(){
 
 		// 同時に複数当たっても体力の減少は1回分(一番大きいダメージ)だけにする
 		// 敵に攻撃の枠、プレイヤーに防御の枠の力が付いているときは、その倍率を掛ける
+		// 体力が減ったときは、画面を小さく揺らして被弾したことを伝える(無敵中で減らなかったときは揺らさない)
 		if(hitDamage > 0.0f){
-			player_->TakeDamage(hitDamage * frameChoice_->GetEnemyDamageRate() * frameChoice_->GetPlayerDamageTakenRate());
+			if(player_->TakeDamage(hitDamage * frameChoice_->GetEnemyDamageRate() * frameChoice_->GetPlayerDamageTakenRate())){
+				screenImpact_->TriggerIfStronger(kPlayerHitHitStopDuration,kPlayerHitShakeAmplitude,kPlayerHitShakeDuration);
+			}
 		}
 	}
 
@@ -516,36 +518,10 @@ void GameScene::UpdateGameplay(){
 		Vector3 muzzlePos = player_->GetMuzzlePosition();
 		float aimDistance = kAimConvergeDistance;
 		const float minAimDistance = Dot(muzzlePos - cameraPos,cameraForward) + kMinAimAheadOfMuzzle;
-		Vector3 aimedTargetPos;
-		float aimedTargetDistance = 0.0f;
-		const bool isAimingTarget = targetManager_->FindAimedTarget(cameraPos,cameraForward,minAimDistance,aimedTargetPos,aimedTargetDistance);
-		// 的・敵・ゴールの的のどれかを狙えているか(狙えているもののうち、一番手前のものの奥行きを狙う)
-		bool isAimingAny = isAimingTarget;
-		if(isAimingTarget){
-			aimDistance = aimedTargetDistance;
-		}
-		Vector3 aimedEnemyPos;
-		float aimedEnemyDistance = 0.0f;
-		if(enemyManager_->FindAimedEnemy(cameraPos,cameraForward,minAimDistance,aimedEnemyPos,aimedEnemyDistance) && (!isAimingAny || aimedEnemyDistance < aimDistance)){
-			aimDistance = aimedEnemyDistance;
-			isAimingAny = true;
-		}
-		// ゴールの的は左右・上下に揺れながら並走するため、狙えているときは同じように奥行きを合わせて当てやすくする
-		float aimedGoalDistance = 0.0f;
-		if(goalTarget_->FindAimed(cameraPos,cameraForward,minAimDistance,aimedGoalDistance) && (!isAimingAny || aimedGoalDistance < aimDistance)){
-			aimDistance = aimedGoalDistance;
-			isAimingAny = true;
-		}
-		// ボスを狙えているときは、レティクルの線が体に入る手前の面の奥行きを狙う
-		float aimedBossDistance = 0.0f;
-		if(boss_->FindAimed(cameraPos,cameraForward,minAimDistance,aimedBossDistance) && (!isAimingAny || aimedBossDistance < aimDistance)){
-			aimDistance = aimedBossDistance;
-			isAimingAny = true;
-		}
-		// 中ボスもボスと同じく、レティクルの線が体に入る手前の面の奥行きを狙う
-		float aimedMidBossDistance = 0.0f;
-		if(midBoss_->FindAimed(cameraPos,cameraForward,minAimDistance,aimedMidBossDistance) && (!isAimingAny || aimedMidBossDistance < aimDistance)){
-			aimDistance = aimedMidBossDistance;
+		// 的・敵・ゴールの的・ボス・中ボスのどれかを狙えているときは、狙えているもののうち一番手前のものの奥行きを狙う
+		float aimedDistance = 0.0f;
+		if(FindNearestAimedDistance(cameraPos,cameraForward,minAimDistance,aimedDistance)){
+			aimDistance = aimedDistance;
 		}
 		Vector3 aimPoint = cameraPos + cameraForward * aimDistance;
 		Vector3 shootDirection = Normalize(aimPoint - muzzlePos);
@@ -624,8 +600,9 @@ void GameScene::UpdateGameplay(){
 	// 連鎖が途切れるまでの時間を進める(Edit中・開始演出中は止めておく)
 	comboCounter_->Update(isGameplayActive?worldDeltaTime:0.0f);
 
-	// 的の照準判定と弾との当たり判定
-	bool isAimingAtAnyTarget = targetManager_->Update(cameraPos,cameraForward,*bulletManager_,worldDeltaTime);
+	// 的の照準判定と弾との当たり判定(弾の届く距離で狙えている的だけを大きくする)
+	// レティクルの中心の色は、的以外の狙えているものも含めて後で決めるため、ここで返る狙えているかは使わない
+	targetManager_->Update(cameraPos,cameraForward,player_->GetMuzzlePosition(),*bulletManager_,worldDeltaTime);
 
 	// サブウェポンの弾を進め、着いた弾の的を壊す・ゴールの的と雑魚敵の体力を減らす
 	// 壊れた的は弾が当たって壊れた的と同じ一覧に入るため、的の判定の後・壊れた的の演出の前に行う
@@ -660,7 +637,8 @@ void GameScene::UpdateGameplay(){
 	// クリア判定
 	// ゴールの的の体力を0にして壊したら(中ボスのいるステージでは、中ボスを倒したら)ステージクリアとし、撃破演出を見せてから大ジャンプでスタート台へ戻る
 	// スタート台へ戻る大ジャンプの最中はプレイ可能でなくなるため、クリアの処理が二重に起きることはない
-	if(isGameplayActive && (goalTarget_->IsDestroyed() || midBoss_->IsDefeated())){
+	const bool hasBrokenGoal = isGameplayActive && (goalTarget_->IsDestroyed() || midBoss_->IsDefeated());
+	if(hasBrokenGoal){
 		// 普通の的より大きな破片・多くのしぶき・大きな閃光を出し、連鎖数を増やす
 		const Vector3 goalBreakPosition = midBoss_->IsDefeated()?midBoss_->GetPosition():goalTarget_->GetPosition();
 		inkEffect_->EmitGoalBreak(goalBreakPosition);
@@ -691,12 +669,22 @@ void GameScene::UpdateGameplay(){
 
 	// ボスの体力を0にして倒したら、倒した演出を見せてからクリア画面へ移る
 	// クリア画面へ移るのを待っている間はプレイ可能でなくなるため、倒した処理が二重に起きることはない
-	if(isGameplayActive && boss_->IsDefeated()){
+	const bool hasDefeatedBoss = isGameplayActive && boss_->IsDefeated();
+	if(hasDefeatedBoss){
 		StartBossDefeat();
 	}
 
 	// 鍵の的を壊したら、そのレールを出す(始点から終点へ管を伸ばす)
 	ApplyRailLocks(false);
+	// 鍵の的を壊してレールが出たときは、壊れた的から管が伸び始める位置へ光の粒の筋を飛ばし、どのレールが出たかを目で追えるようにする
+	// 出たばかりのレールの管は、このフレームで伸ばした分しか伸びていないため、伸びている先端をレールの始点として使う
+	// 同じレールの鍵の的がまだ残っていてレールが出ないときは、先端が無いため飛ばさない
+	for(const TargetManager::UnlockedRail& unlockedRail : targetManager_->GetUnlockedRails()){
+		Vector3 railStartPosition;
+		if(railEditor_->GetGrowingTubeTip(unlockedRail.railIndex,railStartPosition)){
+			inkEffect_->EmitRailUnlockStreak(unlockedRail.targetPosition,railStartPosition);
+		}
+	}
 	// 管を伸ばしている間は、伸びている先端からレールと同じ色のインクを飛び散らせ、どこにレールが出たかを目で追えるようにする
 	const Vector4 railGrowColor = RailEditor::GetUnpaintedRailColor();
 	for(int railIndex = 0; railIndex < railEditor_->GetRailCount(); ++railIndex){
@@ -708,22 +696,37 @@ void GameScene::UpdateGameplay(){
 
 	// 雑魚敵への被弾判定
 	enemyManager_->CheckHitByBullets(*bulletManager_);
+	// 雑魚敵を倒したら(サブウェポンで倒したときも)、ごく短く演出の時間を止めて画面を小さく揺らし、倒した手応えを見せる
+	const bool hasDefeatedEnemy = enemyManager_->ConsumeDefeated();
+	if(hasDefeatedEnemy){
+		screenImpact_->TriggerIfStronger(kEnemyDefeatHitStopDuration,kEnemyDefeatShakeAmplitude,kEnemyDefeatShakeDuration);
+	}
+
+	// このフレームで弾(サブウェポンの弾も)が何かに当たったら、レティクルにヒットマーカーを出す
+	// 的を壊した・雑魚敵を倒した・ゴールの的を壊した・中ボスやボスを倒したときは、倒したときのマーカーにする
+	// 当たったかは、両方の記録をこのフレームで読んで消すため、両方とも先に読む
+	const bool hasBulletHit = bulletManager_->ConsumeHit();
+	const bool hasHomingHit = homingShotManager_->ConsumeHit();
+	if(hasBulletHit || hasHomingHit){
+		const bool isKill = !targetManager_->GetDestroyedPositions().empty() || hasDefeatedEnemy || hasBrokenGoal || hasDefeatedBoss;
+		reticle_->NotifyHit(isKill);
+	}
 
 	// 飛んでいる弾の描画用の行列を更新する(命中・生存時間切れの弾は未使用に戻り、次の発射で使い回す)
 	bulletManager_->UpdateTransforms();
 
-	// 狙えているときはレティクル中心を赤くする(ゴールの的は、レティクルの方向が当たり判定の球を通っていれば狙えているとする)
-	// 雑魚敵も、レティクルの方向が当たり判定の球を通っていれば狙えているとする
-	float goalAimDistance = 0.0f;
-	float bossAimDistance = 0.0f;
-	float midBossAimDistance = 0.0f;
-	Vector3 reticleEnemyPos;
-	float reticleEnemyDistance = 0.0f;
-	reticle_->SetAiming(isAimingAtAnyTarget ||
-		enemyManager_->FindAimedEnemy(cameraPos,cameraForward,kReticleAimMinDistance,reticleEnemyPos,reticleEnemyDistance) ||
-		goalTarget_->FindAimed(cameraPos,cameraForward,kReticleAimMinDistance,goalAimDistance) ||
-		boss_->FindAimed(cameraPos,cameraForward,kReticleAimMinDistance,bossAimDistance) ||
-		midBoss_->FindAimed(cameraPos,cameraForward,kReticleAimMinDistance,midBossAimDistance));
+	// 狙えているもののうち一番手前のもの(撃った弾が最初に当たるもの)が、弾の届く距離にあるときだけレティクルの中心を赤くする
+	// 遠くのものにレティクルを合わせただけで赤くすると、撃てば当たると勘違いさせるため、
+	// 弾を撃つときと同じ求め方で撃つ点を決め、手元からその点までが弾の射程(まっすぐ飛ぶ距離)以内かを見る
+	const Vector3 reticleMuzzlePos = player_->GetMuzzlePosition();
+	const float reticleMinDistance = Dot(reticleMuzzlePos - cameraPos,cameraForward) + kMinAimAheadOfMuzzle;
+	float reticleAimDistance = 0.0f;
+	bool isAimingInRange = false;
+	if(FindNearestAimedDistance(cameraPos,cameraForward,reticleMinDistance,reticleAimDistance)){
+		const Vector3 reticleAimPoint = cameraPos + cameraForward * reticleAimDistance;
+		isAimingInRange = Length(reticleAimPoint - reticleMuzzlePos) <= bulletManager_->GetRange();
+	}
+	reticle_->SetAiming(isAimingInRange);
 
 	// 演出の更新(このフレームで出した分も含めて行列を求めるため、出す処理がすべて終わってから行う)
 	// ヒットストップ中は、飛び散ったインクも空中で止める
@@ -749,7 +752,8 @@ void GameScene::UpdateGameplay(){
 	inkGauge_->Update(inkTank_->GetRate(),kDeltaTime);
 
 	// 画面表示の更新(左上のアイコンには残機を出す)
-	stageHUD_->Update(lives_,kMaxLives,targetManager_->GetDestroyedCount(),targetManager_->GetTotalCount(),*comboCounter_);
+	// 残機を失ったときのアイコンが割れる動きは、やり直しの暗転が明けて画面が見えるようになってから始める
+	stageHUD_->Update(lives_,kMaxLives,targetManager_->GetDestroyedCount(),targetManager_->GetTotalCount(),*comboCounter_,!sceneManager_->IsTransitioning(),kDeltaTime);
 	// ボスの体力ゲージは、プレイが始まっていて、ボスがまだ倒されていない間だけ出す
 	// 中ボスと戦っている間は、同じゲージに中ボスの体力を出す(形態は1つだけ)
 	if(midBoss_->IsActive()){
@@ -805,12 +809,13 @@ void GameScene::UpdateGameplay(){
 
 	// 鍵の的を壊して出た、まだ乗っていないレールへ飛び移れるときは、そのレールがある側に押すキーを出す
 	// 乗っているレールは乗ったことにし、一度乗った鍵のレールには案内を出さない(戻る向きに出さないようにする)
+	// 跳ねている途中も空中から飛び移れるため、跳ねている間も案内を出したままにする
 	const int activeRailIndex = railEditor_->GetActiveRailIndex();
 	if(isGameplayActive && player_->IsOnRail() && activeRailIndex >= 0 && activeRailIndex < static_cast<int>(riddenRails_.size())){
 		riddenRails_[activeRailIndex] = true;
 	}
 	int railSwitchSide = 0;
-	if(isGameplayActive && player_->IsGroundedOnRail()){
+	if(isGameplayActive && player_->CanSwitchRail()){
 		int sideRailIndex = -1;
 		const int side = player_->FindSideRailDirection(railEditor_.get(),railCamera_->GetRight(),sideRailIndex);
 		const bool isRidden = sideRailIndex >= 0 && sideRailIndex < static_cast<int>(riddenRails_.size()) && riddenRails_[sideRailIndex];
@@ -820,6 +825,44 @@ void GameScene::UpdateGameplay(){
 	}
 	railSwitchPrompt_->Update(railSwitchSide,kDeltaTime);
 	lastRailSwitchSide_ = railSwitchSide;
+}
+
+// レティクルの線の上で狙えている的・敵・ゴールの的・ボス・中ボスのうち、一番手前のものの奥行きを求める
+// 撃った弾は線の上の一番手前のものに当たるため、狙えているもののうち、カメラの前方に沿った距離が一番短いものを選ぶ
+bool GameScene::FindNearestAimedDistance(const Vector3& cameraPos,const Vector3& cameraForward,float minDistance,float& outDistance) const{
+	bool isAimingAny = false;
+
+	Vector3 aimedTargetPos;
+	float aimedTargetDistance = 0.0f;
+	if(targetManager_->FindAimedTarget(cameraPos,cameraForward,minDistance,aimedTargetPos,aimedTargetDistance)){
+		outDistance = aimedTargetDistance;
+		isAimingAny = true;
+	}
+	Vector3 aimedEnemyPos;
+	float aimedEnemyDistance = 0.0f;
+	if(enemyManager_->FindAimedEnemy(cameraPos,cameraForward,minDistance,aimedEnemyPos,aimedEnemyDistance) && (!isAimingAny || aimedEnemyDistance < outDistance)){
+		outDistance = aimedEnemyDistance;
+		isAimingAny = true;
+	}
+	// ゴールの的は左右・上下に揺れながら並走するため、狙えているときは同じように奥行きを合わせて当てやすくする
+	float aimedGoalDistance = 0.0f;
+	if(goalTarget_->FindAimed(cameraPos,cameraForward,minDistance,aimedGoalDistance) && (!isAimingAny || aimedGoalDistance < outDistance)){
+		outDistance = aimedGoalDistance;
+		isAimingAny = true;
+	}
+	// ボスを狙えているときは、レティクルの線が体に入る手前の面の奥行きにする
+	float aimedBossDistance = 0.0f;
+	if(boss_->FindAimed(cameraPos,cameraForward,minDistance,aimedBossDistance) && (!isAimingAny || aimedBossDistance < outDistance)){
+		outDistance = aimedBossDistance;
+		isAimingAny = true;
+	}
+	// 中ボスもボスと同じく、レティクルの線が体に入る手前の面の奥行きにする
+	float aimedMidBossDistance = 0.0f;
+	if(midBoss_->FindAimed(cameraPos,cameraForward,minDistance,aimedMidBossDistance) && (!isAimingAny || aimedMidBossDistance < outDistance)){
+		outDistance = aimedMidBossDistance;
+		isAimingAny = true;
+	}
+	return isAimingAny;
 }
 
 // 最初に飛び移り方の案内を出したときだけ、ゲームをゆっくりにする

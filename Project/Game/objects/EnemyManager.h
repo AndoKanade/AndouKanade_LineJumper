@@ -51,8 +51,11 @@ public:
 	/// <returns>このフレームでプレイヤーに命中した弾の合計数</returns>
 	int CheckHitToPlayer(const Model::BoundingSphere& playerSphere);
 
-	// プレイヤーの弾と敵本体の当たり判定(当たった敵の体力を減らす)
+	// プレイヤーの弾と敵本体の当たり判定(当たった敵の体力を減らし、倒したら壊れる演出を出す)
 	void CheckHitByBullets(PlayerBulletManager& bullets);
+
+	// 前に呼んでから、敵を倒したか(1回読むと消える。倒した瞬間の画面の揺れ・ヒットマーカーに使う)
+	bool ConsumeDefeated();
 
 	// 敵の数を取得(サブウェポンで狙う敵を番号で選ぶのに使う)
 	int GetEnemyCount() const{ return static_cast<int>(enemies_.size()); }
@@ -121,6 +124,14 @@ private:
 	// 配置エディターの内容を敵のリストに反映する
 	void SyncFromEditor();
 
+	/// <summary>
+	/// 敵の体力を減らし、当たったところに火花を出す。倒したときは壊れる演出を出し、倒したことを覚えておく
+	/// (メインの弾が当たったときと、サブウェポンの弾が着いたときで同じ見せ方にする)
+	/// </summary>
+	/// <param name="enemy">当たった敵(生きているもの)</param>
+	/// <param name="damage">減らす体力の量</param>
+	void ApplyDamage(Enemy& enemy,int damage);
+
 	Obj3dCommon* objCommon_ = nullptr;
 	// 弾が当たったときの火花を出す演出(GameScene が持つものを借りる)
 	InkEffectManager* inkEffect_ = nullptr;
@@ -130,4 +141,7 @@ private:
 
 	// 雑魚敵(固定パターンで往復移動し、プレイヤーを検知すると向きを変える)
 	std::vector<std::unique_ptr<Enemy>> enemies_;
+
+	// ConsumeDefeated() で読まれるまでに、敵を倒したか
+	bool hasDefeatedEnemy_ = false;
 };
