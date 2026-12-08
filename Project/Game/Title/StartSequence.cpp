@@ -14,7 +14,15 @@
 using namespace StartSequenceInternal;
 
 // 最初は演出を行っていない段階(Edit 中)から始める
-StartSequence::StartSequence() : state_(std::make_unique<IdleState>()){}
+// 止める処理は Initialize() より前にも呼ばれうるため、BGMのファイルパスはここで決めておく
+StartSequence::StartSequence() : state_(std::make_unique<IdleState>()){
+	stageSelectBgm_.path = kStageSelectBgmPath;
+	stageSelectBgm_.volumeRate = kStageSelectBgmVolumeRate;
+	gameplayBgm_.path = kGameplayBgmPath;
+	gameplayBgm_.volumeRate = kGameplayBgmVolumeRate;
+	stageClearBgm_.path = kStageClearBgmPath;
+	stageClearBgm_.volumeRate = kStageClearBgmVolumeRate;
+}
 StartSequence::~StartSequence() = default;
 
 // 初期化
@@ -33,6 +41,9 @@ void StartSequence::Initialize(Obj3dCommon* object3dCommon,SpriteCommon* spriteC
 
 	// BGM・SEの読み込み
 	SoundManager::GetInstance()->SoundLoadFile(kTitleBgmPath);
+	SoundManager::GetInstance()->SoundLoadFile(kStageSelectBgmPath);
+	SoundManager::GetInstance()->SoundLoadFile(kGameplayBgmPath);
+	SoundManager::GetInstance()->SoundLoadFile(kStageClearBgmPath);
 	SoundManager::GetInstance()->SoundLoadFile(kDecideSePath);
 	SoundManager::GetInstance()->SoundLoadFile(kCountdownBeepSePath);
 	SoundManager::GetInstance()->SoundLoadFile(kCountdownGoSePath);
@@ -57,6 +68,9 @@ void StartSequence::ResetForStart(){
 	if(introUI_){
 		introUI_->Reset();
 	}
+	// R キーでタイトルからやり直したときなどに、ステージ選択中のBGMが鳴り続けないよう止める
+	StopBgm(stageSelectBgm_);
+	isStageSelectBgmWaiting_ = false;
 	// 出発ゲートを閉じた状態から始める
 	// 前回の出発で台に塗ったインクも消す(落下リスタートでは Start() を呼ばないため、インクは残る)
 	if(startPlatform_){
@@ -68,6 +82,9 @@ void StartSequence::ResetForStart(){
 // タイトルから始める
 void StartSequence::Start(bool skipTitle){
 	ResetForStart();
+	// プレイ中のBGM・クリアしたときのBGMは、大ジャンプで戻ってきた後(StartFromStandby)も小さくしながら流し続けるため、ResetForStart() では止めず、ここで止める
+	StopBgm(gameplayBgm_);
+	StopBgm(stageClearBgm_);
 
 	// タイトル演出を飛ばす場合は、BGMも鳴らさずにそのままプレイ中にする
 	// プレイヤーはレールの始点から始めるため、カウントダウンやゲートが開く演出は出さず、ゲートは開ききった状態にしておく
@@ -87,6 +104,8 @@ void StartSequence::Start(bool skipTitle){
 // タイトル・カメラの回り込みを飛ばして、スタート台の上を動ける段階から始める
 void StartSequence::StartFromStandby(){
 	ResetForStart();
+	// 通路の壁を壊して見せる演出が終わるまで、ステージ選択中のBGMは流さずに待たせる
+	isStageSelectBgmWaiting_ = true;
 	ChangeState(std::make_unique<StandbyState>());
 }
 
@@ -100,7 +119,7 @@ void StartSequence::Stop(){
 	if(startPlatform_){
 		startPlatform_->ResetGate();
 	}
-	SoundManager::GetInstance()->StopAudio(kTitleBgmPath);
+	StopAllBgm();
 }
 
 // 更新処理
@@ -124,6 +143,11 @@ void StartSequence::Update(float deltaTime,const Vector3& playerPosition){
 	}
 	// ゲートを映すカメラは、レールに乗り込んだ後も戻りきるまで動かす
 	gateCameraDirector_.Update(deltaTime);
+	// ステージ選択中のBGMは、出発の演出が始まってもカウントダウンが終わるころまで小さくし続ける
+	// プレイ中のBGM・クリアしたときのBGMは、クリアの大ジャンプ・壁を壊して見せる演出・やられ演出の最中も大きさを変え続ける
+	UpdateBgmFade(stageSelectBgm_,deltaTime);
+	UpdateBgmFade(gameplayBgm_,deltaTime);
+	UpdateBgmFade(stageClearBgm_,deltaTime);
 
 	// 段階ごとの処理は今の段階に任せ、次の段階が返ってきたら切り替える
 	ChangeState(state_->Update(*this,deltaTime,playerPosition));
@@ -150,6 +174,78 @@ void StartSequence::BeginPlayWithGo(){
 	}
 	// 「GO!」の表示と合わせて鳴らす
 	SoundManager::GetInstance()->PlayAudio(kCountdownGoSePath,GetVolume(kSeVolumeKey));
+}
+
+// 待たせていたステージ選択中のBGMを流し始める(待たせていないときは何もしない)
+void StartSequence::PlayWaitingStageSelectBgm(){
+	if(!isStageSelectBgmWaiting_){
+		return;
+	}
+	isStageSelectBgmWaiting_ = false;
+	// クリアしたときのBGMを小さくしながら、ステージ選択中のBGMを大きくしていき、曲が途切れずに入れ替わるようにする
+	// (クリアしたときのBGMは壁が壊れた瞬間から小さくしているが、壁を壊さずに演出が終わったときのために、ここでも小さくし始める)
+	if(stageClearBgm_.levelSpeed >= 0.0f){
+		BeginBgmFade(stageClearBgm_);
+	}
+	PlayBgm(stageSelectBgm_,true);
+}
+
+// プレイ中のBGMを小さくし始める
+void StartSequence::BeginGameplayBgmFade(){
+	BeginBgmFade(gameplayBgm_);
+}
+
+// プレイ中のBGMを小さくしながら、クリアしたときのBGMを大きくしていき、曲が途切れずに入れ替わるようにする
+void StartSequence::PlayStageClearBgm(){
+	BeginBgmFade(gameplayBgm_);
+	PlayBgm(stageClearBgm_,true);
+}
+
+// クリアしたときのBGMを小さくし始める
+void StartSequence::BeginStageClearBgmFade(){
+	BeginBgmFade(stageClearBgm_);
+}
+
+// タイトル・ステージ選択中・プレイ中のBGMをすべてすぐ止める
+void StartSequence::StopAllBgm(){
+	SoundManager::GetInstance()->StopAudio(kTitleBgmPath);
+	StopBgm(stageSelectBgm_);
+	StopBgm(gameplayBgm_);
+	StopBgm(stageClearBgm_);
+}
+
+// 最初からループ再生する(少しずつ大きくするときは無音から、そうでないときは元の音量から始める)
+void StartSequence::PlayBgm(BgmFade& bgm,bool isFadeIn){
+	bgm.level = isFadeIn?kBgmSilentLevel:kBgmFullLevel;
+	bgm.levelSpeed = isFadeIn?(kBgmFullLevel / kBgmFadeDuration):0.0f;
+	SoundManager::GetInstance()->PlayAudio(bgm.path,GetVolume(kBgmVolumeKey) * bgm.volumeRate * bgm.level,true);
+}
+
+// 今の大きさから少しずつ小さくし始める(元の音量から消えきるまでが kBgmFadeDuration 秒になる速さで下げる)
+void StartSequence::BeginBgmFade(BgmFade& bgm){
+	bgm.levelSpeed = -kBgmFullLevel / kBgmFadeDuration;
+}
+
+// 音の大きさを変えていき、小さくしていて消えきったら止める
+// 調整項目の音量も毎フレーム掛け直し、ImGuiで変更した音量をすぐ反映させる(鳴っていないBGMには何もしない)
+void StartSequence::UpdateBgmFade(BgmFade& bgm,float deltaTime){
+	bgm.level = std::clamp(bgm.level + bgm.levelSpeed * deltaTime,kBgmSilentLevel,kBgmFullLevel);
+	if(bgm.levelSpeed < 0.0f && bgm.level <= kBgmSilentLevel){
+		StopBgm(bgm);
+		return;
+	}
+	// 元の音量まで大きくしきったら、それ以上は変えない
+	if(bgm.levelSpeed > 0.0f && bgm.level >= kBgmFullLevel){
+		bgm.levelSpeed = 0.0f;
+	}
+	SoundManager::GetInstance()->SetVolume(bgm.path,GetVolume(kBgmVolumeKey) * bgm.volumeRate * bgm.level);
+}
+
+// 大きさを変えている途中でも、すぐ止める
+void StartSequence::StopBgm(BgmFade& bgm){
+	bgm.level = kBgmSilentLevel;
+	bgm.levelSpeed = 0.0f;
+	SoundManager::GetInstance()->StopAudio(bgm.path);
 }
 
 // 効果音の音量(調整項目の Title グループの seVolume)

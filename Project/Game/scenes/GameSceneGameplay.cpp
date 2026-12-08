@@ -339,6 +339,12 @@ void GameScene::UpdateGameplay(){
 		barrierCutscene_->Update(screenImpact_->IsHitStopping()?0.0f:kDeltaTime,input_ && input_->TriggerKey(DIK_SPACE));
 		if(barrierCutscene_->ConsumeBroken()){
 			PlayBarrierBreakEffects(barrierCutscene_->GetStageIndex(),barrierCutscene_->IsRunning());
+			// 壁が壊れたら、クリアしたときのBGMを少しずつ小さくして消し始める
+			startSequence_->BeginStageClearBgmFade();
+		}
+		// 演出が終わってプレイヤーが動けるようになった瞬間に、ステージ選択中のBGMを流し始める
+		if(!barrierCutscene_->IsRunning()){
+			startSequence_->PlayWaitingStageSelectBgm();
 		}
 	}
 
@@ -653,6 +659,8 @@ void GameScene::UpdateGameplay(){
 		homingShotManager_->Clear();
 		// 付いている枠の力も、ステージが終わったため消す(画面のまわりの枠・札は、はじけるように消える)
 		frameChoice_->Release();
+		// プレイ中のBGMを止めてクリアしたときのBGMに切り替え、スタート台へ戻って通路の壁が壊れるまで流す
+		startSequence_->PlayStageClearBgm();
 		returnJump_->Begin(MakeDepartureContext());
 	}
 

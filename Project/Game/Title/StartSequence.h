@@ -47,6 +47,7 @@ public:
 
 	// タイトル・カメラの回り込みを飛ばして、スタート台の上を動ける段階(出発ゲートは閉じている)から始める
 	// ゴールの的を壊し、大ジャンプでスタート台へ戻ってきたときに使う
+	// 戻ってきた後は通路の壁を壊して見せる演出があるため、ステージ選択中のBGMは PlayWaitingStageSelectBgm() が呼ばれるまで流さない
 	void StartFromStandby();
 
 	// 演出を止めて何も行わない状態に戻す(Editモードに戻ったときに呼ぶ)
@@ -129,7 +130,36 @@ public:
 	// 効果音の音量(0〜1。調整項目の Title グループの seVolume。出発の演出の効果音でも同じ音量を使う)
 	static float GetSeVolume();
 
+	// StartFromStandby() で待たせていたステージ選択中のBGMを流し始める
+	// 通路の壁を壊して見せる演出が終わり、プレイヤーが動けるようになった瞬間に GameScene から呼ぶ
+	void PlayWaitingStageSelectBgm();
+
+	// プレイ中のBGMを少しずつ小さくして消し始める(ステージをクリアした・やられた瞬間に GameScene から呼ぶ)
+	void BeginGameplayBgmFade();
+
+	// プレイ中のBGMを小さくしながら、クリアしたときのBGMを大きくして流し始める(ステージ1〜3のゴールの的・中ボスを倒した瞬間に GameScene から呼ぶ)
+	// スタート台へ戻った後も、通路の壁が壊れるまで流し続ける
+	void PlayStageClearBgm();
+
+	// クリアしたときのBGMを少しずつ小さくして消し始める(通路の壁が壊れた瞬間に GameScene から呼ぶ)
+	void BeginStageClearBgmFade();
+
+	// このクラスが流しているBGM(タイトル・ステージ選択中・プレイ中・クリアしたとき)をすべてすぐ止める(シーンを抜けるときに呼ぶ)
+	void StopAllBgm();
+
 private:
+	// 少しずつ大きくして流し始め、少しずつ小さくして消すBGMの状態
+	struct BgmFade{
+		// BGMのファイルパス
+		const char* path = nullptr;
+		// 音量の倍率(調整項目の bgmVolume に掛ける)
+		float volumeRate = 1.0f;
+		// 今の音の大きさ(0=無音, 1=元の音量)。調整項目の音量と倍率にさらに掛ける
+		float level = 0.0f;
+		// 音の大きさを1秒あたりに変える量(正なら大きくしている途中、負なら小さくしている途中、0なら変えない)
+		float levelSpeed = 0.0f;
+	};
+
 	// 段階(状態)の基底クラスと、段階ごとの状態クラス(定義は StartSequenceState.h)
 	// このクラスの中で宣言し、各段階からこのクラスの演出・表示を直接動かせるようにする
 	class State;
@@ -153,6 +183,27 @@ private:
 
 	// 「GO!」を出し、合わせて効果音を鳴らす(レールに乗り込んでプレイを始めるとき用)
 	void BeginPlayWithGo();
+
+	/// <summary>
+	/// BGMを最初からループ再生する
+	/// </summary>
+	/// <param name="bgm">流すBGM</param>
+	/// <param name="isFadeIn">true なら無音から少しずつ大きくして流し始める。false なら元の音量ですぐ流す</param>
+	void PlayBgm(BgmFade& bgm,bool isFadeIn);
+
+	// BGMを今の大きさから少しずつ小さくし始める(大きくしている途中でも、そこから小さくしていく)
+	void BeginBgmFade(BgmFade& bgm);
+
+	/// <summary>
+	/// BGMの大きさを変えていき、消えきったら止める(段階に関係なく毎フレーム進める)
+	/// ImGuiで変更した音量もすぐ反映させる
+	/// </summary>
+	/// <param name="bgm">進めるBGM</param>
+	/// <param name="deltaTime">経過時間(秒)</param>
+	void UpdateBgmFade(BgmFade& bgm,float deltaTime);
+
+	// BGMの小さくし方を止め、音もすぐ止める
+	void StopBgm(BgmFade& bgm);
 
 	Input* input_ = nullptr;
 
@@ -178,6 +229,14 @@ private:
 	bool isGateOpenTriggered_ = false;
 	// 前のフレームのカウントダウンの数(数が変わった瞬間に合図の音を鳴らすのに使う)
 	int lastCountdownNumber_ = 0;
+	// ステージ選択中(スタート台の上を歩いている間)のBGM
+	BgmFade stageSelectBgm_;
+	// ステージ選択中のBGMを、PlayWaitingStageSelectBgm() が呼ばれるまで流さずに待たせているか
+	bool isStageSelectBgmWaiting_ = false;
+	// プレイ中(レールを進んでいる間)のBGM
+	BgmFade gameplayBgm_;
+	// ステージをクリアしてから通路の壁が壊れるまでのBGM
+	BgmFade stageClearBgm_;
 
 	// タイトル表示の濃さ(表示中)
 	static constexpr float kTitleVisible = 1.0f;
@@ -191,6 +250,12 @@ private:
 	static constexpr float kPi = 3.14159265f;
 	// タイトルBGMの音量の初期値(0〜1)
 	static constexpr float kDefaultBgmVolume = 0.5f;
+	// BGMを小さくし始めてから消えきるまでの時間、無音から元の音量まで大きくする時間(秒)
+	// ステージ選択中のBGMは、ゲートのカウントダウン(3・2・1)が終わるころに消えきるようにする
+	static constexpr float kBgmFadeDuration = 2.0f;
+	// BGMの音の大きさの範囲(0=無音, 1=元の音量)
+	static constexpr float kBgmSilentLevel = 0.0f;
+	static constexpr float kBgmFullLevel = 1.0f;
 	// 決定音の音量の初期値(0〜1)
 	static constexpr float kDefaultSeVolume = 1.0f;
 	// ゲートを映す画のカメラ座標と注目する座標の初期値

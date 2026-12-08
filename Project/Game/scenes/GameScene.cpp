@@ -311,6 +311,8 @@ void GameScene::Finalize(){
 	object3dCommon_->SetSceneDistanceFade(0.0f,0.0f);
 	// 体力の表現はポストプロセスにかけているため、クリア画面・ゲームオーバー画面に持ち越さないよう外す
 	damageInkEffect_->Reset();
+	// プレイ中のBGMなどがクリア画面・ゲームオーバー画面で鳴り続けないよう止める
+	startSequence_->StopAllBgm();
 }
 
 // シーンの更新処理
