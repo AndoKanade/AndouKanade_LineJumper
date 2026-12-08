@@ -80,8 +80,8 @@
   - クリアしたステージのゲートの前の床をインクで塗るようにした（`StartPlatform::PaintClearedGateFloors()`。台のインクを消すたびに塗り直す）。
   - 後ろの通路に、ステージ1〜3の壁を手前から1枚ずつ立てた（色はステージごとに違う）。立っている壁より奥へは歩けない。最後のステージのゲートは、壁がすべて壊れるまで開けられない。
   - ステージ1〜3をクリアして大ジャンプで着地すると、カメラが通路の壁へ向き、そのステージの壁が壊れてから戻る（`BarrierBreakCutscene`。回す 0.5 秒 → 壊す 1 秒 → 戻す 0.5 秒。調整項目 `barrierTurnDuration` / `barrierBreakDuration` / `barrierReturnDuration`）。SPACE で飛ばせる。
-  - プレイ会用の設定を足した（調整項目 `GameScene` グループの `playSessionMode`。初期値は OFF）。ON のときは、開けられるのが正面（ステージ1）のゲートだけになる（`StageInfo::kPlaySessionStageIndex`。2026-11-24 にステージ3から戻した）。ほかのゲートの前に来ると「いまは遊べないよ!!」の画像を出す（`StageLockedNotice`、`resource/UI/stageLocked.png`、`tools/generate_stage_locked_notice.py`）。
-    - それ以外の流れは OFF のときと同じ（2026-11-24 に、ステージ3をクリアしたらクリア画面へ移る・ランクをランダムに決める・H キーでプレイ会用の操作説明を出す、をやめた）。ステージ1をクリアすると大ジャンプでスタート台へ戻り、通路の壁が壊れ、またステージ1を選べる。クリア画面へは移らない。
+  - プレイ会用の設定を足した（調整項目 `GameScene` グループの `playSessionMode`。初期値は OFF）。ON のときは、ボス戦の最後のステージのゲートだけを開けられなくし、ステージ1〜3を遊べるようにする（`StageInfo::IsClosedForPlaySession()`。2026-12-08 にステージ1だけから変えた）。ステージ1〜3をクリアして通路の壁がすべて壊れても、最後のステージのゲートは開かず、その前に来ると「いまは遊べないよ!!」の画像を出す（`StageLockedNotice`、`resource/UI/stageLocked.png`、`tools/generate_stage_locked_notice.py`）。
+    - それ以外の流れは OFF のときと同じ（2026-11-24 に、ステージ3をクリアしたらクリア画面へ移る・ランクをランダムに決める・H キーでプレイ会用の操作説明を出す、をやめた）。ステージ1〜3をクリアすると大ジャンプでスタート台へ戻り、通路の壁が壊れ、次のステージを選べる。クリア画面へは移らない。
     - `resource/UI/helpPlaySession.png` は、今はどこからも使っていない。ステージ3の的はゴールの的だけのまま。
     - プレイ会では、Global Variables パネルで `playSessionMode` を ON にして Save するか、`resource/GlobalVariables/GameScene.json` の `playSessionMode` を `true` にしたものを使う。提出用は OFF に戻す。
   - 場面ごとに画面の上へ操作の案内を1つずつ出すようにした（仮。`TutorialHints`、画像は `tools/generate_tutorial_hints.py`）。「WASD で移動・マウスで見回す（2m 歩いたら消える）→ 左クリックで試し撃ち（5 発撃ったら消える）→ ゲートの前で SPACE（ゲートを開けたら消える）→ レールで的を撃つ（的を1つ壊すか 6 秒で消える）」の順。タイトルから始め直すと最初から出し、落ちてやり直しても出し直さない。ゴールの的の案内は、見てから足すか決める。

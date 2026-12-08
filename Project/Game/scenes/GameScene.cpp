@@ -77,7 +77,7 @@ namespace{
 	// プレイ用カメラの初期位置
 	constexpr Vector3 kDefaultCameraPosition = {0.0f, 0.0f, -30.0f};
 
-	// プレイ会用の設定にするかの調整項目名と初期値(ON にすると、ステージ1だけを遊べる。それ以外の流れは OFF のときと同じ)
+	// プレイ会用の設定にするかの調整項目名と初期値(ON にすると、ボス戦の最後のステージを遊べなくし、ステージ1〜3を遊べる。それ以外の流れは OFF のときと同じ)
 	const char* kPlaySessionModeKey = "playSessionMode";
 	constexpr bool kDefaultPlaySessionMode = false;
 	// Play中に、遠くのレール・スタート台・的・敵などを空の色に溶け込ませ始める距離・溶け込みきる距離の調整項目名と初期値(カメラからの距離)

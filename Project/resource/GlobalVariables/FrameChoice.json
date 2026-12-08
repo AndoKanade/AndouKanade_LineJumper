@@ -1,0 +1,25 @@
+{
+    "FrameChoice": {
+        "frameActiveDuration": 20.0,
+        "frameBorderThickness": 14.0,
+        "frameChoiceTimeScale": 0.4000000059604645,
+        "frameEdgeThickness": 0.14000000059604645,
+        "frameEndDuration": 0.4000000059604645,
+        "frameEnemyGuardDamageTakenRate": 0.5,
+        "frameEnemyPowerDamageRate": 1.5,
+        "frameEnemyRapidTimeRate": 1.2999999523162842,
+        "frameExpandDuration": 0.3499999940395355,
+        "frameHalfHeight": 1.100000023841858,
+        "frameHalfWidth": 1.600000023841858,
+        "frameHeight": 1.600000023841858,
+        "frameHitRadius": 1.2999999523162842,
+        "frameMaxChoiceDuration": 10.0,
+        "framePlaceDistance": 14.0,
+        "framePlayerGuardDamageTakenRate": 0.5,
+        "framePlayerPowerDamageRate": 2.0,
+        "framePlayerRapidFireIntervalRate": 0.5,
+        "frameSideOffset": 2.0,
+        "frameTimeScaleSharpness": 10.0,
+        "frameTintAlpha": 0.11999999731779099
+    }
+}
