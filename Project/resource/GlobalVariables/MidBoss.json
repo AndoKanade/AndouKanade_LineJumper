@@ -1,0 +1,20 @@
+{
+    "MidBoss": {
+        "aheadDistance": 10.0,
+        "attackInterval": 1.7999999523162842,
+        "bulletDamage": 25.0,
+        "bulletSpeed": 12.0,
+        "burstCount": 3,
+        "burstInterval": 0.25,
+        "fanAngle": 0.11999999731779099,
+        "fanCount": 5,
+        "height": 3.5,
+        "homingDamage": 35.0,
+        "homingSpeed": 8.0,
+        "homingTurnRate": 1.2000000476837158,
+        "leadRate": 1.0,
+        "maxHp": 60,
+        "scale": 1.600000023841858,
+        "telegraphTime": 0.699999988079071
+    }
+}

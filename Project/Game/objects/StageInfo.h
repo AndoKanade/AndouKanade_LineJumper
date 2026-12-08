@@ -21,15 +21,13 @@ struct StageInfo{
 	// ステージごとに、ゴールの的を壊してクリアしたか(並びはステージの番号と同じ。ゲームオーバーからのコンティニューでは残す)
 	inline static std::array<bool,kStageCount> clearedStages = {};
 
-	// プレイ会用の設定か(ステージ1だけを遊べるようにする。それ以外の流れは設定していないときと同じ)
+	// プレイ会用の設定か(ボス戦の最後のステージだけを遊べないようにし、ステージ1〜3を遊べるようにする。それ以外の流れは設定していないときと同じ)
 	// GameScene が調整項目(GameScene グループの playSessionMode)の値を毎フレーム書き込む
 	inline static bool isPlaySessionMode = false;
-	// プレイ会用の設定のときに遊べるステージ(正面の辺のステージ1)
-	static constexpr int kPlaySessionStageIndex = 0;
 
-	// プレイ会用の設定で閉じているステージか(最後のステージは通路の壁でもともと閉じているため含めない)
+	// プレイ会用の設定で閉じているステージか(最後のステージだけ。ステージ1〜3をクリアして通路の壁が壊れた後も開けられない)
 	static bool IsClosedForPlaySession(int stageIndex){
-		return isPlaySessionMode && stageIndex != kPlaySessionStageIndex && stageIndex != kFinalStageIndex;
+		return isPlaySessionMode && stageIndex == kFinalStageIndex;
 	}
 
 	// 最後のステージに出られるか(ほかのステージをすべてクリアしたか)
@@ -42,12 +40,12 @@ struct StageInfo{
 		return true;
 	}
 
-	// 指定したステージを選べるか(最後のステージは、ほかのステージをすべてクリアするまで選べない。プレイ会用の設定ではステージ1だけ選べる)
+	// 指定したステージを選べるか(最後のステージは、ほかのステージをすべてクリアするまで選べない。プレイ会用の設定では最後のステージは選べない)
 	static bool IsStageSelectable(int stageIndex){
 		if(!IsValidStageIndex(stageIndex)){
 			return false;
 		}
-		if(isPlaySessionMode && stageIndex != kPlaySessionStageIndex){
+		if(IsClosedForPlaySession(stageIndex)){
 			return false;
 		}
 		return stageIndex != kFinalStageIndex || IsFinalStageUnlocked();

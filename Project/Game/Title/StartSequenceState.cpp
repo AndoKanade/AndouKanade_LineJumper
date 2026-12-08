@@ -149,6 +149,15 @@ void StartSequence::CameraTurnState::Draw2D(StartSequence& owner){
 // スタート台の上で準備中
 // -------------------------------------------------
 
+// ステージ選択中のBGMを最初からループ再生する
+// 大ジャンプで戻ってきたときは、通路の壁を壊して見せる演出が終わってから流すため、ここでは流さない
+void StartSequence::StandbyState::Enter(StartSequence& owner){
+	// タイトルBGMが消えた後に急に鳴り出さないよう、無音から少しずつ大きくする
+	if(!owner.isStageSelectBgmWaiting_){
+		owner.PlayBgm(owner.stageSelectBgm_,true);
+	}
+}
+
 // どれかの出発ゲートの前の目印に立っている間だけ操作案内を出し、SPACE でそのゲートから出発する
 // (この段階ではジャンプより先に判定し、押した瞬間に GateOpenState へ移るため、同じ SPACE でジャンプはしない)
 std::unique_ptr<StartSequence::State> StartSequence::StandbyState::Update(StartSequence& owner,float deltaTime,const Vector3& playerPosition){
@@ -169,7 +178,9 @@ std::unique_ptr<StartSequence::State> StartSequence::StandbyState::Update(StartS
 // -------------------------------------------------
 
 // 目印から柱へインクを流し込んでゲートを開け始め、操作案内は消す
+// ステージを選び終えたため、ステージ選択中のBGMはカウントダウンに合わせて少しずつ小さくして消す
 void StartSequence::GateOpenState::Enter(StartSequence& owner){
+	owner.BeginBgmFade(owner.stageSelectBgm_);
 	owner.startPlatform_->BeginOpenGate(gateIndex_);
 	if(owner.introUI_){
 		owner.introUI_->SetPromptVisible(false);
@@ -247,6 +258,12 @@ std::unique_ptr<StartSequence::State> StartSequence::DepartureState::OnBoarded(S
 // -------------------------------------------------
 // プレイ中
 // -------------------------------------------------
+
+// プレイ中のBGMを最初から元の音量でループ再生する(レールに乗り込んだとき・タイトルを飛ばしたとき・コンティニューしたとき)
+// ステージ選択中のBGMは、ゲートを開けたときから小さくしているため、途中で切らずにそのまま消えきるまで小さくする
+void StartSequence::PlayingState::Enter(StartSequence& owner){
+	owner.PlayBgm(owner.gameplayBgm_,false);
+}
 
 // 開始演出は終わっているため何も進めない
 std::unique_ptr<StartSequence::State> StartSequence::PlayingState::Update(StartSequence& owner,float deltaTime,const Vector3& playerPosition){

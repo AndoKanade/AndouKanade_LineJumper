@@ -310,6 +310,8 @@ void GameScene::LoseLife(){
 void GameScene::StartDefeat(){
 	isDefeated_ = true;
 	defeatTimer_ = 0.0f;
+	// プレイ中のBGMは、やられ演出の間に少しずつ小さくして消す
+	startSequence_->BeginGameplayBgmFade();
 
 	const Vector3 burstPosition = player_->GetHitSphere().center;
 	inkEffect_->EmitDefeatBurst(burstPosition);
@@ -471,6 +473,8 @@ void GameScene::StartBossDefeat(){
 	stageClearDuration_ = kBossDefeatClearDuration;
 	bossDefeatBurstTimer_ = 0.0f;
 	bossDefeatBurstCount_ = 0;
+	// プレイ中のBGMは、倒した演出の間に少しずつ小さくして消す
+	startSequence_->BeginGameplayBgmFade();
 
 	inkEffect_->EmitTargetBreak(boss_->GetPosition());
 	screenImpact_->Trigger(kBossDefeatHitStopDuration,kBossDefeatShakeAmplitude,kBossDefeatShakeDuration);

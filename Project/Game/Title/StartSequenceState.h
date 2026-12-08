@@ -94,6 +94,7 @@ public:
 /// </summary>
 class StartSequence::StandbyState : public StartSequence::State{
 public:
+	void Enter(StartSequence& owner) override;
 	std::unique_ptr<State> Update(StartSequence& owner,float deltaTime,const Vector3& playerPosition) override;
 	bool IsPlayerMovable() const override{ return true; }
 };
@@ -146,6 +147,7 @@ public:
 /// </summary>
 class StartSequence::PlayingState : public StartSequence::State{
 public:
+	void Enter(StartSequence& owner) override;
 	std::unique_ptr<State> Update(StartSequence& owner,float deltaTime,const Vector3& playerPosition) override;
 	bool IsIntroRunning() const override{ return false; }
 	bool IsPlayable() const override{ return true; }
