@@ -13,12 +13,16 @@ namespace StartSequenceInternal{
 	inline constexpr const char* kStageSelectBgmPath = "resource/music/bgm/cell.mp3";
 	// プレイ中(レールを進んでいる間)に流すBGM
 	inline constexpr const char* kGameplayBgmPath = "resource/music/bgm/Dream_Fantasy.mp3";
+	// 最後のステージ(ボス戦)でプレイ中に流すBGM(ほかのステージの kGameplayBgmPath の代わりに流す)
+	inline constexpr const char* kBossBgmPath = "resource/music/bgm/DancingAtUniverse.mp3";
 	// ステージ1〜3をクリアしてから、スタート台へ戻って通路の壁が壊れるまでに流すBGM
 	inline constexpr const char* kStageClearBgmPath = "resource/music/bgm/bpm150.mp3";
 	// BGMごとの音量の倍率(調整項目の bgmVolume に掛ける)
 	// プレイ中のBGMは曲そのものの音が大きいため、ほかのBGMより少し小さくする
 	inline constexpr float kStageSelectBgmVolumeRate = 1.0f;
 	inline constexpr float kGameplayBgmVolumeRate = 0.7f;
+	// ボス戦のBGMは曲そのものの音が小さいため、元の音量のまま流す
+	inline constexpr float kBossBgmVolumeRate = 1.0f;
 	inline constexpr float kStageClearBgmVolumeRate = 1.0f;
 	// SPACE を押してスタートしたとき・出発ゲートを開けたときの決定音
 	inline constexpr const char* kDecideSePath = "resource/music/se/decide.mp3";

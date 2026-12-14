@@ -76,8 +76,8 @@ public:
 
 	// 全レールの中から、指定したワールド座標に最も近いレール・進行度・距離を求める(着地先レールの探索用)
 	// excludeRailIndexに指定したレールは探索対象から外す(-1: 除外なし。並走レールへの乗り換えで今のレールを外すのに使う)
-	// 鍵の的が残っていて出ていないレールも探索対象から外す
-	NearestRailResult FindNearestRail(const Vector3& worldPos,int excludeRailIndex = -1) const;
+	// 鍵の的が残っていて出ていないレールも探索対象から外す(includesLockedRails を true にしたときは外さない。的がどのレールの道にあるかを求めるのに使う)
+	NearestRailResult FindNearestRail(const Vector3& worldPos,int excludeRailIndex = -1,bool includesLockedRails = false) const;
 
 	// 編集・プレイするステージを切り替える(切り替えた先のステージの0番のレールをアクティブにする)
 	// ステージごとのレールはすべて読み込んであり、切り替えても保存していない変更は消えない

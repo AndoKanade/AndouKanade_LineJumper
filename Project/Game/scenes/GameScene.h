@@ -156,6 +156,8 @@ private:
 	void WriteStageResult();
 	// 今のステージをクリアしたことにし、そのステージの結果(壊した的の数・最大連鎖数)を残す(的・連鎖数を初期状態に戻す前に呼ぶ)
 	void RecordStageClear();
+	// クリアした結果として数える的の総数を求める(乗ったレールの道で通り過ぎた的と、壊した的だけを数える)
+	int CountResultTargets() const;
 
 	/// <summary>
 	/// 最後のステージへ続く通路の壁が壊れた瞬間の演出(壁を消し、破片・インクのしぶきを飛ばす)
@@ -318,6 +320,10 @@ private:
 	bool hasDestroyedFirstKeyTarget_ = false;
 	// 今のステージのレールごとに、今回のプレイで乗ったか(乗ったことのある鍵のレールには、飛び移り方の案内を出さない)
 	std::vector<bool> riddenRails_;
+	// 今のステージのレールごとに、どこまで進んだか(進行度。乗っていないレールは kNotRiddenRailT)
+	// クリアしたときに、ここまでに通り過ぎた的を総数に数える(分かれ道で別のレールへ移った後の、元のレールの先の的は数えない)
+	// riddenRails_ は落ちてやり直すたびに忘れるため分けて持ち、こちらはチェックポイントからやり直すときにチェックポイントを通った時点に戻す
+	std::vector<float> resultPassedRailTs_;
 	// 前のフレームで飛び移り方の案内を出した側(右: 1、左: -1、無い: 0。スローを始めるか・やめるかの判定に使う)
 	int lastRailSwitchSide_ = 0;
 	// 最初に飛び移り方の案内を出したときだけ、ゲームをゆっくりにする(タイトルから始め直すまで、もう一度はしない)
@@ -383,6 +389,7 @@ private:
 		int railIndex = -1;                  // チェックポイントの制御点があるレール(-1: まだ通っていない)
 		int pointIndex = -1;                 // チェックポイントの制御点
 		std::vector<bool> targetAliveStates; // 通った時点での的ごとの生存状態
+		std::vector<float> resultPassedRailTs; // 通った時点で、レールごとにどこまで進んだか(resultPassedRailTs_ を戻すのに使う)
 	};
 	Checkpoint checkpoint_;
 
@@ -393,6 +400,10 @@ private:
 	static constexpr float kDeltaTime = 1.0f / 60.0f;
 	// Playを始めたとき・コンティニューしたときの残機
 	static constexpr int kMaxLives = 3;
+	// resultPassedRailTs_ で、まだ乗っていないレールを表す進行度(どの的の進行度よりも小さい値)
+	static constexpr float kNotRiddenRailT = -1.0f;
+	// resultPassedRailTs_ で、ループするレールに乗ったときに入れる進行度(何周でも回れるため、乗ったら全部通ったことにする)
+	static constexpr float kLoopRailPassedT = 1.0f;
 	// 復活したときに、透明な体が元に戻りきるまでの時間(秒)
 	static constexpr float kRespawnRevealDuration = 0.8f;
 	// やられ演出で、自機が弾けてからゲームオーバー画面への切り替えを始めるまでの時間(秒)

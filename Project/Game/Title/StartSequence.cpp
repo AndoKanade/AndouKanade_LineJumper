@@ -20,6 +20,8 @@ StartSequence::StartSequence() : state_(std::make_unique<IdleState>()){
 	stageSelectBgm_.volumeRate = kStageSelectBgmVolumeRate;
 	gameplayBgm_.path = kGameplayBgmPath;
 	gameplayBgm_.volumeRate = kGameplayBgmVolumeRate;
+	bossBgm_.path = kBossBgmPath;
+	bossBgm_.volumeRate = kBossBgmVolumeRate;
 	stageClearBgm_.path = kStageClearBgmPath;
 	stageClearBgm_.volumeRate = kStageClearBgmVolumeRate;
 }
@@ -43,6 +45,7 @@ void StartSequence::Initialize(Obj3dCommon* object3dCommon,SpriteCommon* spriteC
 	SoundManager::GetInstance()->SoundLoadFile(kTitleBgmPath);
 	SoundManager::GetInstance()->SoundLoadFile(kStageSelectBgmPath);
 	SoundManager::GetInstance()->SoundLoadFile(kGameplayBgmPath);
+	SoundManager::GetInstance()->SoundLoadFile(kBossBgmPath);
 	SoundManager::GetInstance()->SoundLoadFile(kStageClearBgmPath);
 	SoundManager::GetInstance()->SoundLoadFile(kDecideSePath);
 	SoundManager::GetInstance()->SoundLoadFile(kCountdownBeepSePath);
@@ -84,6 +87,7 @@ void StartSequence::Start(bool skipTitle){
 	ResetForStart();
 	// プレイ中のBGM・クリアしたときのBGMは、大ジャンプで戻ってきた後(StartFromStandby)も小さくしながら流し続けるため、ResetForStart() では止めず、ここで止める
 	StopBgm(gameplayBgm_);
+	StopBgm(bossBgm_);
 	StopBgm(stageClearBgm_);
 
 	// タイトル演出を飛ばす場合は、BGMも鳴らさずにそのままプレイ中にする
@@ -147,6 +151,7 @@ void StartSequence::Update(float deltaTime,const Vector3& playerPosition){
 	// プレイ中のBGM・クリアしたときのBGMは、クリアの大ジャンプ・壁を壊して見せる演出・やられ演出の最中も大きさを変え続ける
 	UpdateBgmFade(stageSelectBgm_,deltaTime);
 	UpdateBgmFade(gameplayBgm_,deltaTime);
+	UpdateBgmFade(bossBgm_,deltaTime);
 	UpdateBgmFade(stageClearBgm_,deltaTime);
 
 	// 段階ごとの処理は今の段階に任せ、次の段階が返ってきたら切り替える
@@ -190,14 +195,15 @@ void StartSequence::PlayWaitingStageSelectBgm(){
 	PlayBgm(stageSelectBgm_,true);
 }
 
-// プレイ中のBGMを小さくし始める
+// プレイ中のBGMを小さくし始める(どちらを流しているかに関わらず、プレイ中のBGMとボス戦のBGMの両方を小さくする)
 void StartSequence::BeginGameplayBgmFade(){
 	BeginBgmFade(gameplayBgm_);
+	BeginBgmFade(bossBgm_);
 }
 
 // プレイ中のBGMを小さくしながら、クリアしたときのBGMを大きくしていき、曲が途切れずに入れ替わるようにする
 void StartSequence::PlayStageClearBgm(){
-	BeginBgmFade(gameplayBgm_);
+	BeginGameplayBgmFade();
 	PlayBgm(stageClearBgm_,true);
 }
 
@@ -211,6 +217,7 @@ void StartSequence::StopAllBgm(){
 	SoundManager::GetInstance()->StopAudio(kTitleBgmPath);
 	StopBgm(stageSelectBgm_);
 	StopBgm(gameplayBgm_);
+	StopBgm(bossBgm_);
 	StopBgm(stageClearBgm_);
 }
 

@@ -102,6 +102,7 @@ void GameScene::ResetPlayState(){
 		ResetOtherStageRailLocks();
 		// 始め直したら、どのレールにもまだ乗っていないことにする
 		riddenRails_.assign(static_cast<size_t>(railEditor_->GetRailCount()),false);
+		resultPassedRailTs_.assign(static_cast<size_t>(railEditor_->GetRailCount()),kNotRiddenRailT);
 	}
 
 	// 出ている演出・連鎖数・スピード線・画面の揺れ・出発の演出も消す
@@ -189,6 +190,7 @@ void GameScene::StartFromContinuePoint(){
 	checkpoint_.railIndex = ContinuePoint::railIndex;
 	checkpoint_.pointIndex = ContinuePoint::pointIndex;
 	checkpoint_.targetAliveStates = ContinuePoint::targetAliveStates;
+	checkpoint_.resultPassedRailTs = ContinuePoint::resultPassedRailTs;
 	if(checkpoint_.railIndex >= 0){
 		RespawnAtCheckpoint();
 	} else{
@@ -224,6 +226,7 @@ void GameScene::UpdateCheckpoint(){
 	checkpoint_.railIndex = railIndex;
 	checkpoint_.pointIndex = pointIndex;
 	checkpoint_.targetAliveStates = targetManager_->GetAliveStates();
+	checkpoint_.resultPassedRailTs = resultPassedRailTs_;
 }
 
 // 枠を出す制御点を通ったら、その制御点に設定した左右の枠を出す
@@ -266,6 +269,11 @@ void GameScene::RespawnAtCheckpoint(){
 	railEditor_->SwitchActiveRail(checkpoint_.railIndex);
 	player_->BoardRailStart(railEditor_->GetTOfControlPoint(checkpoint_.pointIndex));
 	targetManager_->RestoreAliveStates(checkpoint_.targetAliveStates);
+	// レールごとにどこまで進んだかも、チェックポイントを通った時点に戻す(やり直す前に進んだ、もう一方の道を数えないようにする)
+	// レールの本数が違う記録(ステージを切り替えた後など)は使わず、始め直したときの何も乗っていない状態のままにする
+	if(checkpoint_.resultPassedRailTs.size() == resultPassedRailTs_.size()){
+		resultPassedRailTs_ = checkpoint_.resultPassedRailTs;
+	}
 	// チェックポイントを通った時点で出ていたレールは出たまま、出ていなかったレールは出ていない状態にすぐ戻す
 	ApplyRailLocks(true);
 }
@@ -299,6 +307,7 @@ void GameScene::LoseLife(){
 	ContinuePoint::railIndex = checkpoint_.railIndex;
 	ContinuePoint::pointIndex = checkpoint_.pointIndex;
 	ContinuePoint::targetAliveStates = checkpoint_.targetAliveStates;
+	ContinuePoint::resultPassedRailTs = checkpoint_.resultPassedRailTs;
 	// コンティニューでは、残機が尽きたときのボスの形態の最初から戦い直せるようにする
 	ContinuePoint::bossPhase = boss_->GetPhase();
 	// すぐに切り替えず、やられ演出で「やられた」ことを見せてからゲームオーバー画面へ移る
@@ -388,6 +397,7 @@ void GameScene::SwitchStage(int stageIndex){
 	ResetOtherStageRailLocks();
 	// 乗ったレールの記録は前のステージのレールのものなので、切り替えた先のレールの本数で作り直す
 	riddenRails_.assign(static_cast<size_t>(railEditor_->GetRailCount()),false);
+	resultPassedRailTs_.assign(static_cast<size_t>(railEditor_->GetRailCount()),kNotRiddenRailT);
 }
 
 // 今のステージ以外のレールの出方を、そのステージの鍵の的がすべて残っている状態にする
@@ -582,7 +592,30 @@ void GameScene::WriteStageResult(){
 void GameScene::RecordStageClear(){
 	const int stageIndex = railEditor_->GetStageIndex();
 	StageInfo::clearedStages[stageIndex] = true;
-	StageResult::RecordStage(stageIndex,targetManager_->GetDestroyedCount(),targetManager_->GetTotalCount(),comboCounter_->GetMaxCombo());
+	StageResult::RecordStage(stageIndex,targetManager_->GetDestroyedCount(),CountResultTargets(),comboCounter_->GetMaxCombo());
+}
+
+// クリアした結果として数える的の総数を求める
+// 分かれ道のあるステージ(ステージ3)では、通らなかった道の的まで数えると、通った道の的を全部壊しても 100% にならない
+// そこで、的ごとに一番近いレール(鍵の的が残っていて出ていないレールも含める)の上で一番近い位置をその的の場所とし、
+// そのレールでその位置まで進んだ(通り過ぎた)的と、壊した的だけを数える
+// 分かれ道のレールはそのまま片方の道として続くため、レールに乗ったかだけでなく、どこまで進んだかで見る(途中で別のレールへ移ったら、その先の的は数えない)
+// 壊した的は必ず数えるため、壊した数が総数を超えることはない
+// 的の数×レールの本数だけ一番近い位置を探すため、毎フレームではなくクリアした瞬間に1回だけ求める
+int GameScene::CountResultTargets() const{
+	const std::vector<bool> aliveStates = targetManager_->GetAliveStates();
+	int count = 0;
+	for(int i = 0; i < static_cast<int>(aliveStates.size()); ++i){
+		if(!aliveStates[i]){
+			++count;
+			continue;
+		}
+		const RailEditor::NearestRailResult nearest = railEditor_->FindNearestRail(targetManager_->GetTargetPosition(i),-1,true);
+		if(nearest.railIndex >= 0 && nearest.railIndex < static_cast<int>(resultPassedRailTs_.size()) && resultPassedRailTs_[nearest.railIndex] >= nearest.t){
+			++count;
+		}
+	}
+	return count;
 }
 
 // 最後のステージへ続く通路の壁が壊れた瞬間の演出

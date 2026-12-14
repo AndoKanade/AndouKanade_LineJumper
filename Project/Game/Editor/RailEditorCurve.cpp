@@ -128,13 +128,13 @@ float RailEditor::ComputeNearestTOnRail(const std::vector<ControlPoint>& control
 }
 
 // 全レールの中から、指定したワールド座標に最も近いレール・進行度・距離を求める(着地先レールの探索用)
-RailEditor::NearestRailResult RailEditor::FindNearestRail(const Vector3& worldPos,int excludeRailIndex) const{
+RailEditor::NearestRailResult RailEditor::FindNearestRail(const Vector3& worldPos,int excludeRailIndex,bool includesLockedRails) const{
 	NearestRailResult result;
 	float bestDistance = -1.0f;
 
 	for(size_t i = 0; i < rails_.size(); ++i){
-		// 除外指定されたレールと、鍵の的が残っていて出ていないレールは探索しない
-		if(static_cast<int>(i) == excludeRailIndex || rails_[i].isLocked){
+		// 除外指定されたレールと、鍵の的が残っていて出ていないレール(含める指定が無いとき)は探索しない
+		if(static_cast<int>(i) == excludeRailIndex || (rails_[i].isLocked && !includesLockedRails)){
 			continue;
 		}
 

@@ -4,6 +4,7 @@
 #include "Title/TitleUI.h"
 #include "Title/StageIntroUI.h"
 #include "objects/StartPlatform.h"
+#include "objects/StageInfo.h"
 #include "Input.h"
 #include "SoundManager.h"
 
@@ -260,9 +261,11 @@ std::unique_ptr<StartSequence::State> StartSequence::DepartureState::OnBoarded(S
 // -------------------------------------------------
 
 // プレイ中のBGMを最初から元の音量でループ再生する(レールに乗り込んだとき・タイトルを飛ばしたとき・コンティニューしたとき)
+// 最後のステージ(ボス戦)では、プレイ中のBGMの代わりにボス戦のBGMを流す
 // ステージ選択中のBGMは、ゲートを開けたときから小さくしているため、途中で切らずにそのまま消えきるまで小さくする
 void StartSequence::PlayingState::Enter(StartSequence& owner){
-	owner.PlayBgm(owner.gameplayBgm_,false);
+	const bool isBossStage = (StageInfo::currentStageIndex == StageInfo::kFinalStageIndex);
+	owner.PlayBgm(isBossStage?owner.bossBgm_:owner.gameplayBgm_,false);
 }
 
 // 開始演出は終わっているため何も進めない

@@ -246,7 +246,7 @@ Game/
 | 出発の演出 | ImGui の「Departure」で選んだ演出で、スタート台からレールへ移る（Title の Departure を参照） |
 | 落下リスタート | どのレールにも乗れずに地面の高さまで落ちたら暗転（`SceneManager::StartTransition()`）を始め、画面を覆っている間に `ResetPlayState()` を呼ぶ（`RestartAfterMiss()`）。開始演出は挟まない。チェックポイントを通っていれば、続けて `RespawnAtCheckpoint()` でそこから始め直す。プレイ中に落ちたときは残機を 1 つ減らす（出発前にスタート台から落ちたときは減らさない） |
 | 残機 | 最大 3（`kMaxLives`）。落下・体力 0 で 1 つ減り（`LoseLife()`）、残っていれば落下リスタートと同じ暗転でやり直す（体力は満タンに戻る）。0 になったら、そのときのボスの形態を `ContinuePoint::bossPhase` に書き込み、やられ演出のあと GAMEOVER へ移る。`ResetPlayState()` では戻さず、Play に入ったとき（コンティニューを含む）と R キーのやり直しで満タンに戻す |
-| チェックポイント | レールを進んでいる間に、チェックポイントにした制御点（`isCheckpoint`）を通ったら、レールと制御点・その時点の的ごとの生存状態を覚える（`UpdateCheckpoint()`）。落ちたらその制御点の位置からレールに乗せ、的を覚えた状態に戻す（チェックポイントより前に壊した的は壊れたまま、後の的は復活する）。体力・敵・連鎖数・レールの塗りは最初の状態に戻る。Play に入り直したときと R キーのやり直しでは忘れる。「Start From Selected Point」で始めたときは、始めた制御点より手前のチェックポイントは通ったものとしない |
+| チェックポイント | レールを進んでいる間に、チェックポイントにした制御点（`isCheckpoint`）を通ったら、レールと制御点・その時点の的ごとの生存状態を覚える（`UpdateCheckpoint()`）。落ちたらその制御点の位置からレールに乗せ、的を覚えた状態に戻す（チェックポイントより前に壊した的は壊れたまま、後の的は復活する）。体力・敵・連鎖数・レールの塗りは最初の状態に戻る。クリアの結果に数える、レールごとにどこまで進んだか（`resultPassedRailTs_`）も、チェックポイントを通った時点に戻す。Play に入り直したときと R キーのやり直しでは忘れる。「Start From Selected Point」で始めたときは、始めた制御点より手前のチェックポイントは通ったものとしない |
 | ステージ選択 | スタート台の真ん中から始まり、行きたいステージのゲートの前の目印で SPACE を押すと、そのゲートが開き、`SwitchStage()` でそのステージのレール・的・敵に切り替わる（ゲートの番号とステージの番号は同じ）。最後のステージのゲートは、ステージ1〜3をすべてクリアするまで開けられない。クリアしたステージは `StageInfo::clearedStages` に残り、Play に入ったとき（コンティニューを除く）と R キーのやり直しで忘れる |
 | ゴールの的 | ゴールのレール（Rail Editor の「Goal Rail」を ON にしたレール。ステージ1は Rail 5）に乗ると、ゴールの的（GoalTarget）が現れてプレイヤーの先を並走する。ゴールのレールは終点でレールから外れず止まるため、壊すまで撃ち続けられる（ほかのレールの終点ではレールから外れて落ちる） |
 | 中ボス | ステージ3（`StageInfo::kMidBossStageIndex`）では、ゴールのレールに乗ってもゴールの的を出さず、代わりに中ボス（MidBoss）が現れて先を飛びながら撃ってくる。現れた瞬間に「撃ちまくれ!!!」を出し、体力はボスの体力ゲージ（1形態目の色）に出す。中ボスの弾のダメージ・攻撃の速さには、雑魚敵と同じく敵に付いた枠の力が効き、敵に力が付いた瞬間は中ボスにも力が吸い込まれる演出を出して、敵の側のカットインを出す。倒したらゴールの的を壊したときと同じ流れ（大きな破片・ヒットストップ・大ジャンプ）でクリアにする。落ちてやり直したときは体力満タンの出ていない状態に戻す |
@@ -351,7 +351,7 @@ Game/
 
 | 値 | 書き込む | 読み出す |
 | --- | --- | --- |
-| `railIndex` / `pointIndex` / `targetAliveStates` | GameScene（残機が 0 になった瞬間に、最後に通ったチェックポイントを書き込む。通っていなければ railIndex は -1） | GameScene（コンティニューで始めるとき） |
+| `railIndex` / `pointIndex` / `targetAliveStates` / `resultPassedRailTs` | GameScene（残機が 0 になった瞬間に、最後に通ったチェックポイントを書き込む。通っていなければ railIndex は -1） | GameScene（コンティニューで始めるとき） |
 | `isRequested` | GameOverScene（コンティニューを選んだら true、タイトルへなら false） | GameScene（Play に入るときに見て、使ったら false に戻す） |
 | `bossPhase` | GameScene（残機が 0 になった瞬間のボスの形態） | GameScene（コンティニューで始めるときに、その形態の最初の状態にする。`Boss::ResetToPhase()`） |
 
@@ -384,7 +384,7 @@ GameScene が直接触るのは StartSequence・DepartureDirector・ReturnJump �
 | `GateOpenState` | ゲートのカウントダウン（3・2・1）でランプを1段ずつ点け、0 で遮断棒を上げる。ゲートを映すカメラ（GateCameraDirector）で寄る。プレイヤーは動けない | ゲートが開ききる。ゲートを開け始めた瞬間に始める出発の演出なら、すぐ `DepartureState` へ |
 | `BoardingState` | また動けるようにする。開いたゲートをくぐってレールの始点へ歩くと乗る（出発台を使う演出なら、出発台の手前の線を越えると `DepartureState` へ） | `NotifyBoarded()` / `BeginDeparture()` が呼ばれる |
 | `DepartureState` | 出発の演出でレールへ向かっている（プレイヤーは動けない） | `NotifyBoarded()` が呼ばれる |
-| `PlayingState` | プレイ中。「GO!」を出す | なし |
+| `PlayingState` | プレイ中。「GO!」を出す。入った瞬間にプレイ中の BGM（最後のステージ（`StageInfo::currentStageIndex` が `kFinalStageIndex`）ではボス戦の BGM `DancingAtUniverse.mp3`）を流す | なし |
 
 #### 関数
 
@@ -1092,6 +1092,8 @@ Edit モードの Global Variables パネル、または `resource/GlobalVariabl
 
 クリア画面へ渡すプレイの結果（壊した的の数・的の総数・最大連鎖数）。シーンは切り替えのたびに作り直されるため、GameScene がクリア直前（ボスを倒して CLEAR へ移る直前）に書き込み、ClearScene が読み出す。最後のステージには的を置いていないため、今は的の数は 0 になる。
 
+- ステージごとの的の総数は、クリアした瞬間に `GameScene::CountResultTargets()` で求める。的ごとに一番近いレール（出ていないレールも含める。`RailEditor::FindNearestRail(pos, -1, true)`）の上で一番近い位置をその的の場所とし、そのレールでその位置まで進んだ（通り過ぎた）的と、壊した的だけを数える。分かれ道のあるステージ3で、通らなかった道の的まで数えて 100% にならないのを防ぐ。分かれ道のレールはそのまま片方の道として続くため、乗ったかではなく、どこまで進んだかで見る（`resultPassedRailTs_`。乗っていないレールは -1、ループするレールは乗ったら 1）。チェックポイント・コンティニューでは、チェックポイントを通った時点に戻す。
+
 ---
 
 ## 6. Camera（カメラ）
@@ -1435,7 +1437,7 @@ H キーで開閉する操作説明。操作方法と画面の流れ（どうす
 | `GetRotationOnRail(t)` | 進行度 t の向き（ピッチ・ヨー・ロール） |
 | `GetForwardOnRail(t)` | 進行度 t の進行方向（正規化済み） |
 | `GetSpeedOnRail(t)` | 進行度 t の速度倍率（制御点の Speed を補間したもの） |
-| `FindNearestRail(worldPos)` | 全レールから最も近いレール・進行度・距離・最近傍点を求める。粗いサンプリング 200 点のあと、三分探索で 20 回絞り込む |
+| `FindNearestRail(worldPos, excludeRailIndex, includesLockedRails)` | 全レールから最も近いレール・進行度・距離・最近傍点を求める。粗いサンプリング 200 点のあと、三分探索で 20 回絞り込む。出ていないレールは、`includesLockedRails` が true のときだけ探す（クリアの結果に数える的の道を求めるのに使う） |
 | `SwitchActiveRail(index)` | アクティブなレールを切り替える |
 | `IsGoalRail(railIndex)` | 今のステージのそのレールがゴールのレールか |
 | `IsLoopRail(railIndex)` | 今のステージのそのレールがループするレールか（制御点が足りず輪にならないレールは false） |
@@ -1575,7 +1577,7 @@ Scene ビュー上のマウス位置から画面奥へ伸びるレイを求め�
 | キー | 内容 |
 | --- | --- |
 | F2 | Edit / Play の切り替え |
-| R | Play 中にタイトルから最初からやり直す（確認用の一時的な処理） |
+| R | Play 中にタイトルから最初からやり直す（確認用の処理。ImGui がある構成（Debug・Development）だけ。Release では受け付けない） |
 | WASD / Q E | Edit 中の俯瞰カメラの平面移動 / 高さの移動 |
 | F4 | 制御点の目印の表示切り替え |
 | F5 | レール曲線の表示切り替え |

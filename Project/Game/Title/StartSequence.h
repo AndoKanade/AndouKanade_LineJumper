@@ -131,7 +131,7 @@ public:
 	// 通路の壁を壊して見せる演出が終わり、プレイヤーが動けるようになった瞬間に GameScene から呼ぶ
 	void PlayWaitingStageSelectBgm();
 
-	// プレイ中のBGMを少しずつ小さくして消し始める(ステージをクリアした・やられた瞬間に GameScene から呼ぶ)
+	// プレイ中のBGM(ボス戦のBGMも)を少しずつ小さくして消し始める(ステージをクリアした・やられた瞬間に GameScene から呼ぶ)
 	void BeginGameplayBgmFade();
 
 	// プレイ中のBGMを小さくしながら、クリアしたときのBGMを大きくして流し始める(ステージ1〜3のゴールの的・中ボスを倒した瞬間に GameScene から呼ぶ)
@@ -141,7 +141,7 @@ public:
 	// クリアしたときのBGMを少しずつ小さくして消し始める(通路の壁が壊れた瞬間に GameScene から呼ぶ)
 	void BeginStageClearBgmFade();
 
-	// このクラスが流しているBGM(タイトル・ステージ選択中・プレイ中・クリアしたとき)をすべてすぐ止める(シーンを抜けるときに呼ぶ)
+	// このクラスが流しているBGM(タイトル・ステージ選択中・プレイ中・ボス戦・クリアしたとき)をすべてすぐ止める(シーンを抜けるときに呼ぶ)
 	void StopAllBgm();
 
 private:
@@ -232,6 +232,8 @@ private:
 	bool isStageSelectBgmWaiting_ = false;
 	// プレイ中(レールを進んでいる間)のBGM
 	BgmFade gameplayBgm_;
+	// 最後のステージ(ボス戦)でプレイ中に流すBGM(PlayingState に入ったときに、今のステージで gameplayBgm_ とどちらを流すか決める)
+	BgmFade bossBgm_;
 	// ステージをクリアしてから通路の壁が壊れるまでのBGM
 	BgmFade stageClearBgm_;
 

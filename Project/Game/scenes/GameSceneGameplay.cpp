@@ -146,8 +146,11 @@ void GameScene::UpdateGameplay(){
 		debugTopCamera_->Enable();
 		// Play前に編集していたレールと制御点を選び直し、続けて編集できるようにする
 		railEditor_->SelectPoint(editRailIndex_,editPointIndex_);
-	} else if(isPlayMode && input_ && input_->TriggerKey(DIK_R)){
-		// 確認用の一時的な処理:Play中にRキーでタイトルから最初からやり直す(選んだ制御点から始めているときは、その制御点からやり直す)
+	}
+#ifdef USE_IMGUI
+	// 確認用の処理:Play中にRキーでタイトルから最初からやり直す(選んだ制御点から始めているときは、その制御点からやり直す)
+	// 提出用の Release 構成では遊ぶ人が押してしまわないよう、ImGui がある構成(Debug・Development)だけで受け付ける
+	else if(isPlayMode && input_ && input_->TriggerKey(DIK_R)){
 		// 最初からやり直すため、通ったチェックポイントも忘れ、残機も満タンに戻す
 		checkpoint_ = Checkpoint{};
 		lives_ = kMaxLives;
@@ -162,6 +165,7 @@ void GameScene::UpdateGameplay(){
 		ResetPlayState();
 		StartPlaySequence();
 	}
+#endif
 	wasPlayMode_ = isPlayMode;
 
 	// 開始演出の更新(タイトル中のSPACE入力・カメラの回り込み・出発ゲートの前でのSPACE入力)
@@ -823,6 +827,12 @@ void GameScene::UpdateGameplay(){
 	const int activeRailIndex = railEditor_->GetActiveRailIndex();
 	if(isGameplayActive && player_->IsOnRail() && activeRailIndex >= 0 && activeRailIndex < static_cast<int>(riddenRails_.size())){
 		riddenRails_[activeRailIndex] = true;
+	}
+	// クリアしたときに数える的の総数に入れるため、乗っているレールでどこまで進んだかを覚えておく
+	// ループするレールは何周でも回れ、進行度が始点側へ戻るため、乗ったら全部通ったことにする
+	if(isGameplayActive && player_->IsOnRail() && activeRailIndex >= 0 && activeRailIndex < static_cast<int>(resultPassedRailTs_.size())){
+		const float passedT = railEditor_->IsLoopRail(activeRailIndex)?kLoopRailPassedT:player_->GetRailT();
+		resultPassedRailTs_[activeRailIndex] = (std::max)(resultPassedRailTs_[activeRailIndex],passedT);
 	}
 	int railSwitchSide = 0;
 	if(isGameplayActive && player_->CanSwitchRail()){
