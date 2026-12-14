@@ -71,6 +71,13 @@ public:
 	/// <returns>命中した弾のダメージ(同時に複数当たったときは一番大きいもの。当たっていなければ 0)</returns>
 	float CheckHitToPlayer(const Model::BoundingSphere& playerSphere);
 
+	/// <summary>
+	/// サブウェポン(Q)の弾が着いたときに体力を減らす(倒れたかは次の Update() で調べる。現れていないとき・倒された後は何もしない)
+	/// </summary>
+	/// <param name="damage">減らす体力</param>
+	/// <param name="hitDirection">弾が来た向き(正規化済み。火花としぶきをこちら側の体の表面から出す)</param>
+	void TakeHit(int damage,const Vector3& hitDirection);
+
 	// 中ボスのいるステージで、現れていて、まだ消えていないときに本体を描画し、撃った弾を描画する
 	void Draw();
 

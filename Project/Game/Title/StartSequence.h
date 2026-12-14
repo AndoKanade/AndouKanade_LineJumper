@@ -100,9 +100,6 @@ public:
 	// 出発ゲートが開き、レールへ乗り込むのを待っている段階か
 	bool IsBoarding() const;
 
-	// プレイが始まる前の演出中か(タイトルからレールに乗り込むまで。照準を出さないのに使う)
-	bool IsIntroRunning() const;
-
 	// タイトル中にプレイヤーをその場で跳ねさせる高さ(描画位置にだけ足す。跳ねていないときは0)
 	float GetPlayerHopHeight() const;
 

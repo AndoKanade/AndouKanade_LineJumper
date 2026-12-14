@@ -2,6 +2,7 @@
 #include "TargetManager.h"
 #include "GoalTarget.h"
 #include "EnemyManager.h"
+#include "MidBoss.h"
 #include "InkEffectManager.h"
 #include "Obj3D.h"
 #include "Obj3dCommon.h"
@@ -84,7 +85,7 @@ void HomingShotManager::Initialize(Obj3dCommon* objCommon,const std::string& par
 }
 
 // 狙う的を選んで3発撃つ
-bool HomingShotManager::Fire(const Vector3& playerPosition,const Vector3& cameraForward,const Matrix4x4& viewProjection,const TargetManager& targets,const GoalTarget& goalTarget,const EnemyManager& enemies){
+bool HomingShotManager::Fire(const Vector3& playerPosition,const Vector3& cameraForward,const Matrix4x4& viewProjection,const TargetManager& targets,const GoalTarget& goalTarget,const EnemyManager& enemies,const MidBoss& midBoss){
 	// 使い回す弾が1回分残っていなければ撃たない(途中までしか撃てないと、狙った的に弾が足りなくなるため)
 	const int freeCount = static_cast<int>(std::count_if(shots_.begin(),shots_.end(),[](const Shot& shot){ return !shot.isAlive; }));
 	if(freeCount < kShotsPerVolley){
@@ -98,7 +99,7 @@ bool HomingShotManager::Fire(const Vector3& playerPosition,const Vector3& camera
 	}
 
 	std::vector<AimTarget> selectedTargets;
-	SelectTargets(playerPosition,viewProjection,targets,goalTarget,enemies,selectedTargets);
+	SelectTargets(playerPosition,viewProjection,targets,goalTarget,enemies,midBoss,selectedTargets);
 	if(selectedTargets.empty()){
 		return false;
 	}
@@ -118,7 +119,7 @@ bool HomingShotManager::Fire(const Vector3& playerPosition,const Vector3& camera
 	}
 	// 左へ開く弾ほど左にある的へ向かうよう、的を右の向きに沿った位置の順に並べ、進路が交差しにくくする
 	std::sort(assignedTargets.begin(),assignedTargets.end(),[&](const AimTarget& a,const AimTarget& b){
-		return Dot(GetAimPosition(a,targets,goalTarget,enemies) - frame.origin,frame.right) < Dot(GetAimPosition(b,targets,goalTarget,enemies) - frame.origin,frame.right);
+		return Dot(GetAimPosition(a,targets,goalTarget,enemies,midBoss) - frame.origin,frame.right) < Dot(GetAimPosition(b,targets,goalTarget,enemies,midBoss) - frame.origin,frame.right);
 	});
 
 	// 未使用の弾に、開く向きの順(左・上・右)で進路を決めて飛ばし始める
@@ -131,7 +132,7 @@ bool HomingShotManager::Fire(const Vector3& playerPosition,const Vector3& camera
 			continue;
 		}
 		shot.target = assignedTargets[slot];
-		shot.controlPoints = PlanPath(frame,kSlotAngles[slot],shot.target,targets,goalTarget,enemies);
+		shot.controlPoints = PlanPath(frame,kSlotAngles[slot],shot.target,targets,goalTarget,enemies,midBoss);
 		shot.timer = 0.0f;
 		shot.trailTimer = 0.0f;
 		shot.isAlive = true;
@@ -141,12 +142,12 @@ bool HomingShotManager::Fire(const Vector3& playerPosition,const Vector3& camera
 }
 
 // 狙う的を選ぶ
-void HomingShotManager::SelectTargets(const Vector3& playerPosition,const Matrix4x4& viewProjection,const TargetManager& targets,const GoalTarget& goalTarget,const EnemyManager& enemies,std::vector<AimTarget>& outTargets) const{
+void HomingShotManager::SelectTargets(const Vector3& playerPosition,const Matrix4x4& viewProjection,const TargetManager& targets,const GoalTarget& goalTarget,const EnemyManager& enemies,const MidBoss& midBoss,std::vector<AimTarget>& outTargets) const{
 	const float range = GlobalVariables::GetInstance()->GetFloatValue(paramGroup_,kRangeKey);
 
 	// ほかの弾がもう向かっている的か(続けて撃ったときに、1発で壊れる的へ重ねて飛ばさないようにする)
 	auto isTargeted = [this](int index){
-		return std::any_of(shots_.begin(),shots_.end(),[index](const Shot& shot){ return shot.isAlive && !shot.target.isGoal && !shot.target.isEnemy && shot.target.index == index; });
+		return std::any_of(shots_.begin(),shots_.end(),[index](const Shot& shot){ return shot.isAlive && !shot.target.isGoal && !shot.target.isEnemy && !shot.target.isMidBoss && shot.target.index == index; });
 	};
 	// 範囲内にあり、画面に映っているか
 	auto isInReach = [&](const Vector3& position,float& outDistance){
@@ -175,6 +176,10 @@ void HomingShotManager::SelectTargets(const Vector3& playerPosition,const Matrix
 	if(goalTarget.IsShootable() && isInReach(goalTarget.GetPosition(),distance)){
 		candidates.emplace_back(distance,AimTarget{-1, true, false});
 	}
+	// 中ボスもゴールの的と同じく体力があり何発も当てる相手のため、ほかの弾が向かっていても選ぶ
+	if(midBoss.IsActive() && isInReach(midBoss.GetPosition(),distance)){
+		candidates.emplace_back(distance,AimTarget{-1, false, false, true});
+	}
 
 	// 近い順に、1回に撃つ弾の数まで選ぶ
 	std::sort(candidates.begin(),candidates.end(),[](const std::pair<float,AimTarget>& a,const std::pair<float,AimTarget>& b){ return a.first < b.first; });
@@ -186,16 +191,19 @@ void HomingShotManager::SelectTargets(const Vector3& playerPosition,const Matrix
 }
 
 // 狙う的の今の中心の座標を取得する
-Vector3 HomingShotManager::GetAimPosition(const AimTarget& aim,const TargetManager& targets,const GoalTarget& goalTarget,const EnemyManager& enemies){
+Vector3 HomingShotManager::GetAimPosition(const AimTarget& aim,const TargetManager& targets,const GoalTarget& goalTarget,const EnemyManager& enemies,const MidBoss& midBoss){
 	if(aim.isGoal){
 		return goalTarget.GetPosition();
+	}
+	if(aim.isMidBoss){
+		return midBoss.GetPosition();
 	}
 	return aim.isEnemy?enemies.GetEnemyCenter(aim.index):targets.GetTargetPosition(aim.index);
 }
 
 // 1発の進路を決める
-std::array<Vector3,4> HomingShotManager::PlanPath(const LaunchFrame& frame,float slotAngle,const AimTarget& aim,const TargetManager& targets,const GoalTarget& goalTarget,const EnemyManager& enemies) const{
-	const Vector3 targetPosition = GetAimPosition(aim,targets,goalTarget,enemies);
+std::array<Vector3,4> HomingShotManager::PlanPath(const LaunchFrame& frame,float slotAngle,const AimTarget& aim,const TargetManager& targets,const GoalTarget& goalTarget,const EnemyManager& enemies,const MidBoss& midBoss) const{
+	const Vector3 targetPosition = GetAimPosition(aim,targets,goalTarget,enemies,midBoss);
 	const Vector3 toTarget = targetPosition - frame.origin;
 	const float targetDistance = Length(toTarget);
 	// 的がタンクと重なっているときは、前方へ向かうものとして進路を決める
@@ -258,7 +266,7 @@ int HomingShotManager::CountPathObstacles(const std::array<Vector3,4>& controlPo
 
 	int obstacleCount = 0;
 	for(int i = 0; i < targets.GetTotalCount(); ++i){
-		if((!aim.isGoal && !aim.isEnemy && i == aim.index) || !targets.IsTargetShootable(i)){
+		if((!aim.isGoal && !aim.isEnemy && !aim.isMidBoss && i == aim.index) || !targets.IsTargetShootable(i)){
 			continue;
 		}
 		if(passesNear(targets.GetTargetPosition(i),targets.GetTargetMaxHitRadius(i))){
@@ -290,7 +298,7 @@ Vector3 HomingShotManager::EvaluatePathTangent(const std::array<Vector3,4>& cont
 }
 
 // 弾を進め、着いた弾の的を壊す
-void HomingShotManager::Update(float deltaTime,TargetManager& targets,GoalTarget& goalTarget,EnemyManager& enemies){
+void HomingShotManager::Update(float deltaTime,TargetManager& targets,GoalTarget& goalTarget,EnemyManager& enemies,MidBoss& midBoss){
 	const float flightTime = (std::max)(GlobalVariables::GetInstance()->GetFloatValue(paramGroup_,kFlightTimeKey),kMinFlightTime);
 
 	for(auto& shot : shots_){
@@ -302,6 +310,12 @@ void HomingShotManager::Update(float deltaTime,TargetManager& targets,GoalTarget
 		// 先に壊されたときは、最後にいた位置へ向かう
 		if(shot.target.isGoal && goalTarget.IsShootable()){
 			const Vector3 targetMovement = goalTarget.GetPosition() - shot.controlPoints[3];
+			shot.controlPoints[2] += targetMovement;
+			shot.controlPoints[3] += targetMovement;
+		}
+		// 中ボスもプレイヤーの先を揺れながら飛ぶため、ゴールの的と同じく行き先を今の位置に合わせ直す(先に倒されたときは、最後にいた位置へ向かう)
+		if(shot.target.isMidBoss && midBoss.IsActive()){
+			const Vector3 targetMovement = midBoss.GetPosition() - shot.controlPoints[3];
 			shot.controlPoints[2] += targetMovement;
 			shot.controlPoints[3] += targetMovement;
 		}
@@ -325,6 +339,7 @@ void HomingShotManager::Update(float deltaTime,TargetManager& targets,GoalTarget
 		// 的に着いたら、普通の的・鍵の的は生きていれば壊す(破片などの演出と連鎖数の加算は、弾が当たって壊れたときと同じく GameScene が行う)
 		// ゴールの的は体力を減らし、来た向きへしぶきを跳ね返す(体力が0になったときのクリアの処理は GameScene が行う)
 		// 雑魚敵は体力を減らし、メインの弾が当たったときと同じ火花を出す
+		// 中ボスはゴールの的の代わりに現れる相手のため、ゴールの的と同じダメージで体力を減らす(倒れたときのクリアの処理は GameScene が行う)
 		// メインの弾などに先に壊されていたら、その位置でしぶきを出して消える
 		if(t >= 1.0f){
 			bool isHit = false;
@@ -332,6 +347,11 @@ void HomingShotManager::Update(float deltaTime,TargetManager& targets,GoalTarget
 				isHit = goalTarget.IsShootable();
 				if(isHit){
 					goalTarget.TakeHit(ConsumeDamage(GlobalVariables::GetInstance()->GetIntValue(paramGroup_,kGoalDamageKey)),-direction);
+				}
+			} else if(shot.target.isMidBoss){
+				isHit = midBoss.IsActive();
+				if(isHit){
+					midBoss.TakeHit(ConsumeDamage(GlobalVariables::GetInstance()->GetIntValue(paramGroup_,kGoalDamageKey)),-direction);
 				}
 			} else if(shot.target.isEnemy){
 				isHit = enemies.IsEnemyAlive(shot.target.index);

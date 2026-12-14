@@ -278,7 +278,7 @@ Game/
 | `RestartFromReturnJump(landedPos)` | 最後のステージ以外で、大ジャンプでスタート台に着地したときに、チェックポイントを忘れ、残機を満タンにし、`ResetPlayState()` で全部を戻してから `StartSequence::StartFromStandby()` でスタート台の上を動ける段階から始める。最後に着地の演出（輪・しぶき・インクの跡・ヒットストップ・揺れ・放射ブラー）を出す |
 | `UpdateGameplay()` | レール進行・カメラ・プレイヤー・敵・弾・的・勝敗判定を、決まった順番で呼び出す |
 | `UpdateCursorVisibility(isPlayMode)` | Edit 中はカーソルを常に表示し、Play 中は TAB で表示を切り替える |
-| `ShowStatusWindow()` | 「Rail Branch Debug」ウィンドウを表示する（ImGui がある構成のみ） |
+| `ShowStatusWindow()` | 「Game Status」ウィンドウを表示する（ImGui がある構成のみ） |
 | `ShowEditorPanels()` | 「Editors」（`ShowEditorSelector()`）と、選ばれていれば「GameScene Debug」（`ShowDebugPanelContents()`）・「PostProcess Settings」を表示する（ImGui がある構成のみ） |
 
 #### GlobalVariables の調整項目（グループ `GameScene`）
@@ -318,7 +318,7 @@ Game/
 
 | ウィンドウ | 表示するモード | 内容 |
 | --- | --- | --- |
-| Rail Branch Debug | 常時 | FPS と 1 フレームの時間、レールの本数、アクティブレール、進行度、オンレール状態、敵の体力（EnemyManager が表示）、ボスの形態・体力・弾の数（最後のステージだけ）、プレイヤーの体力・残機など |
+| Game Status | 常時 | FPS と 1 フレームの時間、レールの本数、アクティブレール、進行度、オンレール状態、敵の体力（EnemyManager が表示）、ボスの形態・体力・弾の数（最後のステージだけ）、プレイヤーの体力・残機など |
 | Editors | Edit のみ | 下段の左半分。右の列に出すエディター（GameScene Debug / Target Editor / Enemy Editor / PostProcess Settings）を選ぶ。Ctrl+1〜4 でも切り替えられ、Scene ビューで的・敵をクリックするとそのエディターに切り替わる。保存していない変更があるエディターは名前の後ろに * を付ける。レール・的・敵の編集の Undo / Redo / Save All と、未保存のエディター名（Unsaved:）もここに出す。選んだエディターは imgui.ini に書き出し、次に起動したときも同じものを開く |
 | GameScene Debug | Edit のみ（Editors で選んだとき） | タイトルを飛ばす設定、選んだ制御点から始める設定（Start From Selected Point）、落下リスタート・クリアへの切り替えの演出の選択と Preview、復活の見せ方（Respawn Reveal）の選択と Preview、出発の演出の選択（Departure。次にゲートを開けたときから使われる）、カメラ座標・回転の編集、ライティング |
 
@@ -731,11 +731,11 @@ Edit モードの Global Variables パネル、または `resource/GlobalVariabl
 
 | 項目 | 内容 |
 | --- | --- |
-| 狙う的 | 生きている的（普通の的・鍵の的）と、現れていて壊れていないゴールの的のうち、プレイヤーから `homingShotRange`（25）以内で、画面に映っているもの（`CameraPoseMath::IsInView()`）を、プレイヤーに近い順に最大3つ。ほかのサブの弾がもう向かっている的は選ばない（ゴールの的は体力があるため選ぶ）。ボス・敵は狙わない |
+| 狙う的 | 生きている的（普通の的・鍵の的）と、現れていて壊れていないゴールの的のうち、プレイヤーから `homingShotRange`（25）以内で、画面に映っているもの（`CameraPoseMath::IsInView()`）を、プレイヤーに近い順に最大3つ。生きている雑魚敵と、現れていて倒されていない中ボスも狙う。ほかのサブの弾がもう向かっている的は選ばない（ゴールの的・雑魚敵・中ボスは体力があるため選ぶ）。ボスは狙わない |
 | 割り振り | 的が3つなら1発ずつ、2つなら近い方に2発、1つなら3発とも（i 番目の弾は近い順で i × 的の数 / 3 番目の的）。左へ開く弾ほど左にある的へ向かうよう並べ替える |
 | 進路 | 3次ベジェ曲線。始点は背中のタンク（足元から 0.4 上、背中側へ 0.12）、終点は的の中心。弾は背中側へ 1.5 出て、左・上・右へ 2.5 開いてから、的の横（開く向きへ 1.5、プレイヤー側へ最大 4.0）から回り込んで的へ向かう |
 | よける進路 | 撃つ瞬間に、開く向き（0・±0.45・±0.9 ラジアン）と広がり（1.0・1.6 倍）を変えた進路を順に試し、狙っていない生きている的（ゴールの的は撃つ瞬間の位置）の当たり判定（一番大きくなったときの半径 ＋ 0.3）に近づかない最初の進路を選ぶ。進路は 16 本の線分に分けて調べる。どれも近づいてしまうときは、近づく的の数が一番少ない進路にする |
-| 着弾 | 撃ってから `homingShotFlightTime`（0.6 秒）で必ず的に着く。並走して動くゴールの的へ向かう弾は、毎フレーム、進路の終点と3番目の制御点を的が動いた分だけ動かす。普通の的・鍵の的は、生きていれば `TargetManager::DestroyTarget()` で壊す（破片・連鎖数は弾で壊したときと同じく GameScene が出す）。ゴールの的は `GoalTarget::TakeHit()` で体力を `homingShotGoalDamage`（1）減らし、来た向きへしぶきを跳ね返す（体力が 0 になったらクリア）。先に壊されていたら、その位置でしぶき 6 粒を出して消える。まわりの的は壊さない |
+| 着弾 | 撃ってから `homingShotFlightTime`（0.6 秒）で必ず的に着く。並走して動くゴールの的・中ボス・往復して動く雑魚敵へ向かう弾は、毎フレーム、進路の終点と3番目の制御点を相手が動いた分だけ動かす。普通の的・鍵の的は、生きていれば `TargetManager::DestroyTarget()` で壊す（破片・連鎖数は弾で壊したときと同じく GameScene が出す）。ゴールの的は `GoalTarget::TakeHit()` で体力を `homingShotGoalDamage`（1）減らし、来た向きへしぶきを跳ね返す（体力が 0 になったらクリア）。中ボスはゴールの的と同じ `homingShotGoalDamage` で `MidBoss::TakeHit()` を呼んで体力を減らす（倒れたかは中ボスの次の `Update()` で調べる）。先に壊されていたら、その位置でしぶき 6 粒を出して消える。まわりの的は壊さない |
 | 当たり判定 | 飛んでいる途中は何にも当たらない（狙っていない的・敵・ボス・スタート台はすり抜ける） |
 | 見た目 | `SmoothSphere/smoothSphere.obj`（メインの弾と同じ黄色・ライティングなし）、スケール 0.2 を進む向きへ 1.8 倍に伸ばす。0.03 秒ごとに軌跡の粒（`EmitBulletTrail`）を出す |
 | 生成 | 初期化時に 9 発（3 回分）まとめて生成し、使い回す。未使用の弾が 3 発無いときは撃たない |
@@ -744,9 +744,9 @@ Edit モードの Global Variables パネル、または `resource/GlobalVariabl
 | --- | --- |
 | `Initialize(Obj3dCommon*, paramGroup)` | 弾のモデルを読み込み、使い回す弾を生成し、調整項目 `homingShotRange` / `homingShotFlightTime` / `homingShotGoalDamage` を登録する |
 | `SetInkEffect(inkEffect)` | 軌跡の粒・しぶきを出す演出を設定する |
-| `Fire(playerPosition, cameraForward, viewProjection, targets, goalTarget)` | 狙う的を選んで3発撃つ。撃ったら true（狙える的が無い・弾が足りないときは false） |
-| `Update(deltaTime, targets, goalTarget)` | 弾を進め、着いた弾の的を壊す・ゴールの的の体力を減らす（`TargetManager::Update()` の後、`GoalTarget::Update()` の前に呼ぶ） |
-| `ConsumeHit()` | 前に呼んでから、着いた弾が的・ゴールの的・雑魚敵に当たったかを返し、記録を消す（ヒットマーカー用） |
+| `Fire(playerPosition, cameraForward, viewProjection, targets, goalTarget, enemies, midBoss)` | 狙う的を選んで3発撃つ。撃ったら true（狙える的が無い・弾が足りないときは false） |
+| `Update(deltaTime, targets, goalTarget, enemies, midBoss)` | 弾を進め、着いた弾の的を壊す・ゴールの的・雑魚敵・中ボスの体力を減らす（`TargetManager::Update()` の後、`GoalTarget::Update()`・`MidBoss::Update()` の前に呼ぶ） |
+| `ConsumeHit()` | 前に呼んでから、着いた弾が的・ゴールの的・雑魚敵・中ボスに当たったかを返し、記録を消す（ヒットマーカー用） |
 | `Draw()` / `Clear()` | 飛んでいる弾を描画する / すべて消す |
 
 - 狙う的・よける進路で見る的は、生きていて近づいて現れている的だけ（`TargetManager::IsTargetShootable()`）。
@@ -904,6 +904,7 @@ Edit モードの Global Variables パネル、または `resource/GlobalVariabl
 | `Update(isMidBossStage, railEditor, playerRailT, isOnGoalRail, playerPosition, bullets, canBeHit, deltaTime)` | 先を飛ぶ位置・向き・攻撃の更新と、プレイヤーの弾との当たり判定。`isOnGoalRail` が true になったら現れる |
 | `FindAimed(cameraPosition, cameraForward, minDistance, outDistance)` | レティクルの方向が体の球を通っているか（距離は手前の面まで） |
 | `CheckHitToPlayer(playerSphere)` | 中ボスの弾とプレイヤーの当たり判定。命中した弾のダメージ（複数なら一番大きいもの）を返す |
+| `TakeHit(damage, hitDirection)` | サブウェポンの弾が着いたときに体力を減らし、体を一瞬つぶして、弾が来た側の体の表面に火花としぶきを出す（倒れたかは次の `Update()` で調べる。現れていないとき・倒された後は何もしない） |
 | `Draw()` | ステージ3で、現れていて倒されていないときに体を描き、撃った弾を描く |
 | `IsAppeared()` / `IsActive()` / `IsDefeated()` | 現れたか / 現れていてまだ倒されていないか / 倒されたか |
 | `GetPosition()` / `GetHp()` / `GetMaxHp()` | 体の中心 / 体力と最大値 |
@@ -1289,12 +1290,12 @@ Edit モードの Global Variables パネル、または `resource/GlobalVariabl
 - 減った分は、白い帯が少し遅れて縮んで追いつく。
 - ゲージの下に形態の数だけ小さな印を並べ、今とこれからの形態をその形態の色で、使い切った形態を暗い色で出す。
 - 形態が変わると、空の状態から満タンまで伸ばす。
-- GameScene は、Play 中でプレイが始まっていて、ボスがまだ倒されていない間だけ出す。ステージ3の中ボスと戦っている間は、中ボスの体力を1形態目として出す（形態の印は2つ出たまま）。出すとき・消すときは濃さを少しずつ変える。
+- GameScene は、Play 中でプレイが始まっていて、ボスがまだ倒されていない間だけ出す。ステージ3の中ボスと戦っている間は、中ボスの体力を1形態目として出し、形態の数に 1 を渡して形態の印を出さない。出すとき・消すときは濃さを少しずつ変える。
 
 | 関数 | 内容 |
 | --- | --- |
 | `Initialize(SpriteCommon*)` / `Reset()` | テクスチャの読み込みとスプライトの生成 / 消した状態に戻す |
-| `Update(isShown, hp, maxHp, phase, deltaTime)` | 出すかどうかと体力・形態から、帯の長さ・色・濃さを決める |
+| `Update(isShown, hp, maxHp, phase, phaseCount, deltaTime)` | 出すかどうかと体力・形態から、帯の長さ・色・濃さを決める。`phaseCount` が 1 のときは形態の印を出さない（`kPhaseCount` を超える分も出さない） |
 | `Draw()` | 描画（見えていないときは何もしない） |
 
 ### SpeedLines（`UI/SpeedLines.h/.cpp`）

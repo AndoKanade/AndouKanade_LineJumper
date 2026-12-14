@@ -69,8 +69,10 @@ namespace{
 	// 弾を向ける的・敵は、手元からカメラの前方へこの距離より先にあるものに限る(すぐ近くや後ろのものへ向けて、弾が横や後ろへ飛ばないようにする)
 	// レティクルの中心を赤くするかを決めるときも、同じく手元より先にあるもの(撃って当たるもの)だけを見る
 	constexpr float kMinAimAheadOfMuzzle = 1.0f;
-	// 中ボスの体力をボスの体力ゲージに出すときに渡す形態(中ボスは形態が1つだけのため、ゲージの色と形態の印は1形態目のものにする)
+	// 中ボスの体力をボスの体力ゲージに出すときに渡す形態(中ボスは形態が1つだけのため、ゲージの色は1形態目のものにする)
 	constexpr int kMidBossPhase = 1;
+	// 中ボスの形態の数(1つだけのため、ゲージの下の形態の印は出さない)
+	constexpr int kMidBossPhaseCount = 1;
 }
 
 // プレイ中のゲーム処理
@@ -546,7 +548,7 @@ void GameScene::UpdateGameplay(){
 		if(!inkTank_->CanAfford(homingShotCost)){
 			inkGauge_->NotifyShortage();
 		} else if(Camera* activeCamera = CameraManager::GetInstance()->GetActiveCamera()){
-			hasFiredHomingShot = homingShotManager_->Fire(playerPos,cameraForward,activeCamera->GetViewProjectionMatrix(),*targetManager_,*goalTarget_,*enemyManager_);
+			hasFiredHomingShot = homingShotManager_->Fire(playerPos,cameraForward,activeCamera->GetViewProjectionMatrix(),*targetManager_,*goalTarget_,*enemyManager_,*midBoss_);
 			if(hasFiredHomingShot){
 				inkTank_->TryConsume(homingShotCost);
 			}
@@ -613,7 +615,7 @@ void GameScene::UpdateGameplay(){
 	// サブウェポンの弾を進め、着いた弾の的を壊す・ゴールの的と雑魚敵の体力を減らす
 	// 壊れた的は弾が当たって壊れた的と同じ一覧に入るため、的の判定の後・壊れた的の演出の前に行う
 	// ゴールの的を壊したときも、このフレームのクリア判定に入るよう、ゴールの的の更新より前に行う
-	homingShotManager_->Update(worldDeltaTime,*targetManager_,*goalTarget_,*enemyManager_);
+	homingShotManager_->Update(worldDeltaTime,*targetManager_,*goalTarget_,*enemyManager_,*midBoss_);
 
 	// 壊れた的ごとに、破片・しぶき・閃光を出して連鎖数を増やす
 	// 演出の量は、その的を壊す前までの連鎖数で決める(連鎖が続いているほど派手にする)
@@ -765,9 +767,9 @@ void GameScene::UpdateGameplay(){
 	// ボスの体力ゲージは、プレイが始まっていて、ボスがまだ倒されていない間だけ出す
 	// 中ボスと戦っている間は、同じゲージに中ボスの体力を出す(形態は1つだけ)
 	if(midBoss_->IsActive()){
-		bossHpGauge_->Update(isPlayMode && startSequence_->IsPlayable(),midBoss_->GetHp(),midBoss_->GetMaxHp(),kMidBossPhase,kDeltaTime);
+		bossHpGauge_->Update(isPlayMode && startSequence_->IsPlayable(),midBoss_->GetHp(),midBoss_->GetMaxHp(),kMidBossPhase,kMidBossPhaseCount,kDeltaTime);
 	} else{
-		bossHpGauge_->Update(isPlayMode && startSequence_->IsPlayable() && boss_->IsActive(),boss_->GetHp(),boss_->GetMaxHp(),boss_->GetPhase(),kDeltaTime);
+		bossHpGauge_->Update(isPlayMode && startSequence_->IsPlayable() && boss_->IsActive(),boss_->GetHp(),boss_->GetMaxHp(),boss_->GetPhase(),BossHpGauge::kPhaseCount,kDeltaTime);
 	}
 	// 「STAGE CLEAR!」の表示の動きを進める(出していないときは何もしない)
 	stageClearUI_->Update(kDeltaTime);

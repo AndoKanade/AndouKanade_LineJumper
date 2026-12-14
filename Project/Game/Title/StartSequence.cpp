@@ -265,7 +265,6 @@ bool StartSequence::IsPlayable() const{ return state_->IsPlayable(); }
 bool StartSequence::IsControllingCamera() const{ return state_->IsControllingCamera(); }
 bool StartSequence::IsPlayerMovable() const{ return state_->IsPlayerMovable(); }
 bool StartSequence::IsBoarding() const{ return state_->IsBoarding(); }
-bool StartSequence::IsIntroRunning() const{ return state_->IsIntroRunning(); }
 
 // タイトルロゴを配置する
 void StartSequence::UpdateLogo(const Vector3& pivot,const Vector3& gameplayRotate){

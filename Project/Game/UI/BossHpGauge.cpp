@@ -64,10 +64,11 @@ void BossHpGauge::Reset(){
 	displayedRate_ = 1.0f;
 	delayRate_ = 1.0f;
 	previousPhase_ = 0;
+	shownPhaseMarkCount_ = 0;
 }
 
 // 表示内容の更新
-void BossHpGauge::Update(bool isShown,int hp,int maxHp,int phase,float deltaTime){
+void BossHpGauge::Update(bool isShown,int hp,int maxHp,int phase,int phaseCount,float deltaTime){
 	// 出すときはふわっと濃くし、消すときは薄くする
 	if(isShown){
 		alpha_ = (std::min)(alpha_ + kFadeInSpeed * deltaTime,1.0f);
@@ -118,8 +119,10 @@ void BossHpGauge::Update(bool isShown,int hp,int maxHp,int phase,float deltaTime
 	fillSprite_->SetColor({phaseColor.x, phaseColor.y, phaseColor.z, phaseColor.w * alpha_});
 	fillSprite_->Update();
 
+	// 形態が1つしかない相手(中ボス)には、残りの形態を表す印は意味がないため出さない
+	shownPhaseMarkCount_ = (phaseCount > 1)?(std::min)(phaseCount,kPhaseCount):0;
 	// 形態の印は、今の形態とこれからの形態をその形態の色で、使い切った形態を暗い色で出す
-	for(int i = 0; i < kPhaseCount; ++i){
+	for(int i = 0; i < shownPhaseMarkCount_; ++i){
 		const Vector4& markColor = (i >= phaseIndex)?kPhaseColors[i]:kUsedPhaseColor;
 		phaseSprites_[i]->SetColor({markColor.x, markColor.y, markColor.z, markColor.w * alpha_});
 		phaseSprites_[i]->Update();
@@ -135,7 +138,7 @@ void BossHpGauge::Draw(){
 	frameSprite_->Draw();
 	delaySprite_->Draw();
 	fillSprite_->Draw();
-	for(auto& mark : phaseSprites_){
-		mark->Draw();
+	for(int i = 0; i < shownPhaseMarkCount_; ++i){
+		phaseSprites_[i]->Draw();
 	}
 }

@@ -35,8 +35,9 @@ public:
 	/// <param name="hp">今の形態の体力</param>
 	/// <param name="maxHp">今の形態の体力の最大値</param>
 	/// <param name="phase">今の形態(1 始まり)</param>
+	/// <param name="phaseCount">相手の形態の数(1 のときは形態の印を出さない。kPhaseCount を超える分は出さない)</param>
 	/// <param name="deltaTime">経過時間(秒)</param>
-	void Update(bool isShown,int hp,int maxHp,int phase,float deltaTime);
+	void Update(bool isShown,int hp,int maxHp,int phase,int phaseCount,float deltaTime);
 
 	// 描画処理(スプライト共通の描画前処理も含む。見えていないときは何もしない)
 	void Draw();
@@ -61,6 +62,8 @@ private:
 	float delayRate_ = 1.0f;
 	// 前のフレームの形態(変わったら、ゲージを空から満タンまで伸ばす)
 	int previousPhase_ = 0;
+	// 形態の印を出す数(相手の形態が1つのときは 0 にして出さない)
+	int shownPhaseMarkCount_ = 0;
 
 	// ゲージの下地の大きさ(ピクセル)と、画面上の位置(画面の幅・高さに対する割合。下地の中心)
 	static constexpr Vector2 kFrameSize = {720.0f, 28.0f};

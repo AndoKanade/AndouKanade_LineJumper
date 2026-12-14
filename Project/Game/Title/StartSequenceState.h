@@ -38,8 +38,6 @@ public:
 
 	// 演出を行っているか(false の段階では、出発までの表示の更新と描画をしない)
 	virtual bool IsRunning() const{ return true; }
-	// プレイが始まる前の演出中か(タイトルからレールに乗り込むまで)
-	virtual bool IsIntroRunning() const{ return true; }
 	// レール進行・操作・射撃などのゲーム処理を動かしてよいか
 	virtual bool IsPlayable() const{ return false; }
 	// カメラを演出側で動かしている最中か
@@ -62,7 +60,6 @@ public:
 	std::unique_ptr<State> Update(StartSequence& owner,float deltaTime,const Vector3& playerPosition) override;
 	void Draw2D(StartSequence& owner) override;
 	bool IsRunning() const override{ return false; }
-	bool IsIntroRunning() const override{ return false; }
 };
 
 /// <summary>
@@ -149,6 +146,5 @@ class StartSequence::PlayingState : public StartSequence::State{
 public:
 	void Enter(StartSequence& owner) override;
 	std::unique_ptr<State> Update(StartSequence& owner,float deltaTime,const Vector3& playerPosition) override;
-	bool IsIntroRunning() const override{ return false; }
 	bool IsPlayable() const override{ return true; }
 };

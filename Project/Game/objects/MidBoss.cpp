@@ -412,6 +412,23 @@ float MidBoss::CheckHitToPlayer(const Model::BoundingSphere& playerSphere){
 	return maxDamage;
 }
 
+// サブウェポン(Q)の弾が着いたときに体力を減らす
+// 倒れたときの処理(攻撃を止める・倒された状態にする)はメインの弾と同じく Update() で行う
+void MidBoss::TakeHit(int damage,const Vector3& hitDirection){
+	if(!IsActive() || hp_ <= 0){
+		return;
+	}
+	hp_ -= damage;
+	// メインの弾が当たったときと同じく、体を一瞬つぶして戻し、当たった手応えを見せる
+	hitPunch_.Start();
+	// 火花としぶきは、弾が来た側の体の表面から出す(中心に出すと体に隠れて見えない)
+	const Vector3 sparkPosition = position_ + hitDirection * GetHitSphere().radius;
+	if(inkEffect_){
+		inkEffect_->EmitSpark(sparkPosition);
+		inkEffect_->EmitHitSplash(sparkPosition,hitDirection);
+	}
+}
+
 // 当たり判定に使う、体の球をワールド座標系に置いた球を取得
 // モデルの頂点から求めた境界球はとげの先まで含むため、体より大きくなり、体の外を通った弾まで当たってしまう
 // そこで、モデルの体の球(中心は原点、半径はkModelBodyRadius)をそのまま使い、見た目の体に当たった弾だけを当てる(とげには当たらない)

@@ -1,6 +1,6 @@
 # 3Dレールシューティング 開発ドキュメント
 
-最終更新: 2026-12-07
+最終更新: 2026-12-14
 
 ---
 
@@ -127,8 +127,6 @@
   - 残っていること
     - 通らなかった道の的も的の総数に数えるため、ステージ3では壊した割合が 100% にならない（1回で壊せるのは最大 22 個）。クリア画面のランクの決め方に関わる。
     - 配置・数値は遊んで確かめていない。中ボスの体力 60 と Rail 9 の長さ（約 25 秒）が合っているか、枠を選んでいる間はゲームが 0.4 倍の速さになるため、戦いの途中で 2 回選ばせるのが多すぎないかを確かめる。
-    - ボスの体力ゲージの形態の印は、中ボスのときも 2 つ出たまま（中ボスは形態が 1 つ）。
-    - サブウェポン（Q）は中ボスを狙わない（ボスと同じ。狙う相手は的・ゴールの的・雑魚敵だけ）。
 - 未決定：台の大きさは仮（`StartPlatform` の `kSquareHalfSize`・`kCorridorHalfWidth`・`kCorridorLength`。変えたら各ステージのレールの始点も合わせて動かす）。
 - レールを作るときの注意：各ステージのレールの始点は `StartPlatform::GetRailStartPosition()` の位置に置く（正面 (1.7, 0, 0)、右 (-4.8, 0, -6.5)、左 (-4.8, 0, 6.5)、後ろ (-19.3, 0, 0)。レールは制御点の1番目から始まり、0番目は向きを決めるだけ）。ステージ1は +X、ステージ2は -Z、ステージ3は +Z、最後のステージは -X 方向へ伸ばし、ほかのステージと重ならないようにする。ステージ1の Rail 5 の終点は (201, 1.5, 44) で +Z 側へ寄っている。最後のステージの輪は x が -74〜-46、z が -14〜14 の範囲にある。
 
@@ -209,8 +207,8 @@
   - 火花は、前の板ポリゴン＋加算合成から、球のモデル＋通常の半透明の合成（ライティングなし）に変わった。値（`InkEffectManager.h` の `kSpark*`）は前と同じで、遊んで決めた値ではない。
 - シーンが切り替わったときの読み込みで 0.4〜0.6 秒止まる（ゲームへ戻ったときは、レールの管を作る 40ms も入る）。暗転の演出の裏で起きていれば問題ない。
 - ウィンドウのメッセージの処理（`WinAPI::ProcessMessage()`）が、ときどき 10〜28ms かかる（1 フレーム遅れる程度）。霧のタイル（`Ground::DrawFog()`）は 1 枚ずつ描いていて、重いフレームでは 5〜12ms かかる。
-- 使われていない物が残っている：RailEditor の分岐設定（UI と `rail*.json` の `branchTargetRailIndex` / `branchTargetPointIndex`）、`StartSequence::IsIntroRunning()`、`GameScene.json` の `aimSpeed`・`aimYawLimit`・`noseOffset`（どのクラスも登録していない古い項目）。
-- ImGui のデバッグウィンドウ名が `"Rail Branch Debug"` のまま（分岐は使っていない）。Play 中も常に出ていて、右側のパネルに重なる。
+- 使われていない物が残っている：RailEditor の分岐設定（UI と `rail*.json` の `branchTargetRailIndex` / `branchTargetPointIndex`）。
+- ImGui のデバッグウィンドウ（`"Game Status"`。2026-12-14 に `"Rail Branch Debug"` から名前を変えた）は Play 中も常に出ていて、右側のパネルに重なる。
 - 放射ブラーが終わると、ポストエフェクトの種類を Default に戻す（`RadialBlurPostEffectState::Update()`）。ImGui で別の種類を選んでいても戻ってしまう。
 - 使わなくなった調整項目は無いが、`GameScene.json` を Save すると、今回足した項目（`playerMaxHp`・`hpRegenStartDelay`・`hpRegenSpeed`・`enemyBulletDamage`）が書き足される。
 - Release 構成で動かしての確認はまだしていない（ビルドが通ることだけ確認済み）。2026-11-16 のボス戦は Debug でビルドし、Development で起動して確認した。

@@ -86,7 +86,7 @@ namespace{
 
 // レール・プレイヤー・敵の状態確認用のデバッグウィンドウ
 void GameScene::ShowStatusWindow(){
-	ImGui::Begin("Rail Branch Debug");
+	ImGui::Begin("Game Status");
 	// 重くなる場面を確かめるための、1秒あたりの描画回数と1フレームの時間(ImGuiが直近のフレームから求めた平均)
 	ImGui::Text("FPS: %.1f (%.2f ms)",ImGui::GetIO().Framerate,kMillisecondsPerSecond / ImGui::GetIO().Framerate);
 	ImGui::Text("Rail Count: %d",railEditor_->GetRailCount());
