@@ -2,13 +2,15 @@
 #include <cassert>
 #include <utility>
 
+using namespace Engine;
+
 // -------------------------------------------------
 // シングルトン管理
 // -------------------------------------------------
 
 SceneManager* SceneManager::GetInstance(){
 	// 静的ローカル変数としてインスタンスを保持 (Meyers Singleton)
-	// 初回呼び出し時に生成され、プログラム終了時に自動的に破棄されます。
+	// 初回呼び出し時に生成され、プログラム終了時に自動的に破棄される。
 	static SceneManager instance;
 	return &instance;
 }
@@ -62,6 +64,8 @@ void SceneManager::Update(){
 		if(scene_){
 			// シーンマネージャ自身の参照をセット (シーン遷移リクエスト用)
 			scene_->SetSceneManager(this);
+			// シーンをまたいで残す値を渡す (前のシーンが書き込んだ値を、新しいシーンが読めるようにする)
+			scene_->SetGameContext(&gameContext_);
 
 			// 共通リソース (モデル、入力、スプライト等) が揃っているか確認して渡す
 			if(object3dCommon_ && input_ && spriteCommon_){
@@ -104,7 +108,7 @@ void SceneManager::ChangeScene(const std::string& sceneName,SceneTransition::Sty
 	}
 
 	// 画面を覆い終わった瞬間に次のシーン名を保存する
-	// ※実際の切り替え処理は、その直後の Update() の冒頭で行われるため、重い初期化も真っ暗な間に済む
+	// 実際の切り替え処理は、その直後の Update() の冒頭で行われるため、重い初期化も真っ暗な間に済む
 	transition_.Start([this,sceneName](){
 		nextSceneName_ = sceneName;
 	},style);

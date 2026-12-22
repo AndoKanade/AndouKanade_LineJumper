@@ -1,4 +1,5 @@
 #include "StartPlatform.h"
+#include "StageProgress.h"
 #include "StartPlatformInternal.h"
 #include "Obj3D.h"
 #include "Easing.h"
@@ -8,6 +9,7 @@
 
 // StartPlatformのうち、台の上面とゲートの柱・梁にインクを塗る処理をまとめたファイル
 
+using namespace Engine;
 using namespace StartPlatformInternal;
 
 namespace{
@@ -75,7 +77,7 @@ void StartPlatform::ClearInk(){
 // ゲートの番号とステージの番号は同じ
 void StartPlatform::PaintClearedGateFloors(){
 	for(int gateIndex = 0; gateIndex < kGateCount; ++gateIndex){
-		if(!StageInfo::clearedStages[gateIndex]){
+		if(!stageProgress_->clearedStages[gateIndex]){
 			continue;
 		}
 		for(int i = 0; i < kClearedFloorSplatCount; ++i){

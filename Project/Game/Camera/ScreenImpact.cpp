@@ -2,6 +2,8 @@
 #include <algorithm>
 #include <cmath>
 
+using namespace Engine;
+
 // 衝撃を起こす
 void ScreenImpact::Trigger(float hitStopDuration,float shakeAmplitude,float shakeDuration){
 	hitStopTimer_ = hitStopDuration;

@@ -5,8 +5,10 @@
 #include <memory>
 
 // 前方宣言
-class Sprite;
-class SpriteCommon;
+namespace Engine{
+	class Sprite;
+	class SpriteCommon;
+}
 
 /// <summary>
 /// 出発までの画面表示
@@ -20,7 +22,7 @@ public:
 	~StageIntroUI();
 
 	// テクスチャの読み込みとスプライトの生成
-	void Initialize(SpriteCommon* spriteCommon);
+	void Initialize(Engine::SpriteCommon* spriteCommon);
 
 	// 何も表示していない状態に戻す
 	void Reset();
@@ -44,15 +46,15 @@ public:
 	void Draw();
 
 private:
-	SpriteCommon* spriteCommon_ = nullptr;
+	Engine::SpriteCommon* spriteCommon_ = nullptr;
 
 	// 操作案内(SPACE 出発する)
-	std::unique_ptr<Sprite> promptSprite_;
+	std::unique_ptr<Engine::Sprite> promptSprite_;
 	// GO!
-	std::unique_ptr<Sprite> goSprite_;
+	std::unique_ptr<Engine::Sprite> goSprite_;
 	// カウントダウンの数字(1・2・3 の順)
 	static constexpr int kCountdownMaxNumber = 3;
-	std::array<std::unique_ptr<Sprite>,kCountdownMaxNumber> countSprites_;
+	std::array<std::unique_ptr<Engine::Sprite>,kCountdownMaxNumber> countSprites_;
 
 	// 操作案内を出すかどうかと、今の濃さ・揺れの経過時間
 	bool isPromptVisible_ = false;
@@ -69,9 +71,9 @@ private:
 	bool isCountActive_ = false;
 
 	// 画像の大きさ(ピクセル)。生成した画像を縮めて表示する
-	static constexpr Vector2 kPromptSize = {384.0f, 96.0f};
-	static constexpr Vector2 kGoSize = {480.0f, 240.0f};
-	static constexpr Vector2 kCountSize = {240.0f, 240.0f};
+	static constexpr Engine::Vector2 kPromptSize = {384.0f, 96.0f};
+	static constexpr Engine::Vector2 kGoSize = {480.0f, 240.0f};
+	static constexpr Engine::Vector2 kCountSize = {240.0f, 240.0f};
 	// 画面上の位置(画面の幅・高さに対する割合)
 	static constexpr float kPromptHeightRate = 0.78f;
 	static constexpr float kGoHeightRate = 0.42f;
@@ -104,5 +106,5 @@ private:
 	static constexpr float kCountFadeEndScale = 0.7f;
 
 	// 中心を基準点にするためのアンカー
-	static constexpr Vector2 kCenterAnchor = {0.5f, 0.5f};
+	static constexpr Engine::Vector2 kCenterAnchor = {0.5f, 0.5f};
 };

@@ -1,5 +1,5 @@
 #include "Obj3D.h"
-#include "Obj3dCommon.h"
+#include "Obj3DCommon.h"
 #include "CameraManager.h"
 #include "Camera.h"
 #include "Model.h"
@@ -12,6 +12,8 @@
 #include "PaintManager.h"
 #include <cassert>
 #include <algorithm>
+
+namespace Engine{
 
 //=============================================================================
 // 初期化
@@ -214,3 +216,5 @@ void Obj3D::LoadAnimation(const std::string& directoryPath,const std::string& fi
     skinCluster_.Initialize(object3dCommon->GetDxCommon(),model->GetModelData(),skeleton_);
     isSkinning_ = true;
 }
+
+} // namespace Engine

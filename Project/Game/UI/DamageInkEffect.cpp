@@ -4,6 +4,8 @@
 #include <cmath>
 #include <numbers>
 
+using namespace Engine;
+
 namespace{
 	// 脈打つ動きの sin の結果(-1〜1)を 0〜1 にする係数
 	constexpr float kHalf = 0.5f;

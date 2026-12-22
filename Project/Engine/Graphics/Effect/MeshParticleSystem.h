@@ -8,6 +8,8 @@
 #include <string>
 #include <vector>
 
+namespace Engine{
+
 // 前方宣言
 class Camera;
 class DXCommon;
@@ -206,3 +208,5 @@ private:
 	// 前のフレームの知らせを CPU で読むバッファへ写したか(まだ Update() で読んでいない知らせがあるか)
 	bool hasPendingReports_ = false;
 };
+
+} // namespace Engine

@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 
+using namespace Engine;
+
 // タイトル開始時の状態に戻す
 void TitleCameraDirector::Reset(){
 	idleTime_ = 0.0f;

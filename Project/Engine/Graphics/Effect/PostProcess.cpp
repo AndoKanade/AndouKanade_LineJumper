@@ -2,6 +2,8 @@
 #include <d3dx12.h>
 #include <cassert>
 
+namespace Engine{
+
 // --- 初期化処理 ---
 void PostProcess::Initialize(DXCommon* dxCommon){
 	// ルートシグネチャの生成
@@ -157,3 +159,5 @@ void PostProcess::CreatePipelineState(ID3D12Device* device,DXCommon* dxCommon,Ty
 
 	pipelineStates_[type] = pipelineState;
 }
+
+} // namespace Engine

@@ -7,10 +7,12 @@
 #include <string>
 
 // --- 前方宣言 ---
-class Input;
-class Obj3dCommon;
-class Sprite;
-class SpriteCommon;
+namespace Engine{
+	class Input;
+	class Obj3dCommon;
+	class Sprite;
+	class SpriteCommon;
+}
 class HelpOverlay;
 
 /// <summary>
@@ -25,7 +27,7 @@ public:
 	~GameOverScene() override;
 
 	// --- BaseScene オーバーライド ---
-	void Initialize(Obj3dCommon* object3dCommon,Input* input,SpriteCommon* spriteCommon) override;
+	void Initialize(Engine::Obj3dCommon* object3dCommon,Engine::Input* input,Engine::SpriteCommon* spriteCommon) override;
 	void Finalize() override;
 	void Update() override;
 	void Draw() override;
@@ -42,15 +44,15 @@ private:
 	void ApplyOptionLook();
 
 	// --- メンバ変数：外部依存 (借りてくるもの) ---
-	Obj3dCommon* object3dCommon_ = nullptr;
-	Input* input_ = nullptr;
-	SpriteCommon* spriteCommon_ = nullptr;
+	Engine::Obj3dCommon* object3dCommon_ = nullptr;
+	Engine::Input* input_ = nullptr;
+	Engine::SpriteCommon* spriteCommon_ = nullptr;
 
 	// --- メンバ変数：内部リソース (所有するもの) ---
 	// 今どの画面なのか分かるよう、画面の名前(「GAME OVER」)と操作の案内を描いた画像
-	std::unique_ptr<Sprite> titleSprite_;
+	std::unique_ptr<Engine::Sprite> titleSprite_;
 	// 選べる項目の文言を描いた画像(Option の順番に並べる)
-	std::array<std::unique_ptr<Sprite>,kOptionCount> optionSprites_;
+	std::array<std::unique_ptr<Engine::Sprite>,kOptionCount> optionSprites_;
 	// H キーで開く操作説明(タイトルへ戻る方法もここで確認できる)
 	std::unique_ptr<HelpOverlay> helpOverlay_;
 

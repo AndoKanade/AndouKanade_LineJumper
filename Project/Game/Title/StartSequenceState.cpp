@@ -7,6 +7,7 @@
 #include "Input.h"
 #include "SoundManager.h"
 
+using namespace Engine;
 using namespace StartSequenceInternal;
 
 // -------------------------------------------------

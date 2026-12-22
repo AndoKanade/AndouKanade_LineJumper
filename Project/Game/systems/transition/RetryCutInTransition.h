@@ -11,7 +11,7 @@ public:
 	RetryCutInTransition();
 	~RetryCutInTransition() override;
 
-	void Initialize(SpriteCommon* spriteCommon,Sprite* fadeSprite) override;
+	void Initialize(Engine::SpriteCommon* spriteCommon,Engine::Sprite* fadeSprite) override;
 	void Finalize() override;
 	float GetCoverDuration() const override{ return kCutInCoverDuration; }
 	float GetRevealDuration() const override{ return kCutInRevealDuration; }
@@ -20,11 +20,11 @@ public:
 
 private:
 	// 画面全体を覆うスプライト(SceneTransition が持つ。黒にして画面を暗くするのに使う)
-	Sprite* fadeSprite_ = nullptr;
+	Engine::Sprite* fadeSprite_ = nullptr;
 	// RetryCutIn の、広がって画面を覆う黒の帯・差し込む色付きの帯・「RETRY」の文字
-	std::unique_ptr<Sprite> cutInCoverSprite_;
-	std::unique_ptr<Sprite> cutInBandSprite_;
-	std::unique_ptr<Sprite> cutInTextSprite_;
+	std::unique_ptr<Engine::Sprite> cutInCoverSprite_;
+	std::unique_ptr<Engine::Sprite> cutInBandSprite_;
+	std::unique_ptr<Engine::Sprite> cutInTextSprite_;
 
 	// RetryCutIn の調整項目
 	// 画面を覆いきる・戻しきるまでの時間(秒。文字を読ませるため覆う側を長めにする)

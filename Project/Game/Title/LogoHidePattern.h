@@ -20,8 +20,8 @@ constexpr LogoHideType kLastLogoHideType = LogoHideType::JumpAway;
 /// 消える演出の途中で、ロゴの見た目に加える変化
 /// </summary>
 struct LogoHideEffect{
-	Vector3 scaleRate = {1.0f, 1.0f, 1.0f}; // 大きさの倍率(x: 横、y: 縦、z: 厚み)
-	Vector3 offset = {0.0f, 0.0f, 0.0f};    // 位置のずれ(プレイヤーから見て x: 右、y: 上、z: 後ろ)
+	Engine::Vector3 scaleRate = {1.0f, 1.0f, 1.0f}; // 大きさの倍率(x: 横、y: 縦、z: 厚み)
+	Engine::Vector3 offset = {0.0f, 0.0f, 0.0f};    // 位置のずれ(プレイヤーから見て x: 右、y: 上、z: 後ろ)
 	float spinYaw = 0.0f;                   // 文字列の中心を軸にした追加のY回転(ラジアン)
 	float alpha = 1.0f;                     // α値(0で透明)
 };

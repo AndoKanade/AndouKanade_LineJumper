@@ -7,8 +7,10 @@
 #include <vector>
 
 // 前方宣言
-class Sprite;
-class SpriteCommon;
+namespace Engine{
+	class Sprite;
+	class SpriteCommon;
+}
 class ComboCounter;
 
 /// <summary>
@@ -23,7 +25,7 @@ public:
 	~StageHUD();
 
 	// テクスチャの読み込みとスプライトの生成
-	void Initialize(SpriteCommon* spriteCommon);
+	void Initialize(Engine::SpriteCommon* spriteCommon);
 
 	/// <summary>
 	/// 表示内容の更新
@@ -48,7 +50,7 @@ private:
 	/// <param name="center">文字列全体の中心の画面座標</param>
 	/// <param name="charHeight">1文字の高さ(ピクセル)</param>
 	/// <param name="color">文字の色</param>
-	void LayoutText(const std::string& text,const Vector2& center,float charHeight,const Vector4& color);
+	void LayoutText(const std::string& text,const Engine::Vector2& center,float charHeight,const Engine::Vector4& color);
 
 	/// <summary>
 	/// 残機アイコンの見た目を決める(残っている・失った・割れている最中)
@@ -56,12 +58,12 @@ private:
 	/// <param name="deltaTime">経過時間(秒)</param>
 	void UpdateLifeIcons(float deltaTime);
 
-	SpriteCommon* spriteCommon_ = nullptr;
+	Engine::SpriteCommon* spriteCommon_ = nullptr;
 
 	// 残機アイコン(残機の最大値の数だけ並べる)
-	std::vector<std::unique_ptr<Sprite>> lifeIcons_;
+	std::vector<std::unique_ptr<Engine::Sprite>> lifeIcons_;
 	// 割れた残機アイコンの左半分・右半分
-	std::array<std::unique_ptr<Sprite>,2> lifeCrackHalves_;
+	std::array<std::unique_ptr<Engine::Sprite>,2> lifeCrackHalves_;
 	// 残っているとして明るく出している残機の数(-1: まだ出していない)
 	// 残機が減っても、割れる動きを始めるまではこちらを減らさず、明るいまま出しておく
 	int shownLives_ = -1;
@@ -69,20 +71,20 @@ private:
 	int crackingLifeIndex_ = -1;
 	float lifeCrackTimer_ = 0.0f;
 	// 壊した的の数の下地
-	std::unique_ptr<Sprite> counterPanel_;
+	std::unique_ptr<Engine::Sprite> counterPanel_;
 	// 壊した的の数の横に置く標的のアイコン
-	std::unique_ptr<Sprite> targetIcon_;
+	std::unique_ptr<Engine::Sprite> targetIcon_;
 	// 連鎖数の吹き出し
-	std::unique_ptr<Sprite> comboBubble_;
+	std::unique_ptr<Engine::Sprite> comboBubble_;
 	// 数字用のスプライト(使い回す。表示する文字数ぶんだけ使う)
-	std::vector<std::unique_ptr<Sprite>> digitSprites_;
+	std::vector<std::unique_ptr<Engine::Sprite>> digitSprites_;
 	// このフレームで使った数字用スプライトの数
 	size_t usedDigitCount_ = 0;
 	// 連鎖数の吹き出しを表示するかどうか
 	bool isComboVisible_ = false;
 
 	// 数字のテクスチャの1文字分の大きさ(ピクセル)
-	static constexpr Vector2 kGlyphSize = {64.0f, 80.0f};
+	static constexpr Engine::Vector2 kGlyphSize = {64.0f, 80.0f};
 	// 数字のテクスチャで、0〜9の後に並んでいる記号の番号
 	static constexpr int kGlyphPlusIndex = 10;
 	static constexpr int kGlyphSlashIndex = 11;
@@ -97,14 +99,14 @@ private:
 	static constexpr float kLifeIconSize = 52.0f;
 	static constexpr float kLifeIconSpacing = 58.0f;
 	// 減った残機のアイコンの色(暗く半透明にする)
-	static constexpr Vector4 kLostLifeColor = {0.3f, 0.3f, 0.35f, 0.5f};
+	static constexpr Engine::Vector4 kLostLifeColor = {0.3f, 0.3f, 0.35f, 0.5f};
 	// 残機のアイコンのテクスチャの大きさ(ピクセル。左右の半分を切り出すのに使う)
-	static constexpr Vector2 kLifeIconTextureSize = {64.0f, 64.0f};
+	static constexpr Engine::Vector2 kLifeIconTextureSize = {64.0f, 64.0f};
 	// 残機を失ったとき、割れる前に赤く震わせる時間(秒)・震える幅(ピクセル)・震える速さ(1秒あたりの位相の進み、ラジアン)・色
 	static constexpr float kLifeCrackShakeTime = 0.25f;
 	static constexpr float kLifeCrackShakeWidth = 4.0f;
 	static constexpr float kLifeCrackShakeSpeed = 90.0f;
-	static constexpr Vector4 kLifeCrackShakeColor = {1.0f, 0.35f, 0.3f, 1.0f};
+	static constexpr Engine::Vector4 kLifeCrackShakeColor = {1.0f, 0.35f, 0.3f, 1.0f};
 	// 割れた半分を飛ばす時間(秒。震わせた後から数える)
 	static constexpr float kLifeCrackFallTime = 0.6f;
 	// 割れた半分が左右へ離れていく速さ・最初に上へ跳ねる速さ・下へ落とす重力(ピクセル/秒、ピクセル/秒の2乗)
@@ -114,7 +116,7 @@ private:
 	// 割れた半分の回る速さ(ラジアン/秒。左半分は左回り、右半分は右回り)
 	static constexpr float kLifeCrackSpinSpeed = 4.0f;
 	// 下地の大きさ(ピクセル)
-	static constexpr Vector2 kPanelSize = {256.0f, 80.0f};
+	static constexpr Engine::Vector2 kPanelSize = {256.0f, 80.0f};
 	// 下地の中での標的アイコンの大きさと、左端からの位置(ピクセル)
 	static constexpr float kTargetIconSize = 52.0f;
 	static constexpr float kTargetIconOffsetX = 44.0f;
@@ -122,7 +124,7 @@ private:
 	static constexpr float kCounterTextOffsetX = 156.0f;
 	static constexpr float kCounterCharHeight = 52.0f;
 	// 吹き出しの大きさと、下地からの縦の間隔(ピクセル)
-	static constexpr Vector2 kBubbleSize = {150.0f, 75.0f};
+	static constexpr Engine::Vector2 kBubbleSize = {150.0f, 75.0f};
 	static constexpr float kBubbleGapY = 12.0f;
 	// 吹き出しの中の文字の高さ(ピクセル)
 	static constexpr float kComboCharHeight = 48.0f;
@@ -131,7 +133,7 @@ private:
 	// 途切れる直前に薄くし始める、残り時間の割合
 	static constexpr float kComboFadeStartRate = 0.3f;
 	// 白(通常の文字・アイコンの色)
-	static constexpr Vector4 kWhite = {1.0f, 1.0f, 1.0f, 1.0f};
+	static constexpr Engine::Vector4 kWhite = {1.0f, 1.0f, 1.0f, 1.0f};
 	// 中心を基準点にするためのアンカー
-	static constexpr Vector2 kCenterAnchor = {0.5f, 0.5f};
+	static constexpr Engine::Vector2 kCenterAnchor = {0.5f, 0.5f};
 };

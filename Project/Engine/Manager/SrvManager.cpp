@@ -2,6 +2,8 @@
 #include "DXCommon.h"
 #include <cassert>
 
+namespace Engine{
+
 // SRVの最大数
 const uint32_t SrvManager::kMaxSRVCount = 512;
 
@@ -17,7 +19,7 @@ void SrvManager::Initialize(DXCommon* dxCommon){
 	this->dxCommon_ = dxCommon;
 
 	// SRV用ヒープの生成
-	descriptorHeap = dxCommon_->CreateDiscriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,kMaxSRVCount,true);
+	descriptorHeap = dxCommon_->CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,kMaxSRVCount,true);
 
 	// デスクリプタ1個分のサイズを取得
 	descriptorSize = dxCommon_->GetDevice()->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
@@ -120,3 +122,5 @@ void SrvManager::CreateUAVForStructuredBuffer(uint32_t srvIndex,ID3D12Resource* 
 	dxCommon_->GetDevice()->CreateUnorderedAccessView(
 		pResource,nullptr,&uavDesc,GetCPUDescriptorHandle(srvIndex));
 }
+
+} // namespace Engine

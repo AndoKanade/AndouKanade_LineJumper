@@ -7,7 +7,9 @@ class StartPlatform;
 class InkEffectManager;
 class ScreenImpact;
 class SceneManager;
-class Camera;
+namespace Engine{
+	class Camera;
+}
 
 /// <summary>
 /// 出発の演出が動かす・参照するもの(すべて GameScene が持ち、演出は借りて使うだけ)
@@ -27,5 +29,5 @@ struct DepartureContext{
 	// 画面をインクで覆う切り替えの演出
 	SceneManager* sceneManager = nullptr;
 	// プレイ用のカメラ(視野角を変える・画面の座標を求めるのに使う)
-	Camera* camera = nullptr;
+	Engine::Camera* camera = nullptr;
 };

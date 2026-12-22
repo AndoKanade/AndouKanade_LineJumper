@@ -2,6 +2,8 @@
 #include <d3d12.h>
 #include <wrl.h>
 
+namespace Engine{
+
 class DXCommon;
 
 class SkyboxCommon{
@@ -22,3 +24,5 @@ private:
 	Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature_;
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> graphicsPipelineState_;
 };
+
+} // namespace Engine

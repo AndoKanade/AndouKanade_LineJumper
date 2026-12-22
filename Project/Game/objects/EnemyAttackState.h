@@ -20,7 +20,7 @@ public:
 	/// <param name="bulletPool">弾を撃ち出す敵弾の使い回し</param>
 	/// <param name="spawnPosition">発射位置(敵の胸の高さ)</param>
 	/// <param name="baseDirection">発射位置からプレイヤーへ向かう方向(正規化済み)</param>
-	virtual void Fire(EnemyBulletPool& bulletPool,const Vector3& spawnPosition,const Vector3& baseDirection) const = 0;
+	virtual void Fire(EnemyBulletPool& bulletPool,const Engine::Vector3& spawnPosition,const Engine::Vector3& baseDirection) const = 0;
 
 	// この攻撃を撃つまでの待ち時間(秒)
 	virtual float GetShotInterval() const = 0;
@@ -38,7 +38,7 @@ protected:
 /// </summary>
 class SingleShotAttackState : public EnemyAttackState{
 public:
-	void Fire(EnemyBulletPool& bulletPool,const Vector3& spawnPosition,const Vector3& baseDirection) const override;
+	void Fire(EnemyBulletPool& bulletPool,const Engine::Vector3& spawnPosition,const Engine::Vector3& baseDirection) const override;
 	float GetShotInterval() const override{ return kShotInterval; }
 	std::unique_ptr<EnemyAttackState> CreateNext() const override;
 
@@ -52,7 +52,7 @@ private:
 /// </summary>
 class SpreadShotAttackState : public EnemyAttackState{
 public:
-	void Fire(EnemyBulletPool& bulletPool,const Vector3& spawnPosition,const Vector3& baseDirection) const override;
+	void Fire(EnemyBulletPool& bulletPool,const Engine::Vector3& spawnPosition,const Engine::Vector3& baseDirection) const override;
 	float GetShotInterval() const override{ return kShotInterval; }
 	std::unique_ptr<EnemyAttackState> CreateNext() const override;
 
@@ -70,7 +70,7 @@ private:
 /// </summary>
 class HomingShotAttackState : public EnemyAttackState{
 public:
-	void Fire(EnemyBulletPool& bulletPool,const Vector3& spawnPosition,const Vector3& baseDirection) const override;
+	void Fire(EnemyBulletPool& bulletPool,const Engine::Vector3& spawnPosition,const Engine::Vector3& baseDirection) const override;
 	float GetShotInterval() const override{ return kShotInterval; }
 	std::unique_ptr<EnemyAttackState> CreateNext() const override;
 

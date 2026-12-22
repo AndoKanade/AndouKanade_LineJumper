@@ -1,6 +1,8 @@
 #pragma once
 #include <chrono>
 
+namespace Engine{
+
 class TimeManager{
 public:
     static TimeManager* GetInstance();
@@ -18,3 +20,5 @@ private:
 
     std::chrono::steady_clock::time_point reference_;
 };
+
+} // namespace Engine

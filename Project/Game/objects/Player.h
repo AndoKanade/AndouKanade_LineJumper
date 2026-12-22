@@ -7,9 +7,11 @@
 #include <string>
 
 // 前方宣言
-class Input;
-class Obj3D;
-class Obj3dCommon;
+namespace Engine{
+	class Input;
+	class Obj3D;
+	class Obj3dCommon;
+}
 class StartPlatform;
 class InkEffectManager;
 
@@ -35,7 +37,7 @@ public:
 	/// </summary>
 	/// <param name="objCommon">3Dオブジェクト共通設定</param>
 	/// <param name="paramGroup">調整項目を登録するGlobalVariablesのグループ名</param>
-	void Initialize(Obj3dCommon* objCommon,const std::string& paramGroup);
+	void Initialize(Engine::Obj3dCommon* objCommon,const std::string& paramGroup);
 
 	// 被弾したときの火花を出す演出を設定する(設定しなければ火花を出さない)
 	void SetInkEffect(InkEffectManager* inkEffect){ inkEffect_ = inkEffect; }
@@ -48,10 +50,10 @@ public:
 	/// </summary>
 	/// <param name="startPosition">立たせる位置(台の上面)</param>
 	/// <param name="startRotation">カメラ・プレイヤーの基準向き(レールの始点の向きにそろえる)</param>
-	void StartOnPlatform(const Vector3& startPosition,const Vector3& startRotation);
+	void StartOnPlatform(const Engine::Vector3& startPosition,const Engine::Vector3& startRotation);
 
 	// スタート台の上にいる間の基準向きを付け替える(選んだゲートのステージのレールの始点の向きにそろえるときに使う)
-	void SetPlatformBaseRotation(const Vector3& rotation){ freeBaseRotation_ = rotation; }
+	void SetPlatformBaseRotation(const Engine::Vector3& rotation){ freeBaseRotation_ = rotation; }
 
 	// レールの進行度startTの位置にオンレールの状態で乗せる(出発の演出でレールへ乗せるときに使う。体力はそのまま)
 	// 始点以外を指定すると、Editモードで選んだ制御点から途中のプレイを始められる
@@ -63,7 +65,7 @@ public:
 	/// <param name="position">表示する位置(足元)</param>
 	/// <param name="rotate">モデルの向き</param>
 	/// <param name="scaleRate">通常の大きさに掛ける倍率(軸ごと)</param>
-	void SetDirectedPose(const Vector3& position,const Vector3& rotate,const Vector3& scaleRate);
+	void SetDirectedPose(const Engine::Vector3& position,const Engine::Vector3& rotate,const Engine::Vector3& scaleRate);
 
 	/// <summary>
 	/// レールを進む速さを一時的に上げ、時間とともに元の速さへ戻す(発射台から飛び出した直後に使う)
@@ -89,7 +91,7 @@ public:
 	/// <param name="cameraRotation">カメラの向き(体を照準の方向へ向けるために使う)</param>
 	/// <param name="hopHeight">タイトル中の跳ねの高さ(見た目だけに反映する)</param>
 	/// <param name="deltaTime">経過時間(秒。体のつぶれ・伸びを元の形へ戻すのに使う)</param>
-	void UpdateTransform(const Vector3& cameraRotation,float hopHeight,float deltaTime);
+	void UpdateTransform(const Engine::Vector3& cameraRotation,float hopHeight,float deltaTime);
 
 	// 被弾後の無敵時間を進める
 	void UpdateInvincible(float deltaTime);
@@ -103,7 +105,7 @@ public:
 	/// </summary>
 	/// <param name="style">見せ方(横じまが太くなって埋まる / 光る境界線が下から上へ通る)</param>
 	/// <param name="duration">元に戻りきるまでの時間(秒)</param>
-	void StartReveal(Model::RevealStyle style,float duration);
+	void StartReveal(Engine::Model::RevealStyle style,float duration);
 
 	// 現れる演出を進める
 	void UpdateReveal(float deltaTime);
@@ -132,22 +134,22 @@ public:
 	/// <param name="groundHeight">地面の高さ(ここまで落ちたらリスタートが必要)</param>
 	/// <param name="deltaTime">経過時間(秒)</param>
 	/// <returns>どのレールにも乗れずに地面まで落ち、リスタートが必要になったときtrue</returns>
-	bool UpdateMovement(Input* input,RailEditor* railEditor,const StartPlatform* startPlatform,const Vector3& cameraForward,const Vector3& cameraRight,float groundHeight,float deltaTime);
+	bool UpdateMovement(Engine::Input* input,RailEditor* railEditor,const StartPlatform* startPlatform,const Engine::Vector3& cameraForward,const Engine::Vector3& cameraRight,float groundHeight,float deltaTime);
 
 	// 描画処理
 	void Draw();
 
 	// 当たり判定用に、モデルから求めたワールド座標系の境界球を取得
-	Model::BoundingSphere GetHitSphere() const;
+	Engine::Model::BoundingSphere GetHitSphere() const;
 
 	// 表示位置を取得(敵の検知・開始演出の基準に使う。タイトル中の跳ねは含まない)
-	const Vector3& GetPosition() const{ return position_; }
+	const Engine::Vector3& GetPosition() const{ return position_; }
 	// カメラ・プレイヤーの共通の基準位置を取得
-	const Vector3& GetBasePosition() const{ return basePosition_; }
+	const Engine::Vector3& GetBasePosition() const{ return basePosition_; }
 	// カメラ・プレイヤーの共通の基準向きを取得
-	const Vector3& GetBaseRotation() const{ return baseRotation_; }
+	const Engine::Vector3& GetBaseRotation() const{ return baseRotation_; }
 	// 弾を撃ち出す位置を取得(足元から構えた手元の高さまで上げた位置)
-	Vector3 GetMuzzlePosition() const{ return {position_.x, position_.y + kMuzzleHeight, position_.z}; }
+	Engine::Vector3 GetMuzzlePosition() const{ return {position_.x, position_.y + kMuzzleHeight, position_.z}; }
 
 	// ゴールのレールの終点に着いて止まったかどうか(オンレール中に終端まで進んだらtrue。ゴール以外のレールは終点でレールから外れるためtrueにならない)
 	bool HasReachedGoal() const;
@@ -171,7 +173,7 @@ public:
 	/// <param name="cameraRight">カメラの右方向(A/D で飛び移る向きの基準)</param>
 	/// <param name="outRailIndex">飛び移れるレールのインデックス(無いときは -1)</param>
 	/// <returns>右(D)にあれば 1、左(A)にあれば -1、無ければ 0</returns>
-	int FindSideRailDirection(const RailEditor* railEditor,const Vector3& cameraRight,int& outRailIndex) const;
+	int FindSideRailDirection(const RailEditor* railEditor,const Engine::Vector3& cameraRight,int& outRailIndex) const;
 	float GetFreeVelocityY() const{ return freeVelocityY_; }
 	float GetHp() const{ return hp_; }
 	float GetMaxHp() const{ return maxHp_; }
@@ -200,11 +202,11 @@ private:
 
 	// 移動の状態に渡す、1フレーム分の入力と周りの情報
 	struct MoveContext{
-		Input* input = nullptr;                      // 入力
+		Engine::Input* input = nullptr;                      // 入力
 		RailEditor* railEditor = nullptr;            // 着地先・乗り換え先を探すレール
 		const StartPlatform* startPlatform = nullptr; // 上に立てるスタート台
-		Vector3 cameraForward = {0.0f, 0.0f, 0.0f};  // カメラの前方ベクトル(WASD移動の基準)
-		Vector3 cameraRight = {0.0f, 0.0f, 0.0f};    // カメラの右方向ベクトル(WASD移動・飛び移る向きの基準)
+		Engine::Vector3 cameraForward = {0.0f, 0.0f, 0.0f};  // カメラの前方ベクトル(WASD移動の基準)
+		Engine::Vector3 cameraRight = {0.0f, 0.0f, 0.0f};    // カメラの右方向ベクトル(WASD移動・飛び移る向きの基準)
 		float deltaTime = 0.0f;                      // 経過時間(秒)
 	};
 
@@ -221,10 +223,10 @@ private:
 	/// <param name="outNearest">最も近いレール</param>
 	/// <param name="outToRailXZ">水平方向(XZ平面)で見た、そのレールの最近傍点までの向きと距離(正規化していない)</param>
 	/// <returns>飛び移れる近さと高さにあれば true</returns>
-	bool FindSideRailInReach(const RailEditor* railEditor,RailEditor::NearestRailResult& outNearest,Vector3& outToRailXZ) const;
+	bool FindSideRailInReach(const RailEditor* railEditor,RailEditor::NearestRailResult& outNearest,Engine::Vector3& outToRailXZ) const;
 
 	// 描画用の3Dオブジェクト(三人称視点用のプレイヤーのモデル)
-	std::unique_ptr<Obj3D> obj_;
+	std::unique_ptr<Engine::Obj3D> obj_;
 	// 被弾したときの火花を出す演出(GameScene が持つものを借りる)
 	InkEffectManager* inkEffect_ = nullptr;
 
@@ -250,19 +252,19 @@ private:
 
 	// プレイヤーの自立(ジャンプ+WASD移動)用の状態
 	// オフレール中の基準座標(オンレール中のレール上の座標に相当する、カメラ・プレイヤーの共通の基準点)
-	Vector3 freePosition_ = {0.0f, 0.0f, 0.0f};
+	Engine::Vector3 freePosition_ = {0.0f, 0.0f, 0.0f};
 	// オフレール中のY方向の速度(ジャンプ初速・重力の適用に使用)
 	float freeVelocityY_ = 0.0f;
 	// オフレール中の水平方向(XZ平面)の速度(レールの終点から飛び出した勢い。着地・リスタートで0に戻す)
-	Vector3 freeVelocityXZ_ = {0.0f, 0.0f, 0.0f};
+	Engine::Vector3 freeVelocityXZ_ = {0.0f, 0.0f, 0.0f};
 	// オフレール中の基準向き(レールを離れた瞬間の向きを固定して保持する)
-	Vector3 freeBaseRotation_ = {0.0f, 0.0f, 0.0f};
+	Engine::Vector3 freeBaseRotation_ = {0.0f, 0.0f, 0.0f};
 
 	// カメラ・プレイヤーの共通の基準位置と基準向き(UpdateBasePose()で求める)
-	Vector3 basePosition_ = {0.0f, 0.0f, 0.0f};
-	Vector3 baseRotation_ = {0.0f, 0.0f, 0.0f};
+	Engine::Vector3 basePosition_ = {0.0f, 0.0f, 0.0f};
+	Engine::Vector3 baseRotation_ = {0.0f, 0.0f, 0.0f};
 	// 表示位置(UpdateTransform()で求める)
-	Vector3 position_ = {0.0f, 0.0f, 0.0f};
+	Engine::Vector3 position_ = {0.0f, 0.0f, 0.0f};
 
 	// 現在の体力(0になるとそれ以上減らない)	
 	float hp_ = kDefaultMaxHp;
@@ -276,7 +278,7 @@ private:
 	float railSpeedRate_ = 1.0f;
 
 	// 現れる演出の見せ方(None のときは演出をしていない)・経過時間・元に戻りきるまでの時間(秒)
-	Model::RevealStyle revealStyle_ = Model::RevealStyle::None;
+	Engine::Model::RevealStyle revealStyle_ = Engine::Model::RevealStyle::None;
 	float revealTimer_ = 0.0f;
 	float revealDuration_ = 0.0f;
 

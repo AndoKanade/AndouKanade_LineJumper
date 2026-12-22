@@ -12,7 +12,7 @@ public:
 	FallAndLiftTransition();
 	~FallAndLiftTransition() override;
 
-	void Initialize(SpriteCommon* spriteCommon,Sprite* fadeSprite) override;
+	void Initialize(Engine::SpriteCommon* spriteCommon,Engine::Sprite* fadeSprite) override;
 	void Finalize() override;
 	float GetCoverDuration() const override{ return kColumnCoverDuration; }
 	float GetRevealDuration() const override{ return kColumnRevealDuration; }
@@ -21,8 +21,8 @@ public:
 
 private:
 	// FallAndLift の帯の本体と、帯の下の縁(落ちてくる先頭)に引く線
-	std::vector<std::unique_ptr<Sprite>> columnSprites_;
-	std::vector<std::unique_ptr<Sprite>> columnLineSprites_;
+	std::vector<std::unique_ptr<Engine::Sprite>> columnSprites_;
+	std::vector<std::unique_ptr<Engine::Sprite>> columnLineSprites_;
 
 	// FallAndLift の調整項目
 	// 画面を覆いきる・戻しきるまでの時間(秒)

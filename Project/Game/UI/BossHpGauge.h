@@ -5,8 +5,10 @@
 #include <vector>
 
 // 前方宣言
-class Sprite;
-class SpriteCommon;
+namespace Engine{
+	class Sprite;
+	class SpriteCommon;
+}
 
 /// <summary>
 /// ボスの体力ゲージ
@@ -23,7 +25,7 @@ public:
 	/// テクスチャの読み込みとスプライトの生成
 	/// </summary>
 	/// <param name="spriteCommon">スプライト共通設定</param>
-	void Initialize(SpriteCommon* spriteCommon);
+	void Initialize(Engine::SpriteCommon* spriteCommon);
 
 	// 消した状態に戻す
 	void Reset();
@@ -45,14 +47,14 @@ public:
 	static constexpr int kPhaseCount = 2;
 
 private:
-	SpriteCommon* spriteCommon_ = nullptr;
+	Engine::SpriteCommon* spriteCommon_ = nullptr;
 
 	// 下地(暗い帯)・遅れて追いかける白い帯・体力の帯
-	std::unique_ptr<Sprite> frameSprite_;
-	std::unique_ptr<Sprite> delaySprite_;
-	std::unique_ptr<Sprite> fillSprite_;
+	std::unique_ptr<Engine::Sprite> frameSprite_;
+	std::unique_ptr<Engine::Sprite> delaySprite_;
+	std::unique_ptr<Engine::Sprite> fillSprite_;
 	// 残っている形態の数を表す印(形態の数だけ並べる)
-	std::vector<std::unique_ptr<Sprite>> phaseSprites_;
+	std::vector<std::unique_ptr<Engine::Sprite>> phaseSprites_;
 
 	// 表示の濃さ(0: 見えない 〜 1: 見えている)
 	float alpha_ = 0.0f;
@@ -63,13 +65,13 @@ private:
 	int previousPhase_ = 0;
 
 	// ゲージの下地の大きさ(ピクセル)と、画面上の位置(画面の幅・高さに対する割合。下地の中心)
-	static constexpr Vector2 kFrameSize = {720.0f, 28.0f};
+	static constexpr Engine::Vector2 kFrameSize = {720.0f, 28.0f};
 	static constexpr float kCenterXRate = 0.5f;
 	static constexpr float kHeightRate = 0.045f;
 	// 下地の縁の太さ(体力の帯は、下地よりこの分だけ内側に描く)
 	static constexpr float kFramePadding = 4.0f;
 	// 形態の印の大きさ・印どうしの間隔・ゲージの下の端から印の上の端までのすき間(ピクセル)
-	static constexpr Vector2 kPhaseMarkSize = {28.0f, 10.0f};
+	static constexpr Engine::Vector2 kPhaseMarkSize = {28.0f, 10.0f};
 	static constexpr float kPhaseMarkSpacing = 8.0f;
 	static constexpr float kPhaseMarkGap = 6.0f;
 
@@ -84,14 +86,14 @@ private:
 	// 帯に使うテクスチャ(白一色。色はスプライトの色で付ける)
 	static inline const char* kWhiteTexturePath = "resource/RailTube/white.png";
 	// 左端を基準にする帯の基準点(左端の中央)と、中央を基準にする下地の基準点
-	static constexpr Vector2 kLeftCenterAnchor = {0.0f, 0.5f};
-	static constexpr Vector2 kCenterAnchor = {0.5f, 0.5f};
+	static constexpr Engine::Vector2 kLeftCenterAnchor = {0.0f, 0.5f};
+	static constexpr Engine::Vector2 kCenterAnchor = {0.5f, 0.5f};
 	// 下地・白い帯・使い切った形態の印の色
-	static constexpr Vector4 kFrameColor = {0.05f, 0.07f, 0.12f, 0.85f};
-	static constexpr Vector4 kDelayColor = {1.0f, 1.0f, 1.0f, 1.0f};
-	static constexpr Vector4 kUsedPhaseColor = {0.3f, 0.3f, 0.35f, 1.0f};
+	static constexpr Engine::Vector4 kFrameColor = {0.05f, 0.07f, 0.12f, 0.85f};
+	static constexpr Engine::Vector4 kDelayColor = {1.0f, 1.0f, 1.0f, 1.0f};
+	static constexpr Engine::Vector4 kUsedPhaseColor = {0.3f, 0.3f, 0.35f, 1.0f};
 	// 形態ごとの体力の帯の色(1形態目はボスの体と同じ黄色、2形態目は紫)
-	static constexpr Vector4 kPhaseColors[kPhaseCount] = {
+	static constexpr Engine::Vector4 kPhaseColors[kPhaseCount] = {
 		{1.0f, 0.85f, 0.2f, 1.0f},
 		{0.7f, 0.45f, 1.0f, 1.0f}
 	};

@@ -3,9 +3,11 @@
 #include <memory>
 
 // 前方宣言
-class Input;
-class Sprite;
-class SpriteCommon;
+namespace Engine{
+	class Input;
+	class Sprite;
+	class SpriteCommon;
+}
 
 /// <summary>
 /// ESC キーで出す終了確認メニュー(「ゲームをやめる？」→ はい / いいえ)
@@ -19,13 +21,13 @@ public:
 	~QuitConfirmMenu();
 
 	// テクスチャ・効果音の読み込みとスプライトの生成
-	void Initialize(SpriteCommon* spriteCommon);
+	void Initialize(Engine::SpriteCommon* spriteCommon);
 
 	/// <summary>
 	/// 開閉と選択の更新(毎フレーム、シーンの更新より前に呼ぶ)
 	/// </summary>
 	/// <param name="input">入力(ESC で開き、A / D で選び、SPACE で決める)</param>
-	void Update(Input* input);
+	void Update(Engine::Input* input);
 
 	// 描画処理(スプライト共通の描画前処理も含む。閉じているときは何もしない)
 	void Draw();
@@ -55,21 +57,21 @@ private:
 	// 開き始める(初期の選択は誤操作で終了しないよう「いいえ」にする)
 	void Open();
 	// 開いている間の選択と決定
-	void UpdateSelection(Input* input);
+	void UpdateSelection(Engine::Input* input);
 	// 今の状態と経過時間から、スプライトの位置・大きさ・色を決める
 	void ApplyLook();
 	// 効果音を鳴らす
 	void PlaySe(const char* path) const;
 
-	SpriteCommon* spriteCommon_ = nullptr;
+	Engine::SpriteCommon* spriteCommon_ = nullptr;
 	// 後ろのゲーム画面を暗くする幕
-	std::unique_ptr<Sprite> dimSprite_;
+	std::unique_ptr<Engine::Sprite> dimSprite_;
 	// 見出しと操作の案内を描いたインクの板
-	std::unique_ptr<Sprite> panelSprite_;
+	std::unique_ptr<Engine::Sprite> panelSprite_;
 	// 「はい」「いいえ」のボタン
-	std::unique_ptr<Sprite> optionSprites_[kOptionCount];
+	std::unique_ptr<Engine::Sprite> optionSprites_[kOptionCount];
 	// 「はい」を選んだときに画面いっぱいに広がるインク
-	std::unique_ptr<Sprite> quitSplatSprite_;
+	std::unique_ptr<Engine::Sprite> quitSplatSprite_;
 
 	State state_ = State::Closed;
 	// 今の状態になってからの経過時間(秒)
@@ -96,25 +98,25 @@ private:
 	static constexpr float kOptionPopDelay = 0.08f;
 
 	// 幕の色(黒)と、開ききったときの濃さ
-	static constexpr Vector4 kDimColor = {0.0f, 0.0f, 0.0f, 1.0f};
+	static constexpr Engine::Vector4 kDimColor = {0.0f, 0.0f, 0.0f, 1.0f};
 	static constexpr float kDimAlpha = 0.6f;
 
 	// 板の大きさ(ピクセル。生成した画像 1100 × 680 を縮めて表示する)と、中心の高さ(画面の高さに対する割合)
-	static constexpr Vector2 kPanelSize = {880.0f, 544.0f};
+	static constexpr Engine::Vector2 kPanelSize = {880.0f, 544.0f};
 	static constexpr float kPanelCenterYRate = 0.5f;
 
 	// ボタンの大きさ(ピクセル。生成した画像 420 × 200 を縮めて表示する)
-	static constexpr Vector2 kOptionSize = {273.0f, 130.0f};
+	static constexpr Engine::Vector2 kOptionSize = {273.0f, 130.0f};
 	// ボタンの中心の高さ(画面の高さに対する割合)と、画面の中央から左右へずらす距離(ピクセル)
 	static constexpr float kOptionCenterYRate = 0.53f;
 	static constexpr float kOptionOffsetX = 180.0f;
 	// 選んでいるボタンの色(はい: 敵のインクのピンク、いいえ: 自分のインクの黄色)
-	static constexpr Vector4 kSelectedOptionColors[kOptionCount] = {
+	static constexpr Engine::Vector4 kSelectedOptionColors[kOptionCount] = {
 		{1.0f, 0.4f, 0.75f, 1.0f},
 		{1.0f, 0.85f, 0.15f, 1.0f},
 	};
 	// 選んでいないボタンの色(暗くして、選んでいる方を目立たせる)
-	static constexpr Vector4 kUnselectedOptionColor = {0.55f, 0.55f, 0.6f, 1.0f};
+	static constexpr Engine::Vector4 kUnselectedOptionColor = {0.55f, 0.55f, 0.6f, 1.0f};
 	// 選んでいるボタン・選んでいないボタンの大きさの倍率
 	static constexpr float kSelectedOptionScale = 1.15f;
 	static constexpr float kUnselectedOptionScale = 0.9f;
@@ -135,7 +137,7 @@ private:
 	static constexpr float kQuitSplatSpin = 0.6f;
 
 	// 画像の中心を基準点にする
-	static constexpr Vector2 kCenterAnchor = {0.5f, 0.5f};
+	static constexpr Engine::Vector2 kCenterAnchor = {0.5f, 0.5f};
 	// 左上を基準点にする(画面全体を覆う幕に使う)
-	static constexpr Vector2 kTopLeftAnchor = {0.0f, 0.0f};
+	static constexpr Engine::Vector2 kTopLeftAnchor = {0.0f, 0.0f};
 };

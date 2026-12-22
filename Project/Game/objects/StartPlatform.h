@@ -7,9 +7,12 @@
 #include <vector>
 
 // 前方宣言
-class Obj3D;
-class Obj3dCommon;
-class PaintCanvas;
+namespace Engine{
+	class Obj3D;
+	class Obj3dCommon;
+	class PaintCanvas;
+}
+struct StageProgress;
 
 /// <summary>
 /// スタート台(ステージ選択の場所)
@@ -35,20 +38,20 @@ public:
 	~StartPlatform();
 
 	// 初期化処理(台・ゲート・目印・輪のモデルの生成と、決まった位置への配置)
-	void Initialize(Obj3dCommon* objCommon);
+	void Initialize(Engine::Obj3dCommon* objCommon,const StageProgress* stageProgress);
 
 	// 台の上面の中央(ワールドに固定した位置。地面の格子・太陽の向きの基準にも使う)
-	static constexpr Vector3 kTopCenter = {-4.8f, 0.0f, 0.0f};
+	static constexpr Engine::Vector3 kTopCenter = {-4.8f, 0.0f, 0.0f};
 	// 台の正面の向き(正面の辺のゲートからステージ1へ出る向き。XZ平面の正規化ベクトル)
 	// 上面の中央と正面の向きは、ステージ1のレールの始点 (1.7, 0, 0) が正面の辺の出発位置に来るように決めている
-	static constexpr Vector3 kFrontDirection = {1.0f, 0.0f, 0.0f};
+	static constexpr Engine::Vector3 kFrontDirection = {1.0f, 0.0f, 0.0f};
 	// ゲートの数(ステージの数と同じ。ゲートの番号はステージの番号と同じ)
 	static constexpr int kGateCount = StageInfo::kStageCount;
 	// 最後のステージへ続く通路をふさぐ壁の数(最後のステージ以外のステージに1枚ずつ。壁の番号はステージの番号と同じ)
 	static constexpr int kBarrierCount = StageInfo::kFinalStageIndex;
 
 	// ゲートを閉じた状態(ランプ消灯・遮断棒が下りている・目印を表示)に戻す
-	// 選んでいるゲートは、今のステージ(StageInfo::currentStageIndex)のゲートに戻す
+	// 選んでいるゲートは、今のステージ(StageProgress::currentStageIndex)のゲートに戻す
 	void ResetGate();
 
 	// 指定したゲートを選んで開け始める(目印から柱へインクを流し込み、柱と梁を塗り終わったら遮断棒を上げる)
@@ -67,9 +70,9 @@ public:
 	/// 指定したゲートの先にあるステージの、レールの始点を置く位置(ゲートの先の辺と少し重なる位置。台の上面の高さ)
 	/// </summary>
 	/// <param name="gateIndex">ゲートの番号(ステージの番号と同じ)</param>
-	Vector3 GetRailStartPosition(int gateIndex) const;
+	Engine::Vector3 GetRailStartPosition(int gateIndex) const;
 	// 指定したゲートから出ていく向き(XZ平面の正規化ベクトル)
-	Vector3 GetGateDirection(int gateIndex) const;
+	Engine::Vector3 GetGateDirection(int gateIndex) const;
 
 	// このフレームで遮断棒が跳ね上がり始めたか(GameScene がゲートからインクを飛び散らせるのに使う)
 	bool IsBarBurstTriggered() const{ return isBarBurstTriggered_; }
@@ -87,19 +90,19 @@ public:
 	int GetCountdownNumber() const;
 
 	// 遮断棒が跳ね上がるときにインクを飛び散らせる位置(選んでいるゲートの、閉じた遮断棒の中央)
-	Vector3 GetGateBurstPosition() const;
+	Engine::Vector3 GetGateBurstPosition() const;
 
 	/// <summary>
 	/// 選んでいるゲートの中央の根元を原点にした、ゲートの向きでの座標をワールド座標に変換する(ゲートを映すカメラの位置決めに使う)
 	/// </summary>
 	/// <param name="local">x: 右、y: 上、z: 前(ゲートから出ていく方向)</param>
-	Vector3 GateLocalToWorld(const Vector3& local) const;
+	Engine::Vector3 GateLocalToWorld(const Engine::Vector3& local) const;
 
 	// 出発台の目印を出すかどうか(出発の演出を使い、ゲートが開いてから演出を始めるまでの間だけ出す)
 	void SetDeparturePadVisible(bool isVisible){ isDeparturePadVisible_ = isVisible; }
 
 	// 選んでいるゲートの出発台の中央の座標(台の上面の高さ)
-	Vector3 GetDeparturePadPosition() const;
+	Engine::Vector3 GetDeparturePadPosition() const;
 
 	/// <summary>
 	/// 指定したステージの壁を、そのステージをクリアしていても壊さずに立たせておく(壁を壊す演出で壊れるまで残す)
@@ -114,35 +117,35 @@ public:
 	bool IsBarrierStanding(int stageIndex) const;
 
 	// 指定したステージの壁の中心の座標(壁を映すカメラの注目する位置と、壊れたときに破片を飛ばす位置に使う)
-	Vector3 GetBarrierCenter(int stageIndex) const;
+	Engine::Vector3 GetBarrierCenter(int stageIndex) const;
 	// 指定したステージの壁の色(壊れたときに、壁と同じ色の破片を飛ばすのに使う)
-	Vector4 GetBarrierColor(int stageIndex) const;
+	Engine::Vector4 GetBarrierColor(int stageIndex) const;
 
 	/// <summary>
 	/// 台の上面の中央を原点にした、台の向きでの座標をワールド座標に変換する(台を映すカメラの位置決めに使う)
 	/// </summary>
 	/// <param name="local">x: 右、y: 上、z: 前(正面の向き)</param>
-	Vector3 PlatformLocalToWorld(const Vector3& local) const{ return ToWorld(local); }
+	Engine::Vector3 PlatformLocalToWorld(const Engine::Vector3& local) const{ return ToWorld(local); }
 
 	/// <summary>
 	/// 台の上で、選んでいるゲートの出発台の手前の線を越えたか(出発の演出を始める判定に使う)
 	/// 線は台の幅いっぱいに引くため、出発台の横を回り込んでもレールへ乗る前に必ず越える
 	/// </summary>
 	/// <param name="position">プレイヤーの座標</param>
-	bool IsPastDepartureLine(const Vector3& position) const;
+	bool IsPastDepartureLine(const Engine::Vector3& position) const;
 
 	/// <summary>
 	/// 出発の合図として、足元から輪を広げる
 	/// </summary>
 	/// <param name="position">輪を広げる中心(プレイヤーの足元)</param>
-	void EmitLaunchRing(const Vector3& position);
+	void EmitLaunchRing(const Engine::Vector3& position);
 
 	/// <summary>
 	/// 台の上面にインクを1滴塗る(実際に塗られるのは FlushInk() のとき)
 	/// </summary>
 	/// <param name="position">インクの中心(上面の上の座標)</param>
 	/// <param name="radius">インクの半径</param>
-	void PaintInk(const Vector3& position,float radius);
+	void PaintInk(const Engine::Vector3& position,float radius);
 
 	/// <summary>
 	/// 落ちてくるインクの粒が、このフレームの移動で台の上面に着いたら、着いた位置にインクを塗る
@@ -152,7 +155,7 @@ public:
 	/// <param name="radius">塗るインクの半径</param>
 	/// <param name="landedPosition">上面に着いた位置を受け取る変数(不要なら nullptr)</param>
 	/// <returns>上面に着いて塗ったら true(粒はそこで消す)</returns>
-	bool TryLandInk(const Vector3& from,const Vector3& to,float radius,Vector3* landedPosition = nullptr);
+	bool TryLandInk(const Engine::Vector3& from,const Engine::Vector3& to,float radius,Engine::Vector3* landedPosition = nullptr);
 
 	// 台に塗ったインクをすべて消す
 	void ClearInk();
@@ -170,7 +173,7 @@ public:
 	void DrawEffects();
 
 	// 水平方向(XZ平面)で見て、指定した座標が台の上面の範囲に入っているか
-	bool IsInsideTop(const Vector3& position) const;
+	bool IsInsideTop(const Engine::Vector3& position) const;
 
 	/// <summary>
 	/// ゲートがどれも開いていないときに、どのゲートの前の目印の上に立っているか(出発の操作を受け付ける範囲か)
@@ -178,14 +181,14 @@ public:
 	/// </summary>
 	/// <param name="position">プレイヤーの座標</param>
 	/// <returns>立っている目印のゲートの番号(どの目印の上にもいないときは -1)</returns>
-	int FindGateArea(const Vector3& position) const;
+	int FindGateArea(const Engine::Vector3& position) const;
 
 	/// <summary>
 	/// プレイ会用の設定で閉じているゲートの、すぐ手前に立っているか(「いまは遊べないよ!!」を出す範囲か)
 	/// ゲートの幅の中で、ゲートから手前へ kLockedNoticeDepth 以内にいれば立っているとする
 	/// </summary>
 	/// <param name="position">プレイヤーの座標</param>
-	bool IsInFrontOfPlaySessionClosedGate(const Vector3& position) const;
+	bool IsInFrontOfPlaySessionClosedGate(const Engine::Vector3& position) const;
 
 	/// <summary>
 	/// 閉じているゲートより先へ進めないように押し戻す(開け始めたゲートの先へはそのまま進める)
@@ -193,14 +196,14 @@ public:
 	/// </summary>
 	/// <param name="position">プレイヤーの座標</param>
 	/// <returns>押し戻した後の座標</returns>
-	Vector3 ClampBehindClosedGate(const Vector3& position) const;
+	Engine::Vector3 ClampBehindClosedGate(const Engine::Vector3& position) const;
 
 	/// <summary>
 	/// 台の上を歩いている間に端から落ちないよう、台の上面の範囲(正方形の部分か通路の、端から少し内側)に押し戻す
 	/// </summary>
 	/// <param name="position">プレイヤーの座標</param>
 	/// <returns>押し戻した後の座標</returns>
-	Vector3 ClampInsideTop(const Vector3& position) const;
+	Engine::Vector3 ClampInsideTop(const Engine::Vector3& position) const;
 
 	/// <summary>
 	/// 台の本体(正方形の部分と通路の2つの直方体)を各面から radius だけ外側へ広げた範囲に、レイが最初に当たる距離を求める
@@ -211,41 +214,41 @@ public:
 	/// <param name="maxDistance">調べる最大の距離</param>
 	/// <param name="radius">台を各面から外側へ広げる距離</param>
 	/// <returns>当たった距離</returns>
-	float Raycast(const Vector3& origin,const Vector3& direction,float maxDistance,float radius) const;
+	float Raycast(const Engine::Vector3& origin,const Engine::Vector3& direction,float maxDistance,float radius) const;
 
 	// 台の上面の高さを取得
 	float GetTopHeight() const{ return topCenter_.y; }
 	// プレイヤーを立たせる開始位置(台の上面の真ん中)を取得
-	const Vector3& GetSpawnPosition() const{ return topCenter_; }
+	const Engine::Vector3& GetSpawnPosition() const{ return topCenter_; }
 
 private:
 	// ゲート1つ分の、置き方と部品
 	struct Gate{
 		// ゲートから出ていく向き(XZ平面の正規化ベクトル)と、その右の向き
-		Vector3 forward = {0.0f, 0.0f, 1.0f};
-		Vector3 right = {1.0f, 0.0f, 0.0f};
+		Engine::Vector3 forward = {0.0f, 0.0f, 1.0f};
+		Engine::Vector3 right = {1.0f, 0.0f, 0.0f};
 		// 部品の向き(Y軸回転。モデルの+Z方向をゲートから出ていく向きへ向ける角度)
 		float yaw = 0.0f;
 		// ゲートの中央の根元(台の上面の高さ)
-		Vector3 origin = {0.0f, 0.0f, 0.0f};
+		Engine::Vector3 origin = {0.0f, 0.0f, 0.0f};
 		// 台の上面の中央から、ゲートの先の辺までの距離
 		float edgeDistance = 0.0f;
 		// 左右の柱と、上の梁
-		std::vector<std::unique_ptr<Obj3D>> frames;
+		std::vector<std::unique_ptr<Engine::Obj3D>> frames;
 		// 柱と梁の塗りテクスチャ(frames と同じ並び。持ち主は PaintManager)
-		std::vector<PaintCanvas*> frameCanvases;
+		std::vector<Engine::PaintCanvas*> frameCanvases;
 		// ランプ(左右の柱に下から kLampCountPerPillar 個ずつ、左・右の順に並べる)
-		std::vector<std::unique_ptr<Obj3D>> lamps;
+		std::vector<std::unique_ptr<Engine::Obj3D>> lamps;
 		// 遮断棒
-		std::unique_ptr<Obj3D> bar;
+		std::unique_ptr<Engine::Obj3D> bar;
 		// 遮断棒の今の高さ(Update() で決め、カメラのめり込み防止で使う)
 		float barHeight = kBarClosedHeight;
 		// ゲートの前の目印(ここに立つと出発の操作ができる)
-		std::unique_ptr<Obj3D> marker;
+		std::unique_ptr<Engine::Obj3D> marker;
 		// 出発台の目印(出発の演出を始める場所)
-		std::unique_ptr<Obj3D> departurePad;
+		std::unique_ptr<Engine::Obj3D> departurePad;
 		// 梁の上に立てる、ステージの番号の看板
-		std::unique_ptr<Obj3D> sign;
+		std::unique_ptr<Engine::Obj3D> sign;
 	};
 
 	// 台の上面の中央・正面の向きから、台の本体とゲートの部品を置く(動かないため、初期化のときに1回だけ行う)
@@ -255,14 +258,14 @@ private:
 	/// 台の上面の中央を原点にした、台の向きでの座標をワールド座標に変換する
 	/// </summary>
 	/// <param name="local">x: 右、y: 上、z: 前(正面の向き)</param>
-	Vector3 ToWorld(const Vector3& local) const;
+	Engine::Vector3 ToWorld(const Engine::Vector3& local) const;
 
 	/// <summary>
 	/// ゲートの中央の根元を原点にした、ゲートの向きでの座標をワールド座標に変換する
 	/// </summary>
 	/// <param name="gate">基準にするゲート</param>
 	/// <param name="local">x: 右、y: 上、z: 前(ゲートから出ていく方向)</param>
-	Vector3 GateToWorld(const Gate& gate,const Vector3& local) const;
+	Engine::Vector3 GateToWorld(const Gate& gate,const Engine::Vector3& local) const;
 
 	/// <summary>
 	/// ゲートの部品の位置・回転・大きさを設定して行列を更新する
@@ -271,11 +274,11 @@ private:
 	/// <param name="gate">部品を立てるゲート</param>
 	/// <param name="local">ゲートの向きでの座標(部品の中心)</param>
 	/// <param name="size">部品の大きさ(各辺の長さ)</param>
-	void UpdatePart(Obj3D& obj,const Gate& gate,const Vector3& local,const Vector3& size);
+	void UpdatePart(Engine::Obj3D& obj,const Gate& gate,const Engine::Vector3& local,const Engine::Vector3& size);
 
 	// 水平方向で見て、指定した座標が正方形の部分・通路の上面の範囲に入っているか
-	bool IsInsideSquareTop(const Vector3& position) const;
-	bool IsInsideCorridorTop(const Vector3& position) const;
+	bool IsInsideSquareTop(const Engine::Vector3& position) const;
+	bool IsInsideCorridorTop(const Engine::Vector3& position) const;
 
 	// 指定したゲートを開けられるか(最後のステージのゲートは、ほかのステージをすべてクリアし、通路の壁がすべて壊れるまで開けられない)
 	bool IsGateSelectable(int gateIndex) const;
@@ -287,14 +290,14 @@ private:
 	/// 台の向きでの中心 localCenter・各辺の長さの半分 halfSize の直方体を各面から radius だけ外側へ広げた範囲に、レイが最初に当たる距離を求める
 	/// </summary>
 	/// <returns>当たった距離(始点が範囲の中にあるとき・maxDistance までに当たらないときは maxDistance)</returns>
-	float RaycastBox(const Vector3& localCenter,const Vector3& halfSize,const Vector3& origin,const Vector3& direction,float maxDistance,float radius) const;
+	float RaycastBox(const Engine::Vector3& localCenter,const Engine::Vector3& halfSize,const Engine::Vector3& origin,const Engine::Vector3& direction,float maxDistance,float radius) const;
 
 	/// <summary>
 	/// 通路に立っている壁の、台の中央側の面にレイが最初に当たるまでの距離を求める(カメラが壁の奥へ入らないようにする)
 	/// 面から radius だけ手前で止める。始点が面にそれより近いときは 0 を返す
 	/// </summary>
 	/// <returns>止める距離(当たらないときは maxDistance)</returns>
-	float RaycastBarriers(const Vector3& origin,const Vector3& direction,float maxDistance,float radius) const;
+	float RaycastBarriers(const Engine::Vector3& origin,const Engine::Vector3& direction,float maxDistance,float radius) const;
 
 	/// <summary>
 	/// 中心・向きを決めた直方体を各面から radius だけ外側へ広げた範囲に、レイが最初に当たる距離を求める(RaycastBox・ゲートの部品で共用)
@@ -304,13 +307,13 @@ private:
 	/// <param name="forward">直方体の前の向き(XZ平面の正規化ベクトル)</param>
 	/// <param name="halfSizeLocal">直方体の各辺の長さの半分(x: 右、y: 上、z: 前)</param>
 	/// <returns>当たった距離(始点が範囲の中にあるとき・maxDistance までに当たらないときは maxDistance)</returns>
-	float RaycastOrientedBox(const Vector3& worldCenter,const Vector3& right,const Vector3& forward,const Vector3& halfSizeLocal,const Vector3& origin,const Vector3& direction,float maxDistance,float radius) const;
+	float RaycastOrientedBox(const Engine::Vector3& worldCenter,const Engine::Vector3& right,const Engine::Vector3& forward,const Engine::Vector3& halfSizeLocal,const Engine::Vector3& origin,const Engine::Vector3& direction,float maxDistance,float radius) const;
 
 	/// <summary>
 	/// ゲートの柱・梁・遮断棒・看板に、レイが最初に当たる距離を求める(カメラがゲートの部品の中へ入らないようにする)
 	/// </summary>
 	/// <returns>当たった距離(当たらないときは maxDistance)</returns>
-	float RaycastGates(const Vector3& origin,const Vector3& direction,float maxDistance,float radius) const;
+	float RaycastGates(const Engine::Vector3& origin,const Engine::Vector3& direction,float maxDistance,float radius) const;
 
 	/// <summary>
 	/// 選んでいるゲートを開けている間に、前のフレームから今のフレームまでにインクが進んだ分だけ、床・柱・梁にインクを塗る
@@ -327,26 +330,29 @@ private:
 	// カウントダウンの index 回目(0 始まり)の合図の時刻(ゲートを開け始めてからの秒数。この合図で下から index 段目のランプが点く)
 	static constexpr float GetCountTime(int index){ return kFirstCountTime + kCountdownInterval * static_cast<float>(index); }
 
+	// 今のステージ・クリアしたステージ(ゲートのランプ・壁・開けられるかを決めるのに読むだけ。持ち主は SceneManager の GameContext)
+	const StageProgress* stageProgress_ = nullptr;
+
 	// 台の本体(正方形の部分と、後ろの辺から伸ばした通路)
-	std::unique_ptr<Obj3D> obj_;
-	std::unique_ptr<Obj3D> corridorObj_;
+	std::unique_ptr<Engine::Obj3D> obj_;
+	std::unique_ptr<Engine::Obj3D> corridorObj_;
 	// ゲート(並びはステージの番号と同じ)
 	std::array<Gate,kGateCount> gates_;
 	// 最後のステージへ続く通路をふさぐ壁(並びはステージの番号と同じ)
-	std::array<std::unique_ptr<Obj3D>,kBarrierCount> barriers_;
+	std::array<std::unique_ptr<Engine::Obj3D>,kBarrierCount> barriers_;
 	// クリアしていても壊さずに立たせておく壁のステージの番号(-1: 立たせていない)
 	int heldBarrierIndex_ = -1;
 	// 出発の合図に広げる輪
-	std::unique_ptr<Obj3D> launchRing_;
+	std::unique_ptr<Engine::Obj3D> launchRing_;
 	// 台に塗ったインクの塗りテクスチャ(正方形の部分と通路。持ち主は PaintManager)
-	PaintCanvas* inkCanvas_ = nullptr;
-	PaintCanvas* corridorInkCanvas_ = nullptr;
+	Engine::PaintCanvas* inkCanvas_ = nullptr;
+	Engine::PaintCanvas* corridorInkCanvas_ = nullptr;
 
 	// 台の上面の中央
-	Vector3 topCenter_ = kTopCenter;
+	Engine::Vector3 topCenter_ = kTopCenter;
 	// 台の向き(XZ平面の正規化ベクトル。正面の向きと右の向き)
-	Vector3 forwardXZ_ = kFrontDirection;
-	Vector3 rightXZ_ = {1.0f, 0.0f, 0.0f};
+	Engine::Vector3 forwardXZ_ = kFrontDirection;
+	Engine::Vector3 rightXZ_ = {1.0f, 0.0f, 0.0f};
 	// 台の向き(Y軸回転。モデルの+Z方向を台の正面へ向ける角度)
 	float yaw_ = 0.0f;
 
@@ -367,7 +373,7 @@ private:
 	// 出発の輪を表示しているか
 	bool isLaunchRingActive_ = false;
 	// 出発の輪の中心
-	Vector3 launchRingPosition_ = {0.0f, 0.0f, 0.0f};
+	Engine::Vector3 launchRingPosition_ = {0.0f, 0.0f, 0.0f};
 
 	// 台の正方形の部分の一辺の長さの半分
 	static constexpr float kSquareHalfSize = 8.0f;
@@ -388,7 +394,7 @@ private:
 	// カメラがゲートの部品(柱・梁・遮断棒)へ近づける距離(カメラの近平面 0.1 より少し大きくし、部品の中が見えないようにする)
 	static constexpr float kGateCameraMargin = 0.12f;
 	// 台の向きで見た、各ゲートから出ていく向き(x: 右、z: 前。並びはステージの番号と同じ: 正面・右・左・後ろ)
-	static constexpr Vector3 kGateLocalDirections[kGateCount] = {
+	static constexpr Engine::Vector3 kGateLocalDirections[kGateCount] = {
 		{0.0f, 0.0f, 1.0f},
 		{1.0f, 0.0f, 0.0f},
 		{-1.0f, 0.0f, 0.0f},
@@ -401,14 +407,14 @@ private:
 	// ゲートが閉じている間に近づける、ゲートからの距離(遮断棒にめり込まない距離)
 	static constexpr float kGateWallMargin = 0.25f;
 	// ゲートの柱の大きさ(台の左右の端に立て、台の幅いっぱいをふさぐ)
-	static constexpr Vector3 kPillarSize = {0.22f, 1.4f, 0.22f};
+	static constexpr Engine::Vector3 kPillarSize = {0.22f, 1.4f, 0.22f};
 	// ゲートの梁の厚み(高さ)と奥行き
 	static constexpr float kBeamHeight = 0.18f;
 	static constexpr float kBeamDepth = 0.26f;
 	// 1本の柱に並べるランプの数
 	static constexpr int kLampCountPerPillar = 3;
 	// ランプの大きさ(柱の手前側の面に貼り付ける薄い板)
-	static constexpr Vector3 kLampSize = {0.14f, 0.16f, 0.04f};
+	static constexpr Engine::Vector3 kLampSize = {0.14f, 0.16f, 0.04f};
 	// 一番下のランプの高さと、ランプどうしの間隔
 	static constexpr float kLampBottomHeight = 0.45f;
 	static constexpr float kLampSpacing = 0.3f;
@@ -446,7 +452,7 @@ private:
 	static constexpr float kBeamInkSpacing = 0.15f;
 	static constexpr float kBeamInkRadius = 0.14f;
 	// ランプが点いた瞬間に光る色と、点いたときの色に落ち着くまでの時間(秒)
-	static constexpr Vector4 kLampFlashColor = {0.9f, 1.0f, 0.9f, 1.0f};
+	static constexpr Engine::Vector4 kLampFlashColor = {0.9f, 1.0f, 0.9f, 1.0f};
 	static constexpr float kLampFlashDuration = 0.2f;
 	// 目印の、ゲートから手前への距離と半径
 	static constexpr float kMarkerDistanceFromGate = 0.9f;
@@ -495,7 +501,7 @@ private:
 	// クリアしたステージのゲートの前の床を塗るインクの数と、1つずつの位置(ゲートの中央の根元を原点にした、ゲートの向きでの座標。x: 右、z: 前)と半径
 	// 目印(ゲートから kMarkerDistanceFromGate 手前)と重ならないよう、目印より手前(台の真ん中側)にインク溜まりを作る
 	static constexpr int kClearedFloorSplatCount = 6;
-	static constexpr Vector3 kClearedFloorSplatPositions[kClearedFloorSplatCount] = {
+	static constexpr Engine::Vector3 kClearedFloorSplatPositions[kClearedFloorSplatCount] = {
 		{0.0f, 0.0f, -2.5f},
 		{-1.3f, 0.0f, -2.1f},
 		{1.2f, 0.0f, -2.2f},
@@ -506,20 +512,20 @@ private:
 	static constexpr float kClearedFloorSplatRadii[kClearedFloorSplatCount] = {1.2f, 0.65f, 0.6f, 0.55f, 0.6f, 0.45f};
 
 	// ゲートの柱・梁の色(暗いグレー)
-	static constexpr Vector4 kFrameColor = {0.28f, 0.31f, 0.34f, 1.0f};
+	static constexpr Engine::Vector4 kFrameColor = {0.28f, 0.31f, 0.34f, 1.0f};
 	// 遮断棒の色(自分のインクと同じ黄色)
-	static constexpr Vector4 kBarColor = {1.0f, 0.85f, 0.15f, 1.0f};
+	static constexpr Engine::Vector4 kBarColor = {1.0f, 0.85f, 0.15f, 1.0f};
 	// ランプが消えているとき(暗い青)と点いたとき(明るい緑)の色
-	static constexpr Vector4 kLampOffColor = {0.15f, 0.35f, 0.6f, 1.0f};
-	static constexpr Vector4 kLampOnColor = {0.35f, 1.0f, 0.45f, 1.0f};
+	static constexpr Engine::Vector4 kLampOffColor = {0.15f, 0.35f, 0.6f, 1.0f};
+	static constexpr Engine::Vector4 kLampOnColor = {0.35f, 1.0f, 0.45f, 1.0f};
 	// まだ開けられないゲートのランプの色(暗い赤)
-	static constexpr Vector4 kLampLockedColor = {0.6f, 0.12f, 0.12f, 1.0f};
+	static constexpr Engine::Vector4 kLampLockedColor = {0.6f, 0.12f, 0.12f, 1.0f};
 	// 台・ゲートに塗るインクの色(自分のインクと同じ黄色)
-	static constexpr Vector4 kInkColor = {1.0f, 0.85f, 0.15f, 1.0f};
+	static constexpr Engine::Vector4 kInkColor = {1.0f, 0.85f, 0.15f, 1.0f};
 	// 目印・出発の輪の色(台に塗られた黄色いインクと見分けられるよう、黄色と反対寄りの水色にする)
-	static constexpr Vector4 kMarkerColor = {0.1f, 0.9f, 1.0f, 1.0f};
+	static constexpr Engine::Vector4 kMarkerColor = {0.1f, 0.9f, 1.0f, 1.0f};
 	// 通路の壁の色(どのステージの壁か分かるよう、ステージごとに変える。並びはステージの番号と同じ)
-	static constexpr Vector4 kBarrierColors[kBarrierCount] = {
+	static constexpr Engine::Vector4 kBarrierColors[kBarrierCount] = {
 		{1.0f, 0.5f, 0.15f, 1.0f},
 		{0.2f, 0.75f, 1.0f, 1.0f},
 		{0.65f, 0.35f, 1.0f, 1.0f},

@@ -4,8 +4,10 @@
 #include <memory>
 
 // 前方宣言
-class Sprite;
-class SpriteCommon;
+namespace Engine{
+	class Sprite;
+	class SpriteCommon;
+}
 
 /// <summary>
 /// 戦いの途中で目の前に出す「枠」の遊び方の案内(ステージ2のチュートリアル)
@@ -29,7 +31,7 @@ public:
 	~FrameTutorialHints();
 
 	// テクスチャの読み込みとスプライトの生成
-	void Initialize(SpriteCommon* spriteCommon);
+	void Initialize(Engine::SpriteCommon* spriteCommon);
 	// すべての案内を、まだ出していない状態に戻す(タイトルから始め直すときに呼ぶ)
 	void Reset();
 
@@ -58,9 +60,9 @@ private:
 	// 指定した案内を出す場面か(出し終えた案内は出さない)
 	bool IsShowingScene(int hint,const Situation& situation) const;
 
-	SpriteCommon* spriteCommon_ = nullptr;
+	Engine::SpriteCommon* spriteCommon_ = nullptr;
 	// 案内ごとのスプライト(並びは Hint と同じ)
-	std::array<std::unique_ptr<Sprite>,HintCount> sprites_;
+	std::array<std::unique_ptr<Engine::Sprite>,HintCount> sprites_;
 
 	// 案内ごとに、出し終えたか
 	std::array<bool,HintCount> isDone_ = {};
@@ -93,10 +95,10 @@ private:
 	static constexpr float kDropDistance = 24.0f;
 	static constexpr float kDropDuration = 0.3f;
 	// 画像の大きさ(ピクセル)。操作の案内と同じく、生成した画像(1200 × 120)を縮めて表示する
-	static constexpr Vector2 kSize = {720.0f, 72.0f};
+	static constexpr Engine::Vector2 kSize = {720.0f, 72.0f};
 	// 画面上の位置(画面の幅・高さに対する割合。操作の案内と同じ位置)
 	static constexpr float kCenterXRate = 0.5f;
 	static constexpr float kHeightRate = 0.13f;
 	// 画像の中心を基準点にする
-	static constexpr Vector2 kCenterAnchor = {0.5f, 0.5f};
+	static constexpr Engine::Vector2 kCenterAnchor = {0.5f, 0.5f};
 };

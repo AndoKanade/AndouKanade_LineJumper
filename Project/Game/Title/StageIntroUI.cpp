@@ -8,6 +8,8 @@
 #include <cmath>
 #include <string>
 
+using namespace Engine;
+
 namespace{
 	// tools/generate_start_stage_assets.py で生成した画像
 	// 操作案内(SPACE 出発する)

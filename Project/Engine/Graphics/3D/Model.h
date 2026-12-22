@@ -1,6 +1,8 @@
 #pragma once
 
-class SkinCluster;
+namespace Engine{
+	class SkinCluster;
+}
 
 #include "ModelCommon.h"
 #include <string>
@@ -14,6 +16,8 @@ class SkinCluster;
 #include <assimp/scene.h>
 
 struct aiNode;
+
+namespace Engine{
 
 class Model{
 public:
@@ -103,7 +107,7 @@ public:
 
 public:
 	// 初期化
-	void Initialize(ModelCommon* modelCommon,const std::string& directorypath,const std::string& filename);
+	void Initialize(ModelCommon* modelCommon,const std::string& directoryPath,const std::string& filename);
 	// ファイルを読まずに、コードで作った頂点・インデックスから初期化する(テクスチャはdata.material.textureFilePathのものを使う)
 	void Initialize(ModelCommon* modelCommon,ModelData data);
 
@@ -113,7 +117,7 @@ public:
 	// ルートシグネチャ・パイプライン・定数などは呼ぶ側で設定しておく
 	void DrawInstanced(uint32_t instanceCount);
 	// テクスチャのセット
-	void SetTexture(const std::string& texturefilePath);
+	void SetTexture(const std::string& textureFilePath);
 
 	/// <summary>
 	/// 頂点バッファの中身を書き換える(頂点を動かすアニメーション用)
@@ -185,3 +189,5 @@ private:
 	Microsoft::WRL::ComPtr<ID3D12Resource> materialResource;
 	Material* materialData = nullptr;
 };
+
+} // namespace Engine

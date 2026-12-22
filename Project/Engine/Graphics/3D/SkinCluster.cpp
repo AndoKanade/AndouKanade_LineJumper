@@ -3,18 +3,20 @@
 #include "Logger.h"
 #include "Model.h"
 
+namespace Engine{
+
 //=============================================================================
 // 初期化
 //=============================================================================
 
 void SkinCluster::Initialize(DXCommon* dxCommon,const Model::ModelData& modelData,const Skeleton& skeleton){
-    paletteSize_ = static_cast<uint32_t>(skeleton.joints.size());
+    paletteSize_ = static_cast<uint32_t>(skeleton.GetJoints().size());
     inverseBindPoseMatrices_.resize(paletteSize_,MakeIdentity4x4());
 
     // インバースバインドポーズ行列のコピー
     for(const auto& [jointName,weightData] : modelData.skinClusterData){
-        auto it = skeleton.jointMap.find(jointName);
-        if(it != skeleton.jointMap.end()){
+        auto it = skeleton.GetJointMap().find(jointName);
+        if(it != skeleton.GetJointMap().end()){
             inverseBindPoseMatrices_[it->second] = weightData.inverseBindPoseMatrix;
         }
     }
@@ -27,8 +29,8 @@ void SkinCluster::Initialize(DXCommon* dxCommon,const Model::ModelData& modelDat
     // 頂点ウェイト情報の構築
     std::vector<VertexInfluence> vertexInfluences(modelData.vertices.size(),{{0, 0, 0, 0}, {0, 0, 0, 0}});
     for(const auto& [jointName,jointWeightData] : modelData.skinClusterData){
-        auto it = skeleton.jointMap.find(jointName);
-        if(it == skeleton.jointMap.end()) continue;
+        auto it = skeleton.GetJointMap().find(jointName);
+        if(it == skeleton.GetJointMap().end()) continue;
         for(const auto& vw : jointWeightData.vertexWeights){
             VertexInfluence& inf = vertexInfluences[vw.vertexIndex];
             for(int j = 0; j < 4; ++j){
@@ -120,7 +122,7 @@ void SkinCluster::Update(const Skeleton& skeleton,ID3D12GraphicsCommandList* com
     MatrixPalette* ptr = nullptr;
     paletteResource->Map(0,nullptr,reinterpret_cast<void**>(&ptr));
     for(uint32_t i = 0; i < paletteSize_; ++i){
-        Matrix4x4 mat = Multiply(inverseBindPoseMatrices_[i],skeleton.joints[i].skeletonSpaceMatrix);
+        Matrix4x4 mat = Multiply(inverseBindPoseMatrices_[i],skeleton.GetJoints()[i].skeletonSpaceMatrix);
         ptr[i].skeletonSpaceMatrix = mat;
 
         Matrix4x4 rot = mat;
@@ -153,3 +155,5 @@ void SkinCluster::Update(const Skeleton& skeleton,ID3D12GraphicsCommandList* com
     barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
     commandList->ResourceBarrier(1,&barrier);
 }
+
+} // namespace Engine

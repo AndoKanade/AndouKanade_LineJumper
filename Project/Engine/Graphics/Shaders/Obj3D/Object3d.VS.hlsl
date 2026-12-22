@@ -4,7 +4,7 @@ struct TransformationMatrix
 {
     float32_t4x4 WVP;
     float32_t4x4 World;
-    float32_t4x4 WorldInverseTranspose; // 追加：逆転置行列
+    float32_t4x4 WorldInverseTranspose; // 逆転置行列(法線の変換に使う)
 };
 
 ConstantBuffer<TransformationMatrix> gTransformationMatrix : register(b1);

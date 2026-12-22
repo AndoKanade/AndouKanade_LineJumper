@@ -1,5 +1,7 @@
 #include "PostEffectState.h"
 
+namespace Engine{
+
 // -------------------------------------------------
 // 指定した種類をかけ続ける状態
 // -------------------------------------------------
@@ -69,3 +71,5 @@ std::unique_ptr<PostEffectState> DissolvePostEffectState::Update(PostProcess* po
 	}
 	return nullptr;
 }
+
+} // namespace Engine

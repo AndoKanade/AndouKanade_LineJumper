@@ -1,7 +1,7 @@
 #include "TargetManager.h"
 #include "PlayerBulletManager.h"
 #include "Obj3D.h"
-#include "Obj3dCommon.h"
+#include "Obj3DCommon.h"
 #include "Model.h"
 #include "ModelManager.h"
 #include "CameraManager.h"
@@ -16,6 +16,8 @@
 #include <cmath>
 #include <cstdio>
 
+using namespace Engine;
+
 namespace{
 	// 的の表示に使用するモデル(スプラトゥーンの標的のような、同心円の模様の円盤)
 	const std::string kTargetModelPath = "Bullseye/bullseye.obj";
@@ -27,7 +29,7 @@ TargetManager::TargetManager() = default;
 TargetManager::~TargetManager() = default;
 
 // 初期化処理
-void TargetManager::Initialize(Obj3dCommon* objCommon,const std::string& paramGroup){
+void TargetManager::Initialize(Obj3dCommon* objCommon,const std::string& paramGroup,int initialStageIndex){
 	objCommon_ = objCommon;
 	paramGroup_ = paramGroup;
 
@@ -40,7 +42,7 @@ void TargetManager::Initialize(Obj3dCommon* objCommon,const std::string& paramGr
 
 	// 的の配置エディターの生成と初期化(保存済みJSONがあればここで読み込まれる)
 	editor_ = std::make_unique<TargetEditor>();
-	editor_->Initialize();
+	editor_->Initialize(initialStageIndex);
 
 #ifdef USE_IMGUI
 	// Target Editorの選択中の的の編集欄に、生存フラグ(OFFで非表示、ONで復活)を出す

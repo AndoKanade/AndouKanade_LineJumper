@@ -5,6 +5,8 @@
 
 // --- 高速化・プロパティ操作用 ---
 #include <propvarutil.h> 
+
+namespace Engine{
 #pragma comment(lib, "propsys.lib")
 
 // ==========================================================================
@@ -39,10 +41,10 @@ void SoundManager::Finalize(){
 	DestroyEngine();
 
 	// データの解放
-	for(auto& pair : soundDatas_){
+	for(auto& pair : sounds_){
 		Unload(&pair.second);
 	}
-	soundDatas_.clear();
+	sounds_.clear();
 
 	// Media Foundation終了
 	MFShutdown();
@@ -148,7 +150,7 @@ void SoundManager::DestroyEngine(){
 // ==========================================================================
 void SoundManager::SoundLoadFile(const std::string& filename){
 	// 既にロード済みなら何もしない
-	if(soundDatas_.find(filename) != soundDatas_.end()){
+	if(sounds_.find(filename) != sounds_.end()){
 		return;
 	}
 
@@ -184,7 +186,7 @@ void SoundManager::SoundLoadFile(const std::string& filename){
 	MFCreateWaveFormatExFromMFMediaType(pMFMediaType,&waveFormat,&waveFormatSize);
 
 	// -------------------------------------------------------------------
-	// ★ 高速化処理：全体のデータ量を予測してメモリを予約(reserve)する
+	// 再確保の回数を減らすため、全体のデータ量を予測してメモリを予約(reserve)する
 	// -------------------------------------------------------------------
 	std::vector<BYTE> mediaData;
 	PROPVARIANT var;
@@ -241,7 +243,7 @@ void SoundManager::SoundLoadFile(const std::string& filename){
 	soundData.wfex = *waveFormat;
 	soundData.pBuffer = mediaData;
 	soundData.bufferSize = (unsigned int)mediaData.size();
-	soundDatas_[filename] = soundData;
+	sounds_[filename] = soundData;
 
 	// 後始末
 	CoTaskMemFree(waveFormat);
@@ -262,8 +264,8 @@ void SoundManager::Unload(SoundData* soundData){
 // 音声再生 (PlayAudio)
 // ==========================================================================
 void SoundManager::PlayAudio(const std::string& filename,float volume,bool loop){
-	auto it = soundDatas_.find(filename);
-	assert(it != soundDatas_.end());
+	auto it = sounds_.find(filename);
+	assert(it != sounds_.end());
 
 	// 出力デバイスが使えない間は鳴らさない
 	if(!isAvailable_){
@@ -364,3 +366,5 @@ void SoundManager::SetMute(bool isMuted){
 		masterVoice_->SetVolume(isMuted_?kMutedMasterVolume:kMasterVolume);
 	}
 }
+
+} // namespace Engine

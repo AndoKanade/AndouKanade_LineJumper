@@ -8,7 +8,7 @@
 /// </summary>
 class FadeTransition : public ITransitionEffect{
 public:
-	void Initialize(SpriteCommon* spriteCommon,Sprite* fadeSprite) override;
+	void Initialize(Engine::SpriteCommon* spriteCommon,Engine::Sprite* fadeSprite) override;
 	void Finalize() override;
 	float GetCoverDuration() const override{ return kFadeCoverDuration; }
 	float GetRevealDuration() const override{ return kFadeRevealDuration; }
@@ -17,7 +17,7 @@ public:
 
 private:
 	// 画面全体を覆うスプライト(SceneTransition が持つ。黒にして濃さを変える)
-	Sprite* fadeSprite_ = nullptr;
+	Engine::Sprite* fadeSprite_ = nullptr;
 
 	// Fade の画面を覆いきる・戻しきるまでの時間(秒)
 	static constexpr float kFadeCoverDuration = 0.4f;

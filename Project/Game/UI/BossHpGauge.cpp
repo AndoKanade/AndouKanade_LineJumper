@@ -5,6 +5,8 @@
 #include "WinAPI.h"
 #include <algorithm>
 
+using namespace Engine;
+
 namespace{
 	// 中心から端までの長さを求めるときの割合(半分)
 	constexpr float kHalf = 0.5f;

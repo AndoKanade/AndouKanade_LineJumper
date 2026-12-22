@@ -9,6 +9,8 @@
 #include <algorithm>
 #include <cmath>
 
+using namespace Engine;
+
 namespace{
 	// 画面全体を塗る白一色のテクスチャ(色を掛けて暗い下地にする)
 	const std::string kWhiteTexture = "resource/white16x16.png";

@@ -2,10 +2,9 @@ struct VertexShaderOutput
 {
     float32_t4 position : SV_POSITION;
     float32_t2 texcoord : TEXCOORD0;
-    // float32_t3 normal : NORMAL0; // ← Spriteには不要なので削除！
 };
 
-// ★ここに定義を追加します！
+// マテリアル(ピクセルシェーダーのb0に渡す)
 struct Material
 {
     float32_t4 color;

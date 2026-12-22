@@ -50,7 +50,7 @@ public:
 	/// このフレームでスタート台に着地したかを受け取る(受け取ったら false に戻る)
 	/// </summary>
 	/// <param name="outPosition">着地した位置</param>
-	bool ConsumeLanded(Vector3& outPosition);
+	bool ConsumeLanded(Engine::Vector3& outPosition);
 
 private:
 	// 演出の段階
@@ -70,7 +70,7 @@ private:
 	/// 跳んでいる途中の位置を求める(跳んだ位置からスタート台へ水平に進みながら、放物線で上下する)
 	/// </summary>
 	/// <param name="progress">跳び始めてからの進み具合(0〜1)</param>
-	Vector3 GetFlightPosition(float progress) const;
+	Engine::Vector3 GetFlightPosition(float progress) const;
 
 	DepartureContext context_;
 	State state_ = State::Finished;
@@ -78,10 +78,10 @@ private:
 	float timer_ = 0.0f;
 
 	// 跳ぶ位置(ゴールの的を壊したときに立っていた位置)と、着地するスタート台の出発位置
-	Vector3 launchPosition_ = {0.0f, 0.0f, 0.0f};
-	Vector3 landPosition_ = {0.0f, 0.0f, 0.0f};
+	Engine::Vector3 launchPosition_ = {0.0f, 0.0f, 0.0f};
+	Engine::Vector3 landPosition_ = {0.0f, 0.0f, 0.0f};
 	// 跳ぶ向き(水平)と、モデルをその向きへ向ける Y 回転
-	Vector3 flightDirection_ = {0.0f, 0.0f, 1.0f};
+	Engine::Vector3 flightDirection_ = {0.0f, 0.0f, 1.0f};
 	float yaw_ = 0.0f;
 
 	// 打ち上がった瞬間に映っていたカメラ(ここから追いかけるカメラへ動かす)

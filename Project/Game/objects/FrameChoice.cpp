@@ -1,7 +1,7 @@
 #include "FrameChoice.h"
 #include "PlayerBulletManager.h"
 #include "Obj3D.h"
-#include "Obj3dCommon.h"
+#include "Obj3DCommon.h"
 #include "ModelManager.h"
 #include "CameraManager.h"
 #include "Camera.h"
@@ -15,6 +15,8 @@
 #include <algorithm>
 #include <cmath>
 #include <string>
+
+using namespace Engine;
 
 namespace{
 	// 縁・塗りに使う白い板のモデルと、2Dの縁・塗り・色づけに使う白い画像(色は板・スプライトの色で付ける)

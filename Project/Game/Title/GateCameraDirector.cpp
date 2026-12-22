@@ -2,6 +2,8 @@
 #include "Easing.h"
 #include <algorithm>
 
+using namespace Engine;
+
 // 何もしていない状態に戻す
 void GateCameraDirector::Reset(){
 	state_ = State::None;

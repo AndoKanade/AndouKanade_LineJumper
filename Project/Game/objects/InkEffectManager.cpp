@@ -1,10 +1,12 @@
 #include "InkEffectManager.h"
-#include "Obj3dCommon.h"
+#include "Obj3DCommon.h"
 #include "CameraManager.h"
 #include "Camera.h"
 #include <algorithm>
 #include <cmath>
 #include <numbers>
+
+using namespace Engine;
 
 namespace{
 	// --- 種類ごとのモデル ---

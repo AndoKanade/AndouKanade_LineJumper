@@ -5,13 +5,15 @@
 #include <DirectXTex.h>
 #include <wrl.h>
 #include <d3d12.h>
-#include <memory> // ★追加: unique_ptr用
+#include <memory>
+
+namespace Engine{
 
 class DXCommon;
 class SrvManager;
 
 class TextureManager{
-private: // ▼ 自分だけが知っていればいい情報
+private: // 内部でのみ使用する関数・変数
 
 	// シングルトン管理用
 	static TextureManager* instance;
@@ -31,9 +33,8 @@ private: // ▼ 自分だけが知っていればいい情報
 		D3D12_GPU_DESCRIPTOR_HANDLE srvHandleGPU;
 	};
 
-	// テクスチャデータ一覧
-	// ★変更: 中身を unique_ptr にすることで、マップのリサイズ時に重いコピーが発生しなくなります
-	std::unordered_map<std::string,std::unique_ptr<TextureData>> textureDatas_;
+	// テクスチャデータ一覧(キーはファイルパス)
+	std::unordered_map<std::string,std::unique_ptr<TextureData>> textures_;
 
 	static uint32_t kSRVIndexTop;
 
@@ -42,12 +43,12 @@ private: // ▼ 自分だけが知っていればいい情報
 	// SrvManagerのポインタ
 	SrvManager* srvManager_ = nullptr;
 
-public: // ▼ 外部から呼び出したい機能
+public: // 公開する関数
 
 	// シングルトン取得
 	static TextureManager* GetInstance();
 
-	// ★追加: シングルトン破棄 (Framework::Finalize で呼ぶ)
+	// 解放処理(テクスチャの解放はFinalizeで行うため、何もしない)
 	static void Destroy();
 
 	// 初期化・終了
@@ -65,3 +66,5 @@ public: // ▼ 外部から呼び出したい機能
 	// メタデータ取得
 	const DirectX::TexMetadata& GetMetaData(const std::string& filePath);
 };
+
+} // namespace Engine

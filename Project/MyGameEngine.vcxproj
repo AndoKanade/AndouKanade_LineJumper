@@ -60,19 +60,19 @@
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <LibraryPath>$(ProjectDir)Lib;$(LibraryPath)</LibraryPath>
-    <IntDir>$(SolutionDir)..\generated\obj\$(ProjectName)$\(Configuration)\</IntDir>
+    <IntDir>$(SolutionDir)..\generated\obj\$(ProjectName)\$(Configuration)\</IntDir>
     <OutDir>$(SolutionDir)..\generated\outputs\$(Configuration)\</OutDir>
     <IncludePath>$(ProjectDir)externals\DirectXTex;$(SolutionDir)externals\imgui\imgui;$(IncludePath)</IncludePath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <LibraryPath>$(ProjectDir)Lib;$(LibraryPath)</LibraryPath>
-    <IntDir>$(SolutionDir)..\generated\obj\$(ProjectName)$\(Configuration)\</IntDir>
+    <IntDir>$(SolutionDir)..\generated\obj\$(ProjectName)\$(Configuration)\</IntDir>
     <OutDir>$(SolutionDir)..\generated\outputs\$(Configuration)\</OutDir>
     <IncludePath>$(ProjectDir)externals\DirectXTex;$(SolutionDir)externals\imgui\imgui;$(IncludePath)</IncludePath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Development|x64'">
     <LibraryPath>$(ProjectDir)Lib;$(LibraryPath)</LibraryPath>
-    <IntDir>$(SolutionDir)..\generated\obj\$(ProjectName)$\(Configuration)\</IntDir>
+    <IntDir>$(SolutionDir)..\generated\obj\$(ProjectName)\$(Configuration)\</IntDir>
     <OutDir>$(SolutionDir)..\generated\outputs\$(Configuration)\</OutDir>
     <IncludePath>$(ProjectDir)externals\DirectXTex;$(SolutionDir)externals\imgui\imgui;$(IncludePath)</IncludePath>
   </PropertyGroup>
@@ -443,6 +443,7 @@ if not defined GITHUB_ACTIONS if exist "$(WindowsSdkDir)bin\$(TargetPlatformVers
     <ClInclude Include="Game\objects\FrameKind.h" />
     <ClInclude Include="Game\objects\StageResult.h" />
     <ClInclude Include="Game\objects\StageInfo.h" />
+    <ClInclude Include="Game\objects\StageProgress.h" />
     <ClInclude Include="Game\objects\HitPunch.h" />
     <ClInclude Include="Game\objects\ContinuePoint.h" />
     <ClInclude Include="Game\UI\StageHUD.h" />
@@ -482,6 +483,7 @@ if not defined GITHUB_ACTIONS if exist "$(WindowsSdkDir)bin\$(TargetPlatformVers
     <ClInclude Include="Game\Title\TitleUI.h" />
     <ClInclude Include="Game\systems\AbstractSceneFactory.h" />
     <ClInclude Include="Game\systems\BaseScene.h" />
+    <ClInclude Include="Game\systems\GameContext.h" />
     <ClInclude Include="Game\scenes\GameScene.h" />
     <ClInclude Include="Game\scenes\GameSceneInternal.h" />
     <ClInclude Include="Game\systems\SceneFactory.h" />

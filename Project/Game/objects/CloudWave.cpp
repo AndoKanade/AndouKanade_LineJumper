@@ -3,6 +3,8 @@
 #include <array>
 #include <cmath>
 
+using namespace Engine;
+
 namespace{
 	constexpr float kPi = 3.14159265f;
 	constexpr float kTwoPi = kPi * 2.0f;

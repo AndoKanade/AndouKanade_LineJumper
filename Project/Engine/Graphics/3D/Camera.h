@@ -3,6 +3,8 @@
 #include <wrl.h>
 #include <d3d12.h>
 
+namespace Engine{
+
 struct CameraForGPU{
 	Vector3 worldPosition;
 };
@@ -56,3 +58,5 @@ private:
 	Microsoft::WRL::ComPtr<ID3D12Resource> resource;
 	CameraForGPU* data = nullptr;
 };
+
+} // namespace Engine

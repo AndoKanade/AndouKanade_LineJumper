@@ -10,9 +10,11 @@
 // 前方宣言
 class QuitConfirmMenu;
 
+namespace Engine{
+
 /// <summary>
 /// アプリケーションクラス
-/// Frameworkクラスを継承し、ゲーム固有のシーン管理やメインループ動作を実装します。
+/// Frameworkクラスを継承し、ゲーム固有のシーン管理やメインループ動作を実装する。
 /// </summary>
 class Application : public Framework{
 public:
@@ -31,7 +33,7 @@ public:
 
 	/// <summary>
 	/// 初期化処理
-	/// アプリケーション起動時に一度だけ実行され、リソースやシーンの設定を行います。
+	/// アプリケーション起動時に一度だけ実行され、リソースやシーンの設定を行う。
 	/// </summary>
 	void Initialize() override;
 
@@ -42,26 +44,26 @@ public:
 
 	/// <summary>
 	/// 終了処理
-	/// リソースの解放を行います。
+	/// リソースの解放を行う。
 	/// </summary>
 	void Finalize() override;
 
 	/// <summary>
 	/// 更新処理
-	/// 毎フレームの計算、入力、アニメーションの更新を行います。
+	/// 毎フレームの計算、入力、アニメーションの更新を行う。
 	/// </summary>
 	void Update() override;
 
 	/// <summary>
 	/// 描画処理
-	/// 毎フレームの描画コマンドを発行します。
+	/// 毎フレームの描画コマンドを発行する。
 	/// </summary>
 	void Draw() override;
 
 	// --- デバッグUI・演出関連 ---
 
 	/// <summary>
-	/// ポストプロセスのデバッグUIを表示します。
+	/// ポストプロセスのデバッグUIを表示する。
 	/// </summary>
 	void ShowPostProcessUI();
 
@@ -120,3 +122,5 @@ private:
 	// --- 終了確認メニュー ---
 	std::unique_ptr<QuitConfirmMenu> quitConfirmMenu_;
 };
+
+} // namespace Engine

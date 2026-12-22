@@ -4,6 +4,8 @@
 #include <cstdint>
 #include "MyMath.h"
 
+namespace Engine{
+
 class RenderTexture{
 public:
 	// 生成・初期化
@@ -30,3 +32,5 @@ private:
 	D3D12_CPU_DESCRIPTOR_HANDLE srvHandleCpu_;
 	D3D12_GPU_DESCRIPTOR_HANDLE srvHandleGpu_;
 };
+
+} // namespace Engine

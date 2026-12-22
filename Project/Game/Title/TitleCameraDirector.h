@@ -36,7 +36,7 @@ public:
 	/// <param name="gameplayRotate">プレイ用カメラの向き</param>
 	/// <param name="outPosition">演出中のカメラ座標</param>
 	/// <param name="outRotate">演出中のカメラの向き</param>
-	void Calculate(const Vector3& pivot,const Vector3& gameplayPosition,const Vector3& gameplayRotate,Vector3& outPosition,Vector3& outRotate) const;
+	void Calculate(const Engine::Vector3& pivot,const Engine::Vector3& gameplayPosition,const Engine::Vector3& gameplayRotate,Engine::Vector3& outPosition,Engine::Vector3& outRotate) const;
 
 private:
 	// タイトル中の揺れを含めた、プレイ用カメラからの回転角(Y軸)

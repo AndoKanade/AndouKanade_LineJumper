@@ -3,8 +3,10 @@
 #include <memory>
 
 // 前方宣言
-class Sprite;
-class SpriteCommon;
+namespace Engine{
+	class Sprite;
+	class SpriteCommon;
+}
 
 /// <summary>
 /// プレイ会用の設定のときに、遊べないステージのゲートの前に来たら出す「いまは遊べないよ!!」の表示
@@ -17,7 +19,7 @@ public:
 	~StageLockedNotice();
 
 	// テクスチャの読み込みとスプライトの生成
-	void Initialize(SpriteCommon* spriteCommon);
+	void Initialize(Engine::SpriteCommon* spriteCommon);
 	// 何も表示していない状態に戻す
 	void Reset();
 
@@ -32,9 +34,9 @@ public:
 	void Draw();
 
 private:
-	SpriteCommon* spriteCommon_ = nullptr;
+	Engine::SpriteCommon* spriteCommon_ = nullptr;
 	// いまは遊べないよ!!
-	std::unique_ptr<Sprite> sprite_;
+	std::unique_ptr<Engine::Sprite> sprite_;
 	// 出し始めてからの経過時間(秒。弾む動きに使う)
 	float popTimer_ = 0.0f;
 	// 今の濃さ(0〜1。出している間は上がり、消すときは下がる)
@@ -43,7 +45,7 @@ private:
 	bool wasShown_ = false;
 
 	// 画像の大きさ(ピクセル)。生成した画像(1280 × 400)を縮めて表示する
-	static constexpr Vector2 kSize = {832.0f, 260.0f};
+	static constexpr Engine::Vector2 kSize = {832.0f, 260.0f};
 	// 画面上の位置(画面の幅・高さに対する割合)
 	static constexpr float kCenterXRate = 0.5f;
 	static constexpr float kHeightRate = 0.3f;
@@ -54,5 +56,5 @@ private:
 	static constexpr float kFadeInDuration = 0.1f;
 	static constexpr float kFadeOutDuration = 0.25f;
 	// 画像の中心を基準点にする
-	static constexpr Vector2 kCenterAnchor = {0.5f, 0.5f};
+	static constexpr Engine::Vector2 kCenterAnchor = {0.5f, 0.5f};
 };

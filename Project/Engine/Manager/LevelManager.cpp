@@ -4,6 +4,8 @@
 #include <iostream>
 #include <cassert>
 
+namespace Engine{
+
 void LevelManager::LoadJSON(const std::string& fileName){
 	// resource/levelフォルダのパスを結合
 	std::string fullPath = "resource/level/" + fileName;
@@ -93,3 +95,5 @@ void LevelManager::LoadJSON(const std::string& fileName){
 		// 種類ごとの処理・再帰処理
 	}
 }
+
+} // namespace Engine

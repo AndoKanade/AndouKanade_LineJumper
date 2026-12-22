@@ -9,6 +9,8 @@
 #include <fstream>
 #include <iomanip>
 
+namespace Engine{
+
 #ifdef USE_IMGUI
 namespace{
 	// 文字列に、検索する文字が含まれているか(大文字・小文字は区別しない。検索する文字が空なら含まれているとみなす)
@@ -31,7 +33,7 @@ GlobalVariables* GlobalVariables::GetInstance(){
 // グループを作成する(既にあれば何もしない)
 void GlobalVariables::CreateGroup(const std::string& groupName){
 	// operator[] は存在しなければ空のGroupを作る。存在すればそのまま
-	datas_[groupName];
+	groups_[groupName];
 }
 
 // ---------------------------------------------------------------------------
@@ -40,25 +42,25 @@ void GlobalVariables::CreateGroup(const std::string& groupName){
 //  上書きしてしまわないための「追加のみ」動作)
 // ---------------------------------------------------------------------------
 void GlobalVariables::AddItem(const std::string& groupName,const std::string& key,int32_t value){
-	Group& group = datas_[groupName];
+	Group& group = groups_[groupName];
 	if(group.items.find(key) == group.items.end()){
 		group.items[key] = value;
 	}
 }
 void GlobalVariables::AddItem(const std::string& groupName,const std::string& key,float value){
-	Group& group = datas_[groupName];
+	Group& group = groups_[groupName];
 	if(group.items.find(key) == group.items.end()){
 		group.items[key] = value;
 	}
 }
 void GlobalVariables::AddItem(const std::string& groupName,const std::string& key,bool value){
-	Group& group = datas_[groupName];
+	Group& group = groups_[groupName];
 	if(group.items.find(key) == group.items.end()){
 		group.items[key] = value;
 	}
 }
 void GlobalVariables::AddItem(const std::string& groupName,const std::string& key,const Vector3& value){
-	Group& group = datas_[groupName];
+	Group& group = groups_[groupName];
 	if(group.items.find(key) == group.items.end()){
 		group.items[key] = value;
 	}
@@ -66,16 +68,16 @@ void GlobalVariables::AddItem(const std::string& groupName,const std::string& ke
 
 // --- 値の設定(既存キーを上書き、無ければ追加) ---
 void GlobalVariables::SetValue(const std::string& groupName,const std::string& key,int32_t value){
-	datas_[groupName].items[key] = value;
+	groups_[groupName].items[key] = value;
 }
 void GlobalVariables::SetValue(const std::string& groupName,const std::string& key,float value){
-	datas_[groupName].items[key] = value;
+	groups_[groupName].items[key] = value;
 }
 void GlobalVariables::SetValue(const std::string& groupName,const std::string& key,bool value){
-	datas_[groupName].items[key] = value;
+	groups_[groupName].items[key] = value;
 }
 void GlobalVariables::SetValue(const std::string& groupName,const std::string& key,const Vector3& value){
-	datas_[groupName].items[key] = value;
+	groups_[groupName].items[key] = value;
 }
 
 // ---------------------------------------------------------------------------
@@ -83,8 +85,8 @@ void GlobalVariables::SetValue(const std::string& groupName,const std::string& k
 // どちらの型で格納されていても数値として安全に取り出せる。
 // ---------------------------------------------------------------------------
 int32_t GlobalVariables::GetIntValue(const std::string& groupName,const std::string& key) const{
-	auto groupIt = datas_.find(groupName);
-	if(groupIt == datas_.end()) return 0;
+	auto groupIt = groups_.find(groupName);
+	if(groupIt == groups_.end()) return 0;
 	auto itemIt = groupIt->second.items.find(key);
 	if(itemIt == groupIt->second.items.end()) return 0;
 
@@ -94,8 +96,8 @@ int32_t GlobalVariables::GetIntValue(const std::string& groupName,const std::str
 	return 0;
 }
 float GlobalVariables::GetFloatValue(const std::string& groupName,const std::string& key) const{
-	auto groupIt = datas_.find(groupName);
-	if(groupIt == datas_.end()) return 0.0f;
+	auto groupIt = groups_.find(groupName);
+	if(groupIt == groups_.end()) return 0.0f;
 	auto itemIt = groupIt->second.items.find(key);
 	if(itemIt == groupIt->second.items.end()) return 0.0f;
 
@@ -105,8 +107,8 @@ float GlobalVariables::GetFloatValue(const std::string& groupName,const std::str
 	return 0.0f;
 }
 bool GlobalVariables::GetBoolValue(const std::string& groupName,const std::string& key) const{
-	auto groupIt = datas_.find(groupName);
-	if(groupIt == datas_.end()) return false;
+	auto groupIt = groups_.find(groupName);
+	if(groupIt == groups_.end()) return false;
 	auto itemIt = groupIt->second.items.find(key);
 	if(itemIt == groupIt->second.items.end()) return false;
 
@@ -115,8 +117,8 @@ bool GlobalVariables::GetBoolValue(const std::string& groupName,const std::strin
 	return false;
 }
 Vector3 GlobalVariables::GetVector3Value(const std::string& groupName,const std::string& key) const{
-	auto groupIt = datas_.find(groupName);
-	if(groupIt == datas_.end()) return {0.0f, 0.0f, 0.0f};
+	auto groupIt = groups_.find(groupName);
+	if(groupIt == groups_.end()) return {0.0f, 0.0f, 0.0f};
 	auto itemIt = groupIt->second.items.find(key);
 	if(itemIt == groupIt->second.items.end()) return {0.0f, 0.0f, 0.0f};
 
@@ -139,7 +141,7 @@ void GlobalVariables::Update(){
 
 	// 全グループを一括保存するボタン
 	if(ImGui::Button("Save All")){
-		for(const auto& [groupName, group] : datas_){
+		for(const auto& [groupName, group] : groups_){
 			SaveFile(groupName);
 		}
 	}
@@ -151,7 +153,7 @@ void GlobalVariables::Update(){
 		if(ImGui::Selectable(kAllGroupsLabel,shownGroupName_.empty())){
 			shownGroupName_.clear();
 		}
-		for(const auto& [groupName, group] : datas_){
+		for(const auto& [groupName, group] : groups_){
 			if(ImGui::Selectable(groupName.c_str(),shownGroupName_ == groupName)){
 				shownGroupName_ = groupName;
 			}
@@ -167,7 +169,7 @@ void GlobalVariables::Update(){
 	ImGui::Separator();
 
 	// グループごとに折りたたみ表示
-	for(auto& [groupName, group] : datas_){
+	for(auto& [groupName, group] : groups_){
 		// グループを1つに絞っているときは、ほかのグループを出さない
 		if(!shownGroupName_.empty() && groupName != shownGroupName_){
 			continue;
@@ -269,7 +271,7 @@ void GlobalVariables::LoadFile(const std::string& groupName){
 		return;
 	}
 
-	Group& group = datas_[groupName];
+	Group& group = groups_[groupName];
 
 	// 各項目をJSONの型を見て復元する
 	for(auto it = itGroup->begin(); it != itGroup->end(); ++it){
@@ -305,8 +307,8 @@ void GlobalVariables::LoadFile(const std::string& groupName){
 
 // 指定グループをJSONへ保存する
 void GlobalVariables::SaveFile(const std::string& groupName){
-	auto itGroup = datas_.find(groupName);
-	if(itGroup == datas_.end()){
+	auto itGroup = groups_.find(groupName);
+	if(itGroup == groups_.end()){
 		return;
 	}
 
@@ -356,7 +358,7 @@ void GlobalVariables::CheckFileUpdate(){
 	}
 	lastFileCheckTime_ = now;
 
-	for(auto& [groupName, group] : datas_){
+	for(auto& [groupName, group] : groups_){
 		std::string filePath = kDirectoryPath + groupName + ".json";
 
 		std::error_code ec;
@@ -374,3 +376,5 @@ void GlobalVariables::CheckFileUpdate(){
 		}
 	}
 }
+
+} // namespace Engine

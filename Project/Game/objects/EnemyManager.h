@@ -6,7 +6,9 @@
 #include <vector>
 
 // 前方宣言
-class Obj3dCommon;
+namespace Engine{
+	class Obj3dCommon;
+}
 class Enemy;
 class EnemyEditor;
 class PlayerBulletManager;
@@ -26,7 +28,7 @@ public:
 	/// 配置エディターを生成し、全ステージの保存済みの配置を読み込む
 	/// </summary>
 	/// <param name="objCommon">3Dオブジェクト共通設定</param>
-	void Initialize(Obj3dCommon* objCommon);
+	void Initialize(Engine::Obj3dCommon* objCommon,int initialStageIndex);
 
 	// 弾が当たったときの火花と、敵が撃った弾の軌跡を出す演出を設定する(設定しなければ出さない)
 	void SetInkEffect(InkEffectManager* inkEffect);
@@ -42,14 +44,14 @@ public:
 	/// </summary>
 	/// <param name="playerPosition">プレイヤーのワールド座標</param>
 	/// <param name="deltaTime">経過時間(秒)。0を渡すと移動せず表示更新のみ行う</param>
-	void Update(const Vector3& playerPosition,float deltaTime);
+	void Update(const Engine::Vector3& playerPosition,float deltaTime);
 
 	/// <summary>
 	/// 全ての敵の弾とプレイヤーの当たり判定を行い、命中した弾を消滅させる
 	/// </summary>
 	/// <param name="playerSphere">プレイヤーのモデルから求めたワールド座標系の境界球</param>
 	/// <returns>このフレームでプレイヤーに命中した弾の合計数</returns>
-	int CheckHitToPlayer(const Model::BoundingSphere& playerSphere);
+	int CheckHitToPlayer(const Engine::Model::BoundingSphere& playerSphere);
 
 	// プレイヤーの弾と敵本体の当たり判定(当たった敵の体力を減らし、倒したら壊れる演出を出す)
 	void CheckHitByBullets(PlayerBulletManager& bullets);
@@ -62,7 +64,7 @@ public:
 	// 指定した番号の敵が生きているか(範囲外の番号は false)
 	bool IsEnemyAlive(int index) const;
 	// 指定した番号の敵の当たり判定の球の中心を取得(範囲外の番号は原点)
-	Vector3 GetEnemyCenter(int index) const;
+	Engine::Vector3 GetEnemyCenter(int index) const;
 
 	/// <summary>
 	/// 指定した番号の敵の体力を減らし、当たったところに火花を出す(サブウェポンの弾が着いたときに使う)
@@ -82,21 +84,21 @@ public:
 	/// <param name="outPosition">見つかった敵の当たり判定の球の中心</param>
 	/// <param name="outDistance">カメラから見つかった敵までの、前方ベクトルに沿った距離</param>
 	/// <returns>狙えている敵がいるときtrue</returns>
-	bool FindAimedEnemy(const Vector3& cameraPosition,const Vector3& cameraForward,float minDistance,Vector3& outPosition,float& outDistance) const;
+	bool FindAimedEnemy(const Engine::Vector3& cameraPosition,const Engine::Vector3& cameraForward,float minDistance,Engine::Vector3& outPosition,float& outDistance) const;
 
 	/// <summary>
 	/// 全ての敵に、枠の力が付いているかを設定する(付いている間は体をその枠の色で点滅させる)
 	/// </summary>
 	/// <param name="hasPower">敵に枠の力が付いているか</param>
 	/// <param name="powerColor">付いている枠の色</param>
-	void SetPowerColor(bool hasPower,const Vector4& powerColor);
+	void SetPowerColor(bool hasPower,const Engine::Vector4& powerColor);
 
 	/// <summary>
 	/// 生きている敵それぞれに、枠の力が付いた瞬間の演出(吸い込まれる光の粒・閃光・噴き上がるしぶき)を出す
 	/// </summary>
 	/// <param name="powerColor">敵に付いた枠の色</param>
 	/// <returns>演出を出した(生きている)敵の数</returns>
-	int EmitPowerUpEffects(const Vector4& powerColor);
+	int EmitPowerUpEffects(const Engine::Vector4& powerColor);
 
 	/// <summary>
 	/// レティクルの方向(カメラの前方ベクトル)から決めた角度の内側にいる敵のうち、レティクルに一番近いものを探す(エイム補正で照準を寄せる相手に使う)
@@ -107,7 +109,7 @@ public:
 	/// <param name="maxDistance">探す距離(カメラからこれより遠い敵は探さない)</param>
 	/// <param name="outPosition">見つかった敵の当たり判定の球の中心</param>
 	/// <returns>見つかったときtrue</returns>
-	bool FindAimAssistTarget(const Vector3& cameraPosition,const Vector3& cameraForward,float maxAngle,float maxDistance,Vector3& outPosition) const;
+	bool FindAimAssistTarget(const Engine::Vector3& cameraPosition,const Engine::Vector3& cameraForward,float maxAngle,float maxDistance,Engine::Vector3& outPosition) const;
 
 	// 全ての敵を初期状態(体力満タン)に戻す
 	void Reset();
@@ -132,7 +134,7 @@ private:
 	/// <param name="damage">減らす体力の量</param>
 	void ApplyDamage(Enemy& enemy,int damage);
 
-	Obj3dCommon* objCommon_ = nullptr;
+	Engine::Obj3dCommon* objCommon_ = nullptr;
 	// 弾が当たったときの火花を出す演出(GameScene が持つものを借りる)
 	InkEffectManager* inkEffect_ = nullptr;
 

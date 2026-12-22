@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <cmath>
 
+using namespace Engine;
+
 namespace{
 	// プレイ用カメラの名前
 	const char* kDefaultCameraName = "default";

@@ -1,6 +1,6 @@
 #include "PlayerBulletManager.h"
 #include "Obj3D.h"
-#include "Obj3dCommon.h"
+#include "Obj3DCommon.h"
 #include "ModelManager.h"
 #include "CameraManager.h"
 #include "Camera.h"
@@ -8,6 +8,8 @@
 #include <algorithm>
 #include <cmath>
 #include <string>
+
+using namespace Engine;
 
 namespace{
 	// 弾の表示に使用するモデル(凹凸の無いなめらかな球。tools/generate_smooth_sphere.ps1 で生成)

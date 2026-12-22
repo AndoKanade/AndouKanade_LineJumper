@@ -5,6 +5,7 @@
 #include "Input.h"
 #include "Application.h"
 #include "EditorContext.h"
+#include "systems/GameContext.h"
 
 // レールエディター
 #include "Editor/RailEditor.h"
@@ -30,9 +31,7 @@
 #include "objects/EnemyManager.h"
 #include "objects/InkEffectManager.h"
 #include "objects/ComboCounter.h"
-#include "objects/ContinuePoint.h"
 #include "objects/StageInfo.h"
-#include "objects/StageResult.h"
 #include "objects/FrameChoice.h"
 // カメラ
 #include "Camera/RailCamera.h"
@@ -56,8 +55,9 @@
 #include <algorithm>
 #include <cmath>
 
-// GameSceneのうち、プレイ中の毎フレームのゲーム処理(UpdateGameplay)と、飛び移り方の案内を出したときにゲームをゆっくりにする処理をまとめたファイル
+// GameSceneのうち、プレイ中の毎フレームのゲーム処理(UpdateGameplayと、そこから順番に呼ぶ各段階の関数)と、飛び移り方の案内を出したときにゲームをゆっくりにする処理をまとめたファイル
 
+using namespace Engine;
 using namespace GameSceneInternal;
 
 namespace{
@@ -74,130 +74,18 @@ namespace{
 }
 
 // プレイ中のゲーム処理
+// 1フレームの流れだけを書き、それぞれの処理の中身は下の関数に分ける。前の処理が書き換えた値を後の処理が読むため、呼ぶ順番を変えないこと
 void GameScene::UpdateGameplay(){
+	GameplayFrame frame;
 	// EditモードではゲームのシミュレーションをUnityのように止める(Playを押して初めて動く)。
 	// カメラ位置や的の配置反映などの「表示」は両モードで行い、進行/入力/射撃だけをPlay限定にする。
-	const bool isPlayMode = EditorContext::GetInstance()->IsPlayMode();
+	frame.isPlayMode = EditorContext::GetInstance()->IsPlayMode();
 
-	// 確認用のRキー(タイトルからやり直す)を受け付けるか
-	// ImGuiが無い構成(Release)では、遊ぶ人が誤って押して最初からにならないよう、係の人がやり直すプレイ会用の設定のときだけ受け付ける
-#ifdef USE_IMGUI
-	const bool canRestartByKey = true;
-#else
-	const bool canRestartByKey = StageInfo::isPlaySessionMode;
-#endif
-
-	// Playに入った瞬間、ゲームを初期状態から開始する(UnityのPlayと同じく毎回リセットして始まる)。
-	// これでPlayを押すとレール先頭=編集で見えていた画から始まる。
-	// 開始演出もタイトルから始め、Editモードへ戻ったときは止める。
-	// 落下リスタートでは ResetPlayState() だけを呼ぶため、タイトルや出発ゲートを挟まずにスタート台の上からすぐ再開する
-	if(isPlayMode && !wasPlayMode_){
-		// Editモード中は俯瞰デバッグカメラを使っているため、Playに入ったらプレイ用カメラに切り替える
-		debugTopCamera_->Disable();
-		// Playに入ったらカーソルを隠してウィンドウ内に閉じ込め、照準操作中にウィンドウ外をクリックしないようにする(TABで再表示できる)
-		if(isCursorVisible_){
-			isCursorVisible_ = false;
-			::ShowCursor(FALSE);
-		}
-		// Rail Editorで編集していたレールと制御点を覚えておく(ResetPlayState()でレールを0番へ戻すと選択が消えるため、その前に取る)
-		editRailIndex_ = railEditor_->GetActiveRailIndex();
-		editPointIndex_ = railEditor_->GetSelectedPointIndex();
-		// 制御点を選んでいないときは、設定がONでもいつも通り始める
-		isPlayingFromPoint_ = startsFromSelectedPoint_ && editPointIndex_ >= 0;
-		// Playに入り直したら、前回のPlayで通ったチェックポイントは忘れて最初から始める
-		// 残機も満タンから始める(コンティニューで戻ってきたときも満タンにする)
-		checkpoint_ = Checkpoint{};
-		lives_ = kMaxLives;
-		// ボスも体力満タンから始める(残機を減らしてやり直すときは戻さず、減らした体力を残す)
-		// コンティニューで戻ってきたときは、残機が尽きたときの形態の最初から始める
-		if(ContinuePoint::isRequested){
-			boss_->ResetToPhase(ContinuePoint::bossPhase);
-		} else{
-			boss_->Reset();
-		}
-		// タイトルから新しく始めるときは、クリアしたステージとその結果も忘れ、操作の案内も最初から出す(コンティニューのときは残す)
-		if(!ContinuePoint::isRequested){
-			StageInfo::ResetProgress();
-			StageResult::ResetStageRecords();
-			tutorialHints_->Reset();
-			frameTutorialHints_->Reset();
-			hasSwitchedBossRing_ = false;
-			hasPlayedRailSwitchSlow_ = false;
-			hasDestroyedFirstKeyTarget_ = false;
-		}
-		ResetPlayState();
-		// ゲームオーバー画面でコンティニューを選んで戻ってきたときは、最後に通ったチェックポイントから始める
-		if(ContinuePoint::isRequested){
-			StartFromContinuePoint();
-		} else{
-			StartPlaySequence();
-		}
-	} else if(!isPlayMode && wasPlayMode_){
-		startSequence_->Stop();
-		departureDirector_->Reset();
-		returnJump_->Reset();
-		barrierCutscene_->Reset();
-		startPlatform_->ReleaseBarrierHold();
-		// Play中に現れたゴールの的・中ボスが、Editモードで出たままにならないよう消す
-		goalTarget_->Reset();
-		midBoss_->Reset();
-		// Play中に減らした・倒したボスも、Editモードでは体力満タンで出す
-		boss_->Reset();
-		// 飛んでいるサブウェポンの弾が、Editモードに戻った後に的を壊さないよう消す
-		homingShotManager_->Clear();
-		// 出ている枠と、付いている枠の力も消す
-		frameChoice_->Reset();
-		frameCutIn_->Reset();
-		// Editモードに戻ったら、Play前に見ていた位置のまま俯瞰デバッグカメラに戻す
-		debugTopCamera_->Enable();
-		// Play前に編集していたレールと制御点を選び直し、続けて編集できるようにする
-		railEditor_->SelectPoint(editRailIndex_,editPointIndex_);
-	} else if(isPlayMode && canRestartByKey && input_ && input_->TriggerKey(DIK_R)){
-		// 確認用の一時的な処理:Play中にRキーでタイトルから最初からやり直す(選んだ制御点から始めているときは、その制御点からやり直す)
-		// 最初からやり直すため、通ったチェックポイントも忘れ、残機も満タンに戻す
-		checkpoint_ = Checkpoint{};
-		lives_ = kMaxLives;
-		boss_->Reset();
-		StageInfo::ResetProgress();
-		StageResult::ResetStageRecords();
-		tutorialHints_->Reset();
-		frameTutorialHints_->Reset();
-		hasSwitchedBossRing_ = false;
-		hasPlayedRailSwitchSlow_ = false;
-		hasDestroyedFirstKeyTarget_ = false;
-		ResetPlayState();
-		StartPlaySequence();
-	}
-	wasPlayMode_ = isPlayMode;
-
-	// 開始演出の更新(タイトル中のSPACE入力・カメラの回り込み・出発ゲートの前でのSPACE入力)
-	// ゲートの前にいるかは、前フレームで動かしたプレイヤーの座標で判定する
-	if(isPlayMode){
-		startSequence_->Update(kDeltaTime,player_->GetPosition());
-
-		// 出発ゲートを開け始めたら、そのゲートの先のステージに切り替える(ゲートの番号とステージの番号は同じ)
-		// 出発の演出はステージのレールを使うため、演出を始めるより先に切り替える
-		if(startSequence_->IsGateOpenTriggered()){
-			SwitchStage(startPlatform_->GetSelectedGateIndex());
-			// 台の上での基準の向きを、そのステージのレールの始点の向きに付け替える
-			// 照準オフセットは見えている向きを変えずに0へ戻し、どこを向いていてもカウントダウンの間にレールの正面へ回るようにする
-			const Vector3 stageStartRotation = railEditor_->GetRotationOnRail(0.0f);
-			player_->SetPlatformBaseRotation(stageStartRotation);
-			railCamera_->RecenterAim();
-		}
-
-		// ゲートのカウントダウンに合わせて飛び乗る演出は、ゲートを開け始めた瞬間に選んで始める
-		// ゲートを映すカメラの代わりに演出のカメラで映すため、始めた瞬間に映っているカメラの画から動かし始める
-		if(startSequence_->IsGateOpenTriggered() && departureDirector_->StartsWithGate(GetDepartureStyle())){
-			const DepartureContext context = MakeDepartureContext();
-			departureDirector_->Prepare(GetDepartureStyle(),context);
-			startSequence_->BeginDeparture();
-			CameraPose startCamera = {railCamera_->GetPosition(), railCamera_->GetRotation()};
-			if(Camera* mainCamera = CameraManager::GetInstance()->GetCamera(kDefaultCameraName)){
-				startCamera = {mainCamera->GetTranslate(), mainCamera->GetRotate()};
-			}
-			departureDirector_->Begin(context,startCamera);
-		}
+	// Playの開始・終了の切り替えと、確認用のやり直し
+	UpdatePlayModeChange(frame.isPlayMode);
+	// 開始演出(タイトル・出発ゲート)
+	if(frame.isPlayMode){
+		UpdateStartSequence();
 	}
 
 	// レール進行・操作・射撃・勝敗判定は、開始演出が終わってプレイ可能になってから動かす
@@ -205,12 +93,211 @@ void GameScene::UpdateGameplay(){
 	// やられ演出の最中も、自機は弾けて消えているため止めておく
 	// ゴールの的を壊してスタート台へ大ジャンプで戻っている最中も、自機を演出側で動かすため止めておく
 	// スタート台に着地してクリア画面へ移るのを待っている間も、ステージは終わっているため止めておく
-	const bool isGameplayActive = isPlayMode && startSequence_->IsPlayable() && !sceneManager_->IsTransitioning() && !isDefeated_ && !returnJump_->IsRunning() && !isStageCleared_;
+	frame.isGameplayActive = frame.isPlayMode && startSequence_->IsPlayable() && !sceneManager_->IsTransitioning() && !isDefeated_ && !returnJump_->IsRunning() && !isStageCleared_;
 	// 開始演出のうち、スタート台の上を自由に動ける段階か(出発ゲートの前で準備中と、ゲートが開いてレールへ乗り込むまで)
 	// 動き方(WASD・ジャンプ・台から落ちたときのリスタート)はプレイ中と同じで、敵・射撃・勝敗判定はまだ動かさない
 	// 通路の壁を壊して見せている間は動かさない(演出を飛ばした SPACE で、そのフレームにジャンプしないよう、演出を進める前に決めておく)
-	const bool isPlayerMovable = isPlayMode && startSequence_->IsPlayerMovable() && !sceneManager_->IsTransitioning() && !barrierCutscene_->IsRunning();
+	frame.isPlayerMovable = frame.isPlayMode && startSequence_->IsPlayerMovable() && !sceneManager_->IsTransitioning() && !barrierCutscene_->IsRunning();
 
+	// ゲームの進む速さを決める
+	frame.worldDeltaTime = UpdateWorldDeltaTime(frame.isGameplayActive);
+
+	// 出発の演出を使うときは、ゲートが開いてから演出を始めるまでの間だけ、ゲートの先に出発台の目印を出す
+	startPlatform_->SetDeparturePadVisible(startSequence_->IsBoarding() && departureDirector_->UsesDeparturePad());
+
+	// マウスカーソルの表示/非表示切り替え
+	UpdateCursorVisibility(frame.isPlayMode);
+
+	// レールの進行・プレイ用カメラ・プレイヤーの姿勢
+	UpdateRailRiding(frame);
+	UpdatePlayCamera(frame);
+	UpdatePlayerPose(frame);
+
+	// 出発・大ジャンプ・壁を壊す演出と、演出が決めた画でのカメラの上書き
+	UpdateCutscenes(frame.isPlayMode);
+	ApplyDirectedCamera(frame.isPlayMode);
+
+	// 雑魚敵の移動・攻撃と、プレイヤーの被弾
+	UpdateEnemies(frame);
+	if(frame.isGameplayActive){
+		UpdatePlayerDamage();
+	}
+
+	// やられ演出を進め、終わったらゲームオーバー画面へ移る(Editモードへ戻ったときは止める)
+	if(frame.isPlayMode && isDefeated_){
+		UpdateDefeat();
+	}
+
+	// 体力切れの判定
+	// 体力が0になったら残機を1つ減らしてやり直す(残機が尽きたら、やられ演出のあとゲームオーバー画面へ遷移する)
+	// クリア判定と同じく、以降の落下リスタートなどの処理を行わないようここで抜ける
+	// やり直しの暗転中はプレイ可能でなくなるため、残機が二重に減ることはない
+	if(frame.isGameplayActive && player_->IsDead()){
+		LoseLife();
+		return;
+	}
+
+	// プレイヤーの移動と射撃
+	UpdatePlayerMovement(frame);
+	UpdateShooting(frame);
+
+	// 枠・的・ゴールの的・中ボス・ボスの更新と、弾との当たり判定
+	UpdateFrameChoice(frame);
+	UpdateTargets(frame);
+	UpdateGoalAndMidBoss(frame);
+	UpdateBoss(frame);
+
+	// 鍵の的を壊した結果と、弾が当たった結果の反映
+	UpdateUnlockedRails();
+	UpdateHitResults(frame);
+	UpdateReticleAim();
+
+	// 演出・画面の表示・案内
+	UpdateEffects(frame);
+	UpdateHud(frame);
+	UpdateTutorial(frame);
+	UpdateRailSwitchPrompt(frame);
+}
+
+// Playの開始・終了を見つけて切り替え、確認用のRキーを受け付ける
+void GameScene::UpdatePlayModeChange(bool isPlayMode){
+	// 確認用のRキー(タイトルからやり直す)を受け付けるか
+	// ImGuiが無い構成(Release)では、遊ぶ人が誤って押して最初からにならないよう、係の人がやり直すプレイ会用の設定のときだけ受け付ける
+#ifdef USE_IMGUI
+	const bool canRestartByKey = true;
+#else
+	const bool canRestartByKey = gameContext_->stageProgress.isPlaySessionMode;
+#endif
+
+	if(isPlayMode && !wasPlayMode_){
+		EnterPlayMode();
+	} else if(!isPlayMode && wasPlayMode_){
+		LeavePlayMode();
+	} else if(isPlayMode && canRestartByKey && input_ && input_->TriggerKey(DIK_R)){
+		RestartFromTitle();
+	}
+	wasPlayMode_ = isPlayMode;
+}
+
+// Playに入った瞬間、ゲームを初期状態から開始する(UnityのPlayと同じく毎回リセットして始まる)。
+// これでPlayを押すとレール先頭=編集で見えていた画から始まる。
+// 開始演出もタイトルから始め、Editモードへ戻ったときは止める。
+// 落下リスタートでは ResetPlayState() だけを呼ぶため、タイトルや出発ゲートを挟まずにスタート台の上からすぐ再開する
+void GameScene::EnterPlayMode(){
+	// Editモード中は俯瞰デバッグカメラを使っているため、Playに入ったらプレイ用カメラに切り替える
+	debugTopCamera_->Disable();
+	// Playに入ったらカーソルを隠してウィンドウ内に閉じ込め、照準操作中にウィンドウ外をクリックしないようにする(TABで再表示できる)
+	if(isCursorVisible_){
+		isCursorVisible_ = false;
+		::ShowCursor(FALSE);
+	}
+	// Rail Editorで編集していたレールと制御点を覚えておく(ResetPlayState()でレールを0番へ戻すと選択が消えるため、その前に取る)
+	editRailIndex_ = railEditor_->GetActiveRailIndex();
+	editPointIndex_ = railEditor_->GetSelectedPointIndex();
+	// 制御点を選んでいないときは、設定がONでもいつも通り始める
+	isPlayingFromPoint_ = startsFromSelectedPoint_ && editPointIndex_ >= 0;
+	// Playに入り直したら、前回のPlayで通ったチェックポイントは忘れて最初から始める
+	// 残機も満タンから始める(コンティニューで戻ってきたときも満タンにする)
+	checkpoint_ = Checkpoint{};
+	lives_ = kMaxLives;
+	// ボスも体力満タンから始める(残機を減らしてやり直すときは戻さず、減らした体力を残す)
+	// コンティニューで戻ってきたときは、残機が尽きたときの形態の最初から始める
+	if(gameContext_->continuePoint.isRequested){
+		boss_->ResetToPhase(gameContext_->continuePoint.bossPhase);
+	} else{
+		boss_->Reset();
+	}
+	// タイトルから新しく始めるときは、クリアしたステージとその結果も忘れ、操作の案内も最初から出す(コンティニューのときは残す)
+	if(!gameContext_->continuePoint.isRequested){
+		gameContext_->stageProgress.Reset();
+		gameContext_->stageResult.ResetStageRecords();
+		tutorialHints_->Reset();
+		frameTutorialHints_->Reset();
+		hasSwitchedBossRing_ = false;
+		hasPlayedRailSwitchSlow_ = false;
+		hasDestroyedFirstKeyTarget_ = false;
+	}
+	ResetPlayState();
+	// ゲームオーバー画面でコンティニューを選んで戻ってきたときは、最後に通ったチェックポイントから始める
+	if(gameContext_->continuePoint.isRequested){
+		StartFromContinuePoint();
+	} else{
+		StartPlaySequence();
+	}
+}
+
+// PlayからEditモードへ戻った瞬間に、進めていた演出・出ていた物を止めて、Play前の編集の状態に戻す
+void GameScene::LeavePlayMode(){
+	startSequence_->Stop();
+	departureDirector_->Reset();
+	returnJump_->Reset();
+	barrierCutscene_->Reset();
+	startPlatform_->ReleaseBarrierHold();
+	// Play中に現れたゴールの的・中ボスが、Editモードで出たままにならないよう消す
+	goalTarget_->Reset();
+	midBoss_->Reset();
+	// Play中に減らした・倒したボスも、Editモードでは体力満タンで出す
+	boss_->Reset();
+	// 飛んでいるサブウェポンの弾が、Editモードに戻った後に的を壊さないよう消す
+	homingShotManager_->Clear();
+	// 出ている枠と、付いている枠の力も消す
+	frameChoice_->Reset();
+	frameCutIn_->Reset();
+	// Editモードに戻ったら、Play前に見ていた位置のまま俯瞰デバッグカメラに戻す
+	debugTopCamera_->Enable();
+	// Play前に編集していたレールと制御点を選び直し、続けて編集できるようにする
+	railEditor_->SelectPoint(editRailIndex_,editPointIndex_);
+}
+
+// 確認用の一時的な処理:Play中にRキーでタイトルから最初からやり直す(選んだ制御点から始めているときは、その制御点からやり直す)
+// 最初からやり直すため、通ったチェックポイントも忘れ、残機も満タンに戻す
+void GameScene::RestartFromTitle(){
+	checkpoint_ = Checkpoint{};
+	lives_ = kMaxLives;
+	boss_->Reset();
+	gameContext_->stageProgress.Reset();
+	gameContext_->stageResult.ResetStageRecords();
+	tutorialHints_->Reset();
+	frameTutorialHints_->Reset();
+	hasSwitchedBossRing_ = false;
+	hasPlayedRailSwitchSlow_ = false;
+	hasDestroyedFirstKeyTarget_ = false;
+	ResetPlayState();
+	StartPlaySequence();
+}
+
+// 開始演出の更新(タイトル中のSPACE入力・カメラの回り込み・出発ゲートの前でのSPACE入力)
+// ゲートの前にいるかは、前フレームで動かしたプレイヤーの座標で判定する
+void GameScene::UpdateStartSequence(){
+	startSequence_->Update(kDeltaTime,player_->GetPosition());
+
+	// 出発ゲートを開け始めたら、そのゲートの先のステージに切り替える(ゲートの番号とステージの番号は同じ)
+	// 出発の演出はステージのレールを使うため、演出を始めるより先に切り替える
+	if(startSequence_->IsGateOpenTriggered()){
+		SwitchStage(startPlatform_->GetSelectedGateIndex());
+		// 台の上での基準の向きを、そのステージのレールの始点の向きに付け替える
+		// 照準オフセットは見えている向きを変えずに0へ戻し、どこを向いていてもカウントダウンの間にレールの正面へ回るようにする
+		const Vector3 stageStartRotation = railEditor_->GetRotationOnRail(0.0f);
+		player_->SetPlatformBaseRotation(stageStartRotation);
+		railCamera_->RecenterAim();
+	}
+
+	// ゲートのカウントダウンに合わせて飛び乗る演出は、ゲートを開け始めた瞬間に選んで始める
+	// ゲートを映すカメラの代わりに演出のカメラで映すため、始めた瞬間に映っているカメラの画から動かし始める
+	if(startSequence_->IsGateOpenTriggered() && departureDirector_->StartsWithGate(GetDepartureStyle())){
+		const DepartureContext context = MakeDepartureContext();
+		departureDirector_->Prepare(GetDepartureStyle(),context);
+		startSequence_->BeginDeparture();
+		CameraPose startCamera = {railCamera_->GetPosition(), railCamera_->GetRotation()};
+		if(Camera* mainCamera = CameraManager::GetInstance()->GetCamera(kDefaultCameraName)){
+			startCamera = {mainCamera->GetTranslate(), mainCamera->GetRotate()};
+		}
+		departureDirector_->Begin(context,startCamera);
+	}
+}
+
+// 演出でゲームをゆっくりにする割合をまとめ、ゲームの中で進める時間を求める
+float GameScene::UpdateWorldDeltaTime(bool isGameplayActive){
 	// 最初に飛び移り方の案内を出したときだけ、レールを進む・敵・弾・的・しぶきをゆっくりにする
 	// カメラ(照準)とキーの入力は通常の速さのままにして、落ち着いて案内のキーを押せるようにする
 	UpdateRailSwitchSlow(isGameplayActive);
@@ -222,24 +309,21 @@ void GameScene::UpdateGameplay(){
 	}
 	// 枠を選んでいる間も、ゆっくりにして落ち着いて選べるようにする(カメラ・照準は通常の速さのまま)
 	// 枠を選んだとき・敵に力が付いたときのカットインを出している間も、ゆっくりにして見せる
-	const float worldDeltaTime = kDeltaTime * railSwitchTimeScale_ * bossPhaseTimeScale * frameChoice_->GetWorldTimeScale() * frameCutIn_->GetWorldTimeScale();
+	return kDeltaTime * railSwitchTimeScale_ * bossPhaseTimeScale * frameChoice_->GetWorldTimeScale() * frameCutIn_->GetWorldTimeScale();
+}
 
-	// 出発の演出を使うときは、ゲートが開いてから演出を始めるまでの間だけ、ゲートの先に出発台の目印を出す
-	startPlatform_->SetDeparturePadVisible(startSequence_->IsBoarding() && departureDirector_->UsesDeparturePad());
-
-	// マウスカーソルの表示/非表示切り替え
-	UpdateCursorVisibility(isPlayMode);
-
+// レールの進行と、通ったところの塗り・チェックポイント・枠・ボスの輪に乗ったときの処理
+void GameScene::UpdateRailRiding(GameplayFrame& frame){
 	// レール進行度を時間で進める
-	player_->UpdateRailProgress(railEditor_.get(),isGameplayActive,worldDeltaTime);
+	player_->UpdateRailProgress(railEditor_.get(),frame.isGameplayActive,frame.worldDeltaTime);
 
 	// オンレール/オフレールの状態に応じて、カメラ・プレイヤーの基準位置と基準向きを求める
 	player_->UpdateBasePose(railEditor_.get());
 
 	// レールを進んでいる間は、通った区間をインクの色で塗る
 	// 開始演出中・Edit中・終点に着いた後は進まないため、レールを進んでいる間に含めない
-	const bool isRidingRail = isGameplayActive && player_->IsOnRail() && !player_->HasReachedGoal();
-	if(isRidingRail){
+	frame.isRidingRail = frame.isGameplayActive && player_->IsOnRail() && !player_->HasReachedGoal();
+	if(frame.isRidingRail){
 		railEditor_->PaintActiveRail(player_->GetRailT());
 		// チェックポイントの制御点を通ったら、落ちたときにやり直す位置として覚えておく
 		UpdateCheckpoint();
@@ -249,29 +333,31 @@ void GameScene::UpdateGameplay(){
 
 	// ボスの周りを回るループするレールに乗った瞬間に、照準を輪の中心にいるボスへ向ける
 	// レールの向きは輪の接線のため、そのままだとボスが画面の横に外れる。乗った後はレールの向きに追従するため、ボスは画面のほぼ同じ位置に残る
-	const bool isOnBossLoop = isGameplayActive && boss_->IsActive() && player_->IsOnRail() && railEditor_->IsLoopRail(railEditor_->GetActiveRailIndex());
-	if(isOnBossLoop && !wasOnBossLoop_){
+	frame.isOnBossLoop = frame.isGameplayActive && boss_->IsActive() && player_->IsOnRail() && railEditor_->IsLoopRail(railEditor_->GetActiveRailIndex());
+	if(frame.isOnBossLoop && !wasOnBossLoop_){
 		railCamera_->TurnAimToward(player_->GetBasePosition(),player_->GetBaseRotation(),boss_->GetPosition());
 	}
-	wasOnBossLoop_ = isOnBossLoop;
+	wasOnBossLoop_ = frame.isOnBossLoop;
 	// ボスの2形態目では、輪を回る速さを上げる(輪に乗っていない間は元の速さ)
-	player_->SetRailSpeedRate(isOnBossLoop?boss_->GetRailSpeedRate():1.0f);
+	player_->SetRailSpeedRate(frame.isOnBossLoop?boss_->GetRailSpeedRate():1.0f);
+}
 
+// 照準とプレイ用カメラの更新
+void GameScene::UpdatePlayCamera(const GameplayFrame& frame){
 	// レティクルを雑魚敵の近くへ持っていったら、照準をその敵の中心へ寄せる(FPS のようなエイム補正。プレイ中だけ)
 	// 寄せる相手は、前のフレームのカメラの向きでレティクルに一番近い敵にする
 	Vector3 aimAssistTarget = {0.0f, 0.0f, 0.0f};
-	const bool hasAimAssistTarget = isGameplayActive && enemyManager_->FindAimAssistTarget(railCamera_->GetPosition(),railCamera_->GetForward(),railCamera_->GetAimAssistAngle(),railCamera_->GetAimAssistRange(),aimAssistTarget);
+	const bool hasAimAssistTarget = frame.isGameplayActive && enemyManager_->FindAimAssistTarget(railCamera_->GetPosition(),railCamera_->GetForward(),railCamera_->GetAimAssistAngle(),railCamera_->GetAimAssistRange(),aimAssistTarget);
 	railCamera_->SetAimAssistTarget(hasAimAssistTarget,aimAssistTarget);
 
 	// カメラを基準位置の後ろ上に置き、照準の入力を反映する
 	// スタート台の上を動ける間も照準(カメラの向き)を動かせるようにして、周りを見回せるようにする
-	railCamera_->Update(player_->GetBasePosition(),player_->GetBaseRotation(),isGameplayActive || isPlayerMovable,input_,kDeltaTime,ground_->GetHeight(),startPlatform_.get());
+	railCamera_->Update(player_->GetBasePosition(),player_->GetBaseRotation(),frame.isGameplayActive || frame.isPlayerMovable,input_,kDeltaTime,ground_->GetHeight(),startPlatform_.get());
 	const Vector3& cameraPos = railCamera_->GetPosition();
-	const Vector3& cameraForward = railCamera_->GetForward();
 
 	// Editモードで始まったときは、Playの最初と同じプレイ用カメラの画から俯瞰デバッグカメラを動かし始める
 	// Playから戻ったときは Enable() 済みのため、Play前に見ていた画のまま編集を続けられる
-	if(!isPlayMode && !debugTopCamera_->IsEnabled()){
+	if(!frame.isPlayMode && !debugTopCamera_->IsEnabled()){
 		debugTopCamera_->SetPose({cameraPos, railCamera_->GetRotation()});
 		debugTopCamera_->Enable();
 	}
@@ -280,7 +366,10 @@ void GameScene::UpdateGameplay(){
 	// レールの状態確認用デバッグ表示(Playモード中も含めて常に表示する)
 	ShowStatusWindow();
 #endif
+}
 
+// 復活の演出を進め、プレイヤーを今の位置と照準の向きに合わせる
+void GameScene::UpdatePlayerPose(const GameplayFrame& frame){
 	// 復活したときに透明な体が元に戻っていく演出を進める
 	// 暗転で画面を覆っている間は進めず、画面が見えてから元に戻っていくようにする
 	if(!sceneManager_->IsTransitioning()){
@@ -289,14 +378,19 @@ void GameScene::UpdateGameplay(){
 
 	// プレイヤーをレールの上に立たせ、照準の方向へ向ける
 	// 座標は雑魚敵の検知判定・開始演出にも使う
-	player_->UpdateTransform(railCamera_->GetRotation(),startSequence_->GetPlayerHopHeight(),worldDeltaTime);
+	player_->UpdateTransform(railCamera_->GetRotation(),startSequence_->GetPlayerHopHeight(),frame.worldDeltaTime);
 	const Vector3& playerPos = player_->GetPosition();
 
 	// レールを進んでいる間は、足元から後ろへインクのしぶきを飛ばして勢いを見せる
 	// 跳ねている間・並走レールへ飛び移っている間は足がレールから離れているため出さない
-	if(isRidingRail && player_->IsGroundedOnRail()){
+	if(frame.isRidingRail && player_->IsGroundedOnRail()){
 		inkEffect_->EmitRailTrail(playerPos,-railEditor_->GetForwardOnRail(player_->GetRailT()));
 	}
+}
+
+// 出発・スタート台へ戻る大ジャンプ・通路の壁を壊す演出と、クリア画面へ移るまでの待ち時間を進める
+void GameScene::UpdateCutscenes(bool isPlayMode){
+	const Vector3& cameraPos = railCamera_->GetPosition();
 
 	// 出発の演出(スーパージャンプ・インクに潜る・発射台など)を進める
 	// プレイヤーの表示とカメラを演出側で動かすため、プレイヤーの行列更新の後・カメラの上書きの前に行う
@@ -364,6 +458,12 @@ void GameScene::UpdateGameplay(){
 		}
 		UpdateStageClear();
 	}
+}
+
+// 演出が画を決めている間は、その画でカメラを上書きし、最後に画面の揺れを足す
+void GameScene::ApplyDirectedCamera(bool isPlayMode){
+	const Vector3& cameraPos = railCamera_->GetPosition();
+	const Vector3& playerPos = player_->GetPosition();
 
 	// 開始演出中は、プレイ用カメラをプレイヤー中心に回転させた位置・向きでカメラを上書きする
 	// (カメラの行列はシーン更新の後にまとめて更新されるため、ここで上書きしてもこのフレームの描画に反映される)
@@ -416,73 +516,66 @@ void GameScene::UpdateGameplay(){
 			mainCamera->SetTranslate(mainCamera->GetTranslate() + screenImpact_->GetShakeOffset(railCamera_->GetRight(),kWorldUp));
 		}
 	}
+}
 
-	// 雑魚敵の更新
-	// Edit中・開始演出中はゲームを静止させるため、経過時間を0にして表示更新のみ行わせる
-	// やられ演出の最中は、周りがスローで動き続けるように見せる
-	float enemyDeltaTime = 0.0f;
-	if(isGameplayActive){
+// 雑魚敵の更新
+// Edit中・開始演出中はゲームを静止させるため、経過時間を0にして表示更新のみ行わせる
+// やられ演出の最中は、周りがスローで動き続けるように見せる
+void GameScene::UpdateEnemies(GameplayFrame& frame){
+	frame.enemyDeltaTime = 0.0f;
+	if(frame.isGameplayActive){
 		// 敵に速さの枠の力が付いているときは、敵の動き・攻撃・弾をまとめて速くする
-		enemyDeltaTime = worldDeltaTime * frameChoice_->GetEnemyTimeRate();
+		frame.enemyDeltaTime = frame.worldDeltaTime * frameChoice_->GetEnemyTimeRate();
 	} else if(isDefeated_){
-		enemyDeltaTime = kDeltaTime * kDefeatTimeScale;
+		frame.enemyDeltaTime = kDeltaTime * kDefeatTimeScale;
 	}
 	// 敵に枠の力が付いている間は、敵の体をその枠の色で点滅させ、選ばなかった枠の力が敵に付いたことを見せる
 	Vector4 enemyPowerColor = {};
-	const bool hasEnemyPower = frameChoice_->GetEnemyPowerColor(enemyPowerColor);
-	enemyManager_->SetPowerColor(hasEnemyPower,enemyPowerColor);
-	enemyManager_->Update(playerPos,enemyDeltaTime);
+	frame.hasEnemyPower = frameChoice_->GetEnemyPowerColor(enemyPowerColor);
+	enemyManager_->SetPowerColor(frame.hasEnemyPower,enemyPowerColor);
+	enemyManager_->Update(player_->GetPosition(),frame.enemyDeltaTime);
+}
 
-	// 敵弾とプレイヤーの当たり判定
-	// プレイ可能な間のみ判定する。連続被弾で一瞬に体力が尽きないよう、被弾後は一定時間無敵にする
-	if(isGameplayActive){
-		// 無敵時間の経過を進める
-		player_->UpdateInvincible(kDeltaTime);
-		// 被弾してからしばらくたったら、体力を少しずつ戻す
-		player_->UpdateRegeneration(kDeltaTime);
+// 敵弾とプレイヤーの当たり判定
+// プレイ可能な間のみ判定する。連続被弾で一瞬に体力が尽きないよう、被弾後は一定時間無敵にする
+void GameScene::UpdatePlayerDamage(){
+	// 無敵時間の経過を進める
+	player_->UpdateInvincible(kDeltaTime);
+	// 被弾してからしばらくたったら、体力を少しずつ戻す
+	player_->UpdateRegeneration(kDeltaTime);
 
-		// 命中した弾は無敵中でもここで消滅させ、すり抜けて後から当たらないようにする
-		// プレイヤーの行列はこのフレームの配置処理でUpdate()済み
-		// 雑魚敵の弾はどれも同じダメージ、ボス・中ボスの弾は種類ごとのダメージを持つ
-		float hitDamage = 0.0f;
-		if(enemyManager_->CheckHitToPlayer(player_->GetHitSphere()) > 0){
-			hitDamage = GlobalVariables::GetInstance()->GetFloatValue(kGameSceneGroup,kEnemyBulletDamageKey);
+	// 命中した弾は無敵中でもここで消滅させ、すり抜けて後から当たらないようにする
+	// プレイヤーの行列はこのフレームの配置処理でUpdate()済み
+	// 雑魚敵の弾はどれも同じダメージ、ボス・中ボスの弾は種類ごとのダメージを持つ
+	float hitDamage = 0.0f;
+	if(enemyManager_->CheckHitToPlayer(player_->GetHitSphere()) > 0){
+		hitDamage = GlobalVariables::GetInstance()->GetFloatValue(kGameSceneGroup,kEnemyBulletDamageKey);
+	}
+	hitDamage = (std::max)(hitDamage,boss_->CheckHitToPlayer(player_->GetHitSphere()));
+	hitDamage = (std::max)(hitDamage,midBoss_->CheckHitToPlayer(player_->GetHitSphere()));
+
+	// 同時に複数当たっても体力の減少は1回分(一番大きいダメージ)だけにする
+	// 敵に攻撃の枠、プレイヤーに防御の枠の力が付いているときは、その倍率を掛ける
+	// 体力が減ったときは、画面を小さく揺らして被弾したことを伝える(無敵中で減らなかったときは揺らさない)
+	if(hitDamage > 0.0f){
+		if(player_->TakeDamage(hitDamage * frameChoice_->GetEnemyDamageRate() * frameChoice_->GetPlayerDamageTakenRate())){
+			screenImpact_->TriggerIfStronger(kPlayerHitHitStopDuration,kPlayerHitShakeAmplitude,kPlayerHitShakeDuration);
 		}
-		hitDamage = (std::max)(hitDamage,boss_->CheckHitToPlayer(player_->GetHitSphere()));
-		hitDamage = (std::max)(hitDamage,midBoss_->CheckHitToPlayer(player_->GetHitSphere()));
-
-		// 同時に複数当たっても体力の減少は1回分(一番大きいダメージ)だけにする
-		// 敵に攻撃の枠、プレイヤーに防御の枠の力が付いているときは、その倍率を掛ける
-		// 体力が減ったときは、画面を小さく揺らして被弾したことを伝える(無敵中で減らなかったときは揺らさない)
-		if(hitDamage > 0.0f){
-			if(player_->TakeDamage(hitDamage * frameChoice_->GetEnemyDamageRate() * frameChoice_->GetPlayerDamageTakenRate())){
-				screenImpact_->TriggerIfStronger(kPlayerHitHitStopDuration,kPlayerHitShakeAmplitude,kPlayerHitShakeDuration);
-			}
-		}
 	}
+}
 
-	// やられ演出を進め、終わったらゲームオーバー画面へ移る(Editモードへ戻ったときは止める)
-	if(isPlayMode && isDefeated_){
-		UpdateDefeat();
-	}
+// プレイヤーの自立(ジャンプ+WASD移動)
+// どのレールにも乗れないまま地面の高さまで落ちたら、残機を1つ減らしてやり直す(残機が尽きたら、やられ演出のあとゲームオーバー画面へ遷移する)
+// 開始演出でスタート台の上を動ける間も、同じ動き方で動かす
+// 出発前にスタート台から落ちたときは、まだプレイを始めていないため残機を減らさずにやり直す
+void GameScene::UpdatePlayerMovement(const GameplayFrame& frame){
+	const Vector3& cameraPos = railCamera_->GetPosition();
+	const Vector3& cameraForward = railCamera_->GetForward();
 
-	// 体力切れの判定
-	// 体力が0になったら残機を1つ減らしてやり直す(残機が尽きたら、やられ演出のあとゲームオーバー画面へ遷移する)
-	// クリア判定と同じく、以降の落下リスタートなどの処理を行わないようここで抜ける
-	// やり直しの暗転中はプレイ可能でなくなるため、残機が二重に減ることはない
-	if(isGameplayActive && player_->IsDead()){
-		LoseLife();
-		return;
-	}
-
-	// プレイヤーの自立(ジャンプ+WASD移動)
-	// どのレールにも乗れないまま地面の高さまで落ちたら、残機を1つ減らしてやり直す(残機が尽きたら、やられ演出のあとゲームオーバー画面へ遷移する)
-	// 開始演出でスタート台の上を動ける間も、同じ動き方で動かす
-	// 出発前にスタート台から落ちたときは、まだプレイを始めていないため残機を減らさずにやり直す
-	if(isGameplayActive || isPlayerMovable){
-		bool needsRestart = player_->UpdateMovement(input_,railEditor_.get(),startPlatform_.get(),cameraForward,railCamera_->GetRight(),ground_->GetHeight(),worldDeltaTime);
+	if(frame.isGameplayActive || frame.isPlayerMovable){
+		bool needsRestart = player_->UpdateMovement(input_,railEditor_.get(),startPlatform_.get(),cameraForward,railCamera_->GetRight(),ground_->GetHeight(),frame.worldDeltaTime);
 		if(needsRestart){
-			if(isGameplayActive){
+			if(frame.isGameplayActive){
 				LoseLife();
 			} else{
 				RestartAfterMiss();
@@ -508,15 +601,38 @@ void GameScene::UpdateGameplay(){
 			PlayBoardedEffects(boardedPos);
 		}
 	}
+}
 
-	// 弾の発射処理(左クリックを押している間、決まった間隔で撃ち続ける。押した瞬間はすぐに1発目を撃つ)
-	// スタート台の上を動ける間も試し撃ちとして撃てるようにし、台に当たったところを塗れるようにする
-	// 試し撃ちの弾は的・敵には当たらないようにして、プレイが始まる前に的を壊したり敵を倒したりしないようにする
+// メインの弾・サブウェポンの発射と、インクタンク・飛んでいる弾の更新
+void GameScene::UpdateShooting(GameplayFrame& frame){
+	UpdateMainShot(frame);
+	UpdateHomingShot(frame);
+
+	// インクタンクのインクを戻す(プレイ中にレールに足が着いている間だけ。左クリックを押している間は戻さない)
+	inkTank_->Update(frame.isGameplayActive && player_->IsGroundedOnRail(),frame.isGameplayActive && input_ && input_->PushMouseButton(kShootMouseButton),frame.worldDeltaTime);
+
+	// 弾の移動更新と生存時間チェック
+	bulletManager_->Move(frame.worldDeltaTime);
+
+	// 弾の与えるダメージに、プレイヤーの攻撃の枠と、敵の防御の枠の倍率を掛ける(的・敵・ゴールの的・ボスの判定より前に決める)
+	// サブウェポンの弾にも同じ倍率を掛ける
+	const float shotDamageRate = frameChoice_->GetPlayerDamageRate() * frameChoice_->GetEnemyDamageTakenRate();
+	bulletManager_->SetDamageRate(shotDamageRate);
+	homingShotManager_->SetDamageRate(shotDamageRate);
+}
+
+// 弾の発射処理(左クリックを押している間、決まった間隔で撃ち続ける。押した瞬間はすぐに1発目を撃つ)
+// スタート台の上を動ける間も試し撃ちとして撃てるようにし、台に当たったところを塗れるようにする
+// 試し撃ちの弾は的・敵には当たらないようにして、プレイが始まる前に的を壊したり敵を倒したりしないようにする
+void GameScene::UpdateMainShot(GameplayFrame& frame){
+	const Vector3& cameraPos = railCamera_->GetPosition();
+	const Vector3& cameraForward = railCamera_->GetForward();
+
 	fireCooldown_ = (std::max)(fireCooldown_ - kDeltaTime,0.0f);
-	bool shootTriggered = (isGameplayActive || isPlayerMovable) && input_ && input_->PushMouseButton(kShootMouseButton) && fireCooldown_ <= kFireIntervalTolerance;
+	bool shootTriggered = (frame.isGameplayActive || frame.isPlayerMovable) && input_ && input_->PushMouseButton(kShootMouseButton) && fireCooldown_ <= kFireIntervalTolerance;
 	// プレイ中はメインの弾もインクタンクのインクを使い、足りないときは撃たずにゲージを赤く点滅させる
 	// スタート台の上の試し撃ちでは、インクを気にせず試せるようインクを使わない
-	if(shootTriggered && isGameplayActive && !inkTank_->TryConsume(inkTank_->GetMainShotCost())){
+	if(shootTriggered && frame.isGameplayActive && !inkTank_->TryConsume(inkTank_->GetMainShotCost())){
 		shootTriggered = false;
 		inkGauge_->NotifyShortage();
 	}
@@ -539,45 +655,42 @@ void GameScene::UpdateGameplay(){
 		}
 		Vector3 aimPoint = cameraPos + cameraForward * aimDistance;
 		Vector3 shootDirection = Normalize(aimPoint - muzzlePos);
-		bulletManager_->Fire(muzzlePos,shootDirection,isGameplayActive);
+		bulletManager_->Fire(muzzlePos,shootDirection,frame.isGameplayActive);
 
 		// 手元から撃つ向きへインクを少し飛び散らせる
 		inkEffect_->EmitInkSplash(muzzlePos,shootDirection,kMuzzleSplashCount);
 	}
 
-	// サブウェポン(Q)の発射処理(ステージに出てプレイしている間だけ撃てる。スタート台の上では撃てない)
-	// インクが足りないときは撃たずにゲージを赤く点滅させ、狙える的が無いときは撃たずにインクも使わない
-	// 撃ったかは、操作の案内(サブウェポンの案内を消す)にも使う
-	bool hasFiredHomingShot = false;
-	if(isGameplayActive && input_ && input_->TriggerKey(DIK_Q)){
+	frame.hasFiredMainShot = shootTriggered;
+}
+
+// サブウェポン(Q)の発射処理(ステージに出てプレイしている間だけ撃てる。スタート台の上では撃てない)
+// インクが足りないときは撃たずにゲージを赤く点滅させ、狙える的が無いときは撃たずにインクも使わない
+// 撃ったかは、操作の案内(サブウェポンの案内を消す)にも使う
+void GameScene::UpdateHomingShot(GameplayFrame& frame){
+	if(frame.isGameplayActive && input_ && input_->TriggerKey(DIK_Q)){
 		const float homingShotCost = inkTank_->GetHomingShotCost();
 		if(!inkTank_->CanAfford(homingShotCost)){
 			inkGauge_->NotifyShortage();
 		} else if(Camera* activeCamera = CameraManager::GetInstance()->GetActiveCamera()){
-			hasFiredHomingShot = homingShotManager_->Fire(playerPos,cameraForward,activeCamera->GetViewProjectionMatrix(),*targetManager_,*goalTarget_,*enemyManager_,*railEditor_);
-			if(hasFiredHomingShot){
+			frame.hasFiredHomingShot = homingShotManager_->Fire(player_->GetPosition(),railCamera_->GetForward(),activeCamera->GetViewProjectionMatrix(),*targetManager_,*goalTarget_,*enemyManager_,*railEditor_);
+			if(frame.hasFiredHomingShot){
 				inkTank_->TryConsume(homingShotCost);
 			}
 		}
 	}
+}
 
-	// インクタンクのインクを戻す(プレイ中にレールに足が着いている間だけ。左クリックを押している間は戻さない)
-	inkTank_->Update(isGameplayActive && player_->IsGroundedOnRail(),isGameplayActive && input_ && input_->PushMouseButton(kShootMouseButton),worldDeltaTime);
-
-	// 弾の移動更新と生存時間チェック
-	bulletManager_->Move(worldDeltaTime);
-
-	// 弾の与えるダメージに、プレイヤーの攻撃の枠と、敵の防御の枠の倍率を掛ける(的・敵・ゴールの的・ボスの判定より前に決める)
-	// サブウェポンの弾にも同じ倍率を掛ける
-	const float shotDamageRate = frameChoice_->GetPlayerDamageRate() * frameChoice_->GetEnemyDamageTakenRate();
-	bulletManager_->SetDamageRate(shotDamageRate);
-	homingShotManager_->SetDamageRate(shotDamageRate);
+// 戦いの途中で出す枠の更新と、選んだ枠・敵に付いた枠の演出
+void GameScene::UpdateFrameChoice(const GameplayFrame& frame){
+	const Vector3& cameraPos = railCamera_->GetPosition();
+	const Vector3& cameraForward = railCamera_->GetForward();
 
 	// 弾が当たった枠を選び、選ばないまま枠のそばを通り過ぎたかを調べる(的・敵より先に判定し、枠に当たった弾は的・敵には当たらないようにする)
 	// 枠の見た目はゆっくりにしない実際の時間で進め、プレイ中でないときは止めておく
 	if(Camera* activeCamera = CameraManager::GetInstance()->GetActiveCamera()){
 		// ステージが終わって力を消している間は、大ジャンプなどでゲームが止まっていても消える動きを進める
-		frameChoice_->Update((isGameplayActive || frameChoice_->IsReleasing())?kDeltaTime:0.0f,player_->GetBasePosition(),cameraPos,cameraForward,activeCamera->GetViewProjectionMatrix(),*bulletManager_);
+		frameChoice_->Update((frame.isGameplayActive || frameChoice_->IsReleasing())?kDeltaTime:0.0f,player_->GetBasePosition(),cameraPos,cameraForward,activeCamera->GetViewProjectionMatrix(),*bulletManager_);
 	}
 	// 枠を撃って選んだ瞬間に、枠からインクを飛び散らせ、画面を揺らして放射ブラーをかけ、選んだ手応えを見せる
 	Vector3 chosenFramePos;
@@ -610,18 +723,21 @@ void GameScene::UpdateGameplay(){
 	if(hasPoweredEnemy){
 		frameCutIn_->PlayEnemy(enemyPowerKinds);
 	}
+}
 
+// 連鎖数・的・サブウェポンの弾の更新と、壊れた的の演出
+void GameScene::UpdateTargets(const GameplayFrame& frame){
 	// 連鎖が途切れるまでの時間を進める(Edit中・開始演出中は止めておく)
-	comboCounter_->Update(isGameplayActive?worldDeltaTime:0.0f);
+	comboCounter_->Update(frame.isGameplayActive?frame.worldDeltaTime:0.0f);
 
 	// 的の照準判定と弾との当たり判定(弾の届く距離で狙えている的だけを大きくする)
 	// レティクルの中心の色は、的以外の狙えているものも含めて後で決めるため、ここで返る狙えているかは使わない
-	targetManager_->Update(cameraPos,cameraForward,player_->GetMuzzlePosition(),*bulletManager_,worldDeltaTime);
+	targetManager_->Update(railCamera_->GetPosition(),railCamera_->GetForward(),player_->GetMuzzlePosition(),*bulletManager_,frame.worldDeltaTime);
 
 	// サブウェポンの弾を進め、着いた弾の的を壊す・ゴールの的と雑魚敵の体力を減らす
 	// 壊れた的は弾が当たって壊れた的と同じ一覧に入るため、的の判定の後・壊れた的の演出の前に行う
 	// ゴールの的を壊したときも、このフレームのクリア判定に入るよう、ゴールの的の更新より前に行う
-	homingShotManager_->Update(worldDeltaTime,*targetManager_,*goalTarget_,*enemyManager_);
+	homingShotManager_->Update(frame.worldDeltaTime,*targetManager_,*goalTarget_,*enemyManager_);
 
 	// 壊れた的ごとに、破片・しぶき・閃光を出して連鎖数を増やす
 	// 演出の量は、その的を壊す前までの連鎖数で決める(連鎖が続いているほど派手にする)
@@ -629,17 +745,20 @@ void GameScene::UpdateGameplay(){
 		inkEffect_->EmitTargetBreak(destroyedPos,comboCounter_->GetCombo());
 		comboCounter_->AddHit();
 	}
+}
 
+// ゴールの的・中ボスの更新と、倒したときのクリアの処理
+void GameScene::UpdateGoalAndMidBoss(GameplayFrame& frame){
 	// ゴールの的の並走と弾との当たり判定
 	// プレイヤーがゴールのレールに乗っている間だけ、プレイヤーより先を並走させる(Edit中・開始演出中は出さない)
 	// 中ボスのいるステージでは、ゴールの的の代わりに中ボスが先を飛ぶため、ゴールの的は出さない
-	const bool isOnGoalRail = isGameplayActive && player_->IsOnRail() && railEditor_->IsGoalRail(railEditor_->GetActiveRailIndex());
+	const bool isOnGoalRail = frame.isGameplayActive && player_->IsOnRail() && railEditor_->IsGoalRail(railEditor_->GetActiveRailIndex());
 	const bool isMidBossStage = railEditor_->GetStageIndex() == StageInfo::kMidBossStageIndex;
-	goalTarget_->Update(railEditor_.get(),player_->GetRailT(),isOnGoalRail && !isMidBossStage,cameraPos,*bulletManager_,isGameplayActive?worldDeltaTime:0.0f);
+	goalTarget_->Update(railEditor_.get(),player_->GetRailT(),isOnGoalRail && !isMidBossStage,railCamera_->GetPosition(),*bulletManager_,frame.isGameplayActive?frame.worldDeltaTime:0.0f);
 
 	// 中ボスの更新と弾との当たり判定(ステージ3でだけ出す。Edit中・開始演出中は弾を当てず、攻撃もしない)
 	// 雑魚敵と同じく、敵に付いた速さの枠の力・やられ演出のスローが効く時間で動かす
-	midBoss_->Update(isMidBossStage,railEditor_.get(),player_->GetRailT(),isOnGoalRail,playerPos,*bulletManager_,isGameplayActive,enemyDeltaTime);
+	midBoss_->Update(isMidBossStage,railEditor_.get(),player_->GetRailT(),isOnGoalRail,player_->GetPosition(),*bulletManager_,frame.isGameplayActive,frame.enemyDeltaTime);
 
 	// ゴールの的・中ボスが現れた瞬間に「撃ちまくれ!!!」を出し、体力の多い相手を撃ち続ければよいと伝える
 	const bool isGoalAppeared = goalTarget_->IsAppeared() || midBoss_->IsAppeared();
@@ -651,8 +770,8 @@ void GameScene::UpdateGameplay(){
 	// クリア判定
 	// ゴールの的の体力を0にして壊したら(中ボスのいるステージでは、中ボスを倒したら)ステージクリアとし、撃破演出を見せてから大ジャンプでスタート台へ戻る
 	// スタート台へ戻る大ジャンプの最中はプレイ可能でなくなるため、クリアの処理が二重に起きることはない
-	const bool hasBrokenGoal = isGameplayActive && (goalTarget_->IsDestroyed() || midBoss_->IsDefeated());
-	if(hasBrokenGoal){
+	frame.hasBrokenGoal = frame.isGameplayActive && (goalTarget_->IsDestroyed() || midBoss_->IsDefeated());
+	if(frame.hasBrokenGoal){
 		// 普通の的より大きな破片・多くのしぶき・大きな閃光を出し、連鎖数を増やす
 		const Vector3 goalBreakPosition = midBoss_->IsDefeated()?midBoss_->GetPosition():goalTarget_->GetPosition();
 		inkEffect_->EmitGoalBreak(goalBreakPosition);
@@ -671,25 +790,31 @@ void GameScene::UpdateGameplay(){
 		startSequence_->PlayStageClearBgm();
 		returnJump_->Begin(MakeDepartureContext());
 	}
+}
 
+// 最後のステージのボスの更新と、形態が変わったとき・倒したときの処理
+void GameScene::UpdateBoss(GameplayFrame& frame){
 	// ボスの更新と弾との当たり判定(最後のステージでだけ出す。Edit中・開始演出中は弾を当てず、揺れも止める)
 	// プレイヤーが輪に乗っている間だけ攻撃させる。やられ演出の最中は、雑魚敵と同じくボスの弾もスローで動かす
-	boss_->Update(railEditor_->GetStageIndex() == StageInfo::kFinalStageIndex,playerPos,*bulletManager_,isGameplayActive,isOnBossLoop,isOnBossLoop?railEditor_->GetActiveRailIndex():-1,enemyDeltaTime);
+	boss_->Update(railEditor_->GetStageIndex() == StageInfo::kFinalStageIndex,player_->GetPosition(),*bulletManager_,frame.isGameplayActive,frame.isOnBossLoop,frame.isOnBossLoop?railEditor_->GetActiveRailIndex():-1,frame.enemyDeltaTime);
 
 	// ボスが2形態目に変わり始めたら、変わったことを見せる演出を出す
 	if(boss_->ConsumePhaseChanged()){
 		StartBossPhaseChange();
 	}
 	// ボスの輪を塗り返す攻撃を、輪の色・被弾・飛び移り方の案内に反映する
-	UpdateBossRingAttack(isOnBossLoop,enemyDeltaTime);
+	UpdateBossRingAttack(frame.isOnBossLoop,frame.enemyDeltaTime);
 
 	// ボスの体力を0にして倒したら、倒した演出を見せてからクリア画面へ移る
 	// クリア画面へ移るのを待っている間はプレイ可能でなくなるため、倒した処理が二重に起きることはない
-	const bool hasDefeatedBoss = isGameplayActive && boss_->IsDefeated();
-	if(hasDefeatedBoss){
+	frame.hasDefeatedBoss = frame.isGameplayActive && boss_->IsDefeated();
+	if(frame.hasDefeatedBoss){
 		StartBossDefeat();
 	}
+}
 
+// 鍵の的を壊して出たレールの反映と、レールが出たことを見せる演出
+void GameScene::UpdateUnlockedRails(){
 	// 鍵の的を壊したら、そのレールを出す(始点から終点へ管を伸ばす)
 	ApplyRailLocks(false);
 	// 鍵の的を壊してレールが出たときは、壊れた的から管が伸び始める位置へ光の粒の筋を飛ばし、どのレールが出たかを目で追えるようにする
@@ -709,7 +834,10 @@ void GameScene::UpdateGameplay(){
 			inkEffect_->EmitRailGrowSplash(tipPosition,railGrowColor);
 		}
 	}
+}
 
+// 雑魚敵への被弾判定と、弾が当たったことを伝える演出
+void GameScene::UpdateHitResults(const GameplayFrame& frame){
 	// 雑魚敵への被弾判定
 	enemyManager_->CheckHitByBullets(*bulletManager_);
 	// 雑魚敵を倒したら(サブウェポンで倒したときも)、ごく短く演出の時間を止めて画面を小さく揺らし、倒した手応えを見せる
@@ -724,16 +852,21 @@ void GameScene::UpdateGameplay(){
 	const bool hasBulletHit = bulletManager_->ConsumeHit();
 	const bool hasHomingHit = homingShotManager_->ConsumeHit();
 	if(hasBulletHit || hasHomingHit){
-		const bool isKill = !targetManager_->GetDestroyedPositions().empty() || hasDefeatedEnemy || hasBrokenGoal || hasDefeatedBoss;
+		const bool isKill = !targetManager_->GetDestroyedPositions().empty() || hasDefeatedEnemy || frame.hasBrokenGoal || frame.hasDefeatedBoss;
 		reticle_->NotifyHit(isKill);
 	}
 
 	// 飛んでいる弾の描画用の行列を更新する(命中・生存時間切れの弾は未使用に戻り、次の発射で使い回す)
 	bulletManager_->UpdateTransforms();
+}
 
-	// 狙えているもののうち一番手前のもの(撃った弾が最初に当たるもの)が、弾の届く距離にあるときだけレティクルの中心を赤くする
-	// 遠くのものにレティクルを合わせただけで赤くすると、撃てば当たると勘違いさせるため、
-	// 弾を撃つときと同じ求め方で撃つ点を決め、手元からその点までが弾の射程(まっすぐ飛ぶ距離)以内かを見る
+// 狙えているもののうち一番手前のもの(撃った弾が最初に当たるもの)が、弾の届く距離にあるときだけレティクルの中心を赤くする
+// 遠くのものにレティクルを合わせただけで赤くすると、撃てば当たると勘違いさせるため、
+// 弾を撃つときと同じ求め方で撃つ点を決め、手元からその点までが弾の射程(まっすぐ飛ぶ距離)以内かを見る
+void GameScene::UpdateReticleAim(){
+	const Vector3& cameraPos = railCamera_->GetPosition();
+	const Vector3& cameraForward = railCamera_->GetForward();
+
 	const Vector3 reticleMuzzlePos = player_->GetMuzzlePosition();
 	const float reticleMinDistance = Dot(reticleMuzzlePos - cameraPos,cameraForward) + kMinAimAheadOfMuzzle;
 	float reticleAimDistance = 0.0f;
@@ -743,7 +876,10 @@ void GameScene::UpdateGameplay(){
 		isAimingInRange = Length(reticleAimPoint - reticleMuzzlePos) <= bulletManager_->GetRange();
 	}
 	reticle_->SetAiming(isAimingInRange);
+}
 
+// インクの演出・スピード線・体力の表現・インクのゲージの更新
+void GameScene::UpdateEffects(const GameplayFrame& frame){
 	// 演出の更新(このフレームで出した分も含めて行列を求めるため、出す処理がすべて終わってから行う)
 	// ヒットストップ中は、飛び散ったインクも空中で止める
 	// やられ演出の最中は、弾けたインクがゆっくり飛び散っていくように見せる
@@ -755,27 +891,30 @@ void GameScene::UpdateGameplay(){
 		// ボスを倒してクリア画面へ移るまでの間も、同じようにゆっくり飛び散らせる
 		inkTimeScale = kGoalBreakTimeScale;
 	}
-	const float effectUpdateDeltaTime = screenImpact_->IsHitStopping()?0.0f:worldDeltaTime * inkTimeScale;
+	const float effectUpdateDeltaTime = screenImpact_->IsHitStopping()?0.0f:frame.worldDeltaTime * inkTimeScale;
 	inkEffect_->Update(effectUpdateDeltaTime);
 
 	// スピード線はレールを進んでいる間だけ出す
-	speedLines_->Update(isRidingRail,kDeltaTime);
+	speedLines_->Update(frame.isRidingRail,kDeltaTime);
 
 	// 体力の表現の更新(Play中だけ出し、Editモードでは外す)
-	damageInkEffect_->Update(player_->GetHpRate(),isPlayMode,kDeltaTime);
+	damageInkEffect_->Update(player_->GetHpRate(),frame.isPlayMode,kDeltaTime);
 
 	// インクの残りのゲージの更新
 	inkGauge_->Update(inkTank_->GetRate(),kDeltaTime);
+}
 
+// 残機・体力ゲージなどの画面の表示と、鍵の的の目印の更新
+void GameScene::UpdateHud(GameplayFrame& frame){
 	// 画面表示の更新(左上のアイコンには残機を出す)
 	// 残機を失ったときのアイコンが割れる動きは、やり直しの暗転が明けて画面が見えるようになってから始める
 	stageHUD_->Update(lives_,kMaxLives,targetManager_->GetDestroyedCount(),targetManager_->GetTotalCount(),*comboCounter_,!sceneManager_->IsTransitioning(),kDeltaTime);
 	// ボスの体力ゲージは、プレイが始まっていて、ボスがまだ倒されていない間だけ出す
 	// 中ボスと戦っている間は、同じゲージに中ボスの体力を出す(形態は1つだけ)
 	if(midBoss_->IsActive()){
-		bossHpGauge_->Update(isPlayMode && startSequence_->IsPlayable(),midBoss_->GetHp(),midBoss_->GetMaxHp(),kMidBossPhase,kDeltaTime);
+		bossHpGauge_->Update(frame.isPlayMode && startSequence_->IsPlayable(),midBoss_->GetHp(),midBoss_->GetMaxHp(),kMidBossPhase,kDeltaTime);
 	} else{
-		bossHpGauge_->Update(isPlayMode && startSequence_->IsPlayable() && boss_->IsActive(),boss_->GetHp(),boss_->GetMaxHp(),boss_->GetPhase(),kDeltaTime);
+		bossHpGauge_->Update(frame.isPlayMode && startSequence_->IsPlayable() && boss_->IsActive(),boss_->GetHp(),boss_->GetMaxHp(),boss_->GetPhase(),kDeltaTime);
 	}
 	// 「STAGE CLEAR!」の表示の動きを進める(出していないときは何もしない)
 	stageClearUI_->Update(kDeltaTime);
@@ -785,53 +924,58 @@ void GameScene::UpdateGameplay(){
 	bossPhaseBannerUI_->Update(kDeltaTime);
 	bossRingHintUI_->Update(kDeltaTime);
 	// プレイ会用の設定で閉じているゲートの前に、台の上を歩いて来たら「いまは遊べないよ!!」を出す
-	stageLockedNotice_->Update(isPlayerMovable && startPlatform_->IsInFrontOfPlaySessionClosedGate(player_->GetPosition()),kDeltaTime);
+	stageLockedNotice_->Update(frame.isPlayerMovable && startPlatform_->IsInFrontOfPlaySessionClosedGate(player_->GetPosition()),kDeltaTime);
 	// レールを進んでいる間に、生きている鍵の的が近くにあるかを調べる(鍵の的の目印と案内に使う)
 	Vector3 nearestKeyTargetPos{};
-	const bool isKeyTargetNear = isGameplayActive && player_->IsOnRail() && targetManager_->FindNearestKeyTarget(playerPos,kKeyTargetGuideDistance,nearestKeyTargetPos);
+	frame.isKeyTargetNear = frame.isGameplayActive && player_->IsOnRail() && targetManager_->FindNearestKeyTarget(player_->GetPosition(),kKeyTargetGuideDistance,nearestKeyTargetPos);
 	if(targetManager_->HasDestroyedKeyTarget()){
 		hasDestroyedFirstKeyTarget_ = true;
 	}
 	// 最初の鍵の的を壊すまでは、近くの鍵の的の上に「▼」を出して気づいてもらう
 	if(Camera* activeCamera = CameraManager::GetInstance()->GetActiveCamera()){
-		keyTargetMarker_->Update(isKeyTargetNear && !hasDestroyedFirstKeyTarget_,nearestKeyTargetPos,cameraPos,cameraForward,activeCamera->GetViewProjectionMatrix(),kDeltaTime);
+		keyTargetMarker_->Update(frame.isKeyTargetNear && !hasDestroyedFirstKeyTarget_,nearestKeyTargetPos,railCamera_->GetPosition(),railCamera_->GetForward(),activeCamera->GetViewProjectionMatrix(),kDeltaTime);
 	}
+}
 
+// 枠の遊び方の案内と、操作の案内の更新
+void GameScene::UpdateTutorial(const GameplayFrame& frame){
 	// 枠の遊び方の案内を、枠を立てている・力が付いている場面に合わせて出す
 	// 操作の案内と同じ場所に出すため、操作の案内より先に決め、出している間は操作の案内を待たせる
 	FrameTutorialHints::Situation frameTutorialSituation;
-	frameTutorialSituation.isRiding = isGameplayActive && player_->IsOnRail();
+	frameTutorialSituation.isRiding = frame.isGameplayActive && player_->IsOnRail();
 	frameTutorialSituation.isChoosing = frameChoice_->IsChoosing();
 	frameTutorialSituation.choosingFrameCount = frameChoice_->GetChoosingFrameCount();
 	frameTutorialSituation.hasPlayerPower = frameChoice_->HasPlayerPower();
-	frameTutorialSituation.hasEnemyPower = hasEnemyPower;
+	frameTutorialSituation.hasEnemyPower = frame.hasEnemyPower;
 	frameTutorialHints_->Update(frameTutorialSituation,kDeltaTime);
 
 	// 操作の案内を、台の上・レールの上での操作に合わせて進める
 	TutorialHints::Situation tutorialSituation;
-	tutorialSituation.isOnPlatform = isPlayerMovable;
-	tutorialSituation.isRiding = isGameplayActive && player_->IsOnRail();
+	tutorialSituation.isOnPlatform = frame.isPlayerMovable;
+	tutorialSituation.isRiding = frame.isGameplayActive && player_->IsOnRail();
 	tutorialSituation.playerPosition = player_->GetPosition();
-	tutorialSituation.hasFired = shootTriggered;
+	tutorialSituation.hasFired = frame.hasFiredMainShot;
 	tutorialSituation.hasOpenedGate = startSequence_->IsGateOpenTriggered();
 	tutorialSituation.hasDestroyedTarget = !targetManager_->GetDestroyedPositions().empty();
-	tutorialSituation.isKeyTargetNear = isKeyTargetNear;
+	tutorialSituation.isKeyTargetNear = frame.isKeyTargetNear;
 	tutorialSituation.hasDestroyedKeyTarget = targetManager_->HasDestroyedKeyTarget();
-	tutorialSituation.hasFiredHomingShot = hasFiredHomingShot;
+	tutorialSituation.hasFiredHomingShot = frame.hasFiredHomingShot;
 	// 飛び移り方の案内は、この後で求めるため前のフレームに出した側で調べる
 	tutorialSituation.isRailSwitchPromptShown = lastRailSwitchSide_ != 0;
 	tutorialSituation.isFrameHintShown = frameTutorialHints_->IsShowing();
 	tutorialHints_->Update(tutorialSituation,kDeltaTime);
+}
 
-	// 鍵の的を壊して出た、まだ乗っていないレールへ飛び移れるときは、そのレールがある側に押すキーを出す
-	// 乗っているレールは乗ったことにし、一度乗った鍵のレールには案内を出さない(戻る向きに出さないようにする)
-	// 跳ねている途中も空中から飛び移れるため、跳ねている間も案内を出したままにする
+// 鍵の的を壊して出た、まだ乗っていないレールへ飛び移れるときは、そのレールがある側に押すキーを出す
+// 乗っているレールは乗ったことにし、一度乗った鍵のレールには案内を出さない(戻る向きに出さないようにする)
+// 跳ねている途中も空中から飛び移れるため、跳ねている間も案内を出したままにする
+void GameScene::UpdateRailSwitchPrompt(const GameplayFrame& frame){
 	const int activeRailIndex = railEditor_->GetActiveRailIndex();
-	if(isGameplayActive && player_->IsOnRail() && activeRailIndex >= 0 && activeRailIndex < static_cast<int>(riddenRails_.size())){
+	if(frame.isGameplayActive && player_->IsOnRail() && activeRailIndex >= 0 && activeRailIndex < static_cast<int>(riddenRails_.size())){
 		riddenRails_[activeRailIndex] = true;
 	}
 	int railSwitchSide = 0;
-	if(isGameplayActive && player_->CanSwitchRail()){
+	if(frame.isGameplayActive && player_->CanSwitchRail()){
 		int sideRailIndex = -1;
 		const int side = player_->FindSideRailDirection(railEditor_.get(),railCamera_->GetRight(),sideRailIndex);
 		const bool isRidden = sideRailIndex >= 0 && sideRailIndex < static_cast<int>(riddenRails_.size()) && riddenRails_[sideRailIndex];

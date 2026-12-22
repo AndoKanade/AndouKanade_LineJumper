@@ -1,6 +1,8 @@
 #include "RenderTexture.h"
 #include <cassert>
 
+namespace Engine{
+
 void RenderTexture::Create(
 	Microsoft::WRL::ComPtr<ID3D12Device> device,
 	uint32_t width,
@@ -65,3 +67,5 @@ void RenderTexture::Create(
 
 	device->CreateShaderResourceView(resource_.Get(),&srvDesc,srvHandleCpu_);
 }
+
+} // namespace Engine

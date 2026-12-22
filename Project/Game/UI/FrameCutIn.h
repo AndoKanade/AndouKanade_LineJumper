@@ -5,8 +5,10 @@
 #include <memory>
 
 // 前方宣言
-class Sprite;
-class SpriteCommon;
+namespace Engine{
+	class Sprite;
+	class SpriteCommon;
+}
 
 /// <summary>
 /// 枠を選んだとき・選ばなかった枠の力が敵に付いたときに、画面を斜めに横切るカットイン
@@ -22,7 +24,7 @@ public:
 	~FrameCutIn();
 
 	// テクスチャの読み込みとスプライトの生成
-	void Initialize(SpriteCommon* spriteCommon);
+	void Initialize(Engine::SpriteCommon* spriteCommon);
 	// 出しているカットインをすべて消し、ゲームの速さを元に戻す(やり直し・Edit へ戻ったとき用)
 	void Reset();
 
@@ -70,7 +72,7 @@ private:
 		float timer = 0.0f;     // 出し始めてからの経過時間(秒)
 		std::array<bool,FrameKind::Count> kinds = {}; // 帯に出すマークの種類
 		int textIndex = 0;      // 帯に出す文字の種類
-		Vector4 color = {1.0f, 1.0f, 1.0f, 1.0f}; // 帯の線の色
+		Engine::Vector4 color = {1.0f, 1.0f, 1.0f, 1.0f}; // 帯の線の色
 	};
 
 	// 帯ごとの、出し方の決まり(画面上の高さ・傾き・入ってくる向き・マークと文字の位置)
@@ -88,24 +90,24 @@ private:
 	// 帯・マーク・文字のスプライトを置く
 	void LayoutLane(int laneIndex);
 	// 帯に沿って、帯の中心から指定した距離の位置を求める
-	static Vector2 AlongBand(const LaneLayout& layout,float distance);
+	static Engine::Vector2 AlongBand(const LaneLayout& layout,float distance);
 	// スプライトを中心・大きさ・回転・色で置き、行列を更新する
-	static void PlaceSprite(Sprite& sprite,const Vector2& center,const Vector2& size,float rotation,const Vector4& color);
+	static void PlaceSprite(Engine::Sprite& sprite,const Engine::Vector2& center,const Engine::Vector2& size,float rotation,const Engine::Vector4& color);
 
-	SpriteCommon* spriteCommon_ = nullptr;
+	Engine::SpriteCommon* spriteCommon_ = nullptr;
 
 	std::array<Lane,LaneCount> lanes_;
 	// 帯ごとの帯・マーク(種類ごと)のスプライトと、文字のスプライト(帯ごとに使う文字が違うため、まとめて持つ)
-	std::array<std::unique_ptr<Sprite>,LaneCount> bands_;
-	std::array<std::array<std::unique_ptr<Sprite>,FrameKind::Count>,LaneCount> icons_;
-	std::array<std::unique_ptr<Sprite>,kTextCount> texts_;
+	std::array<std::unique_ptr<Engine::Sprite>,LaneCount> bands_;
+	std::array<std::array<std::unique_ptr<Engine::Sprite>,FrameKind::Count>,LaneCount> icons_;
+	std::array<std::unique_ptr<Engine::Sprite>,kTextCount> texts_;
 	// 画面全体を暗くするスプライトと、枠を選んだ瞬間に枠の色で光らせるスプライト
-	std::unique_ptr<Sprite> dim_;
-	std::unique_ptr<Sprite> flash_;
+	std::unique_ptr<Engine::Sprite> dim_;
+	std::unique_ptr<Engine::Sprite> flash_;
 
 	// 枠の色で光らせている残り時間(秒)と、その色
 	float flashTimer_ = 0.0f;
-	Vector4 flashColor_ = {1.0f, 1.0f, 1.0f, 1.0f};
+	Engine::Vector4 flashColor_ = {1.0f, 1.0f, 1.0f, 1.0f};
 	// ゲームの進む速さ(目標の速さへ少しずつ近づける)
 	float timeScale_ = 1.0f;
 	// 今のフレームで描くか(帯ごと・暗くする・光らせる)
@@ -138,9 +140,9 @@ private:
 	static constexpr float kTextSlamDuration = 0.12f;
 
 	// 帯・マーク・文字の表示の大きさ(ピクセル。文字は生成した画像 1600 × 260 と同じ縦横比。帯は文字が収まるよう、画像 2400 × 280 より少し縦に伸ばす)
-	static constexpr Vector2 kBandSize = {2300.0f, 300.0f};
-	static constexpr Vector2 kIconSize = {250.0f, 250.0f};
-	static constexpr Vector2 kTextSize = {1400.0f, 227.5f};
+	static constexpr Engine::Vector2 kBandSize = {2300.0f, 300.0f};
+	static constexpr Engine::Vector2 kIconSize = {250.0f, 250.0f};
+	static constexpr Engine::Vector2 kTextSize = {1400.0f, 227.5f};
 
 	// 画面を暗くする濃さ(帯と文字が背景に埋もれないよう、しっかり暗くする)
 	static constexpr float kDimAlpha = 0.5f;
@@ -155,5 +157,5 @@ private:
 	static constexpr float kHalf = 0.5f;
 	// 画面の真ん中(画面の幅・高さに対する割合)と、画像の中心を基準点にする値
 	static constexpr float kCenterXRate = 0.5f;
-	static constexpr Vector2 kCenterAnchor = {0.5f, 0.5f};
+	static constexpr Engine::Vector2 kCenterAnchor = {0.5f, 0.5f};
 };

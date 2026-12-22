@@ -9,11 +9,13 @@
 // 結果を順に見せる表示
 #include "UI/ClearResultUI.h"
 
-// プレイの結果(GameSceneがクリア直前に全ステージの合計を書き込む)
-#include "objects/StageResult.h"
+// シーンをまたいで残す値(プレイの結果に、GameSceneがクリア直前に全ステージの合計を書き込む)
+#include "systems/GameContext.h"
 
 // 効果音の音量
 #include "Title/StartSequence.h"
+
+using namespace Engine;
 
 // 定数定義 (ファイルパス)
 namespace{
@@ -35,11 +37,12 @@ void ClearScene::Initialize(Obj3dCommon* object3dCommon,Input* input,SpriteCommo
 	spriteCommon_ = spriteCommon;
 
 	// ランクは、GameScene が書き込んだ全ステージの合計から決める
-	const ClearResultUI::Rank rank = ClearResultUI::CalculateRank(StageResult::destroyedTargetCount,StageResult::totalTargetCount,StageResult::maxCombo);
+	const StageResult& stageResult = gameContext_->stageResult;
+	const ClearResultUI::Rank rank = ClearResultUI::CalculateRank(stageResult.destroyedTargetCount,stageResult.totalTargetCount,stageResult.maxCombo);
 
 	// 結果を順に見せる表示(全ステージの合計と、決めたランクを渡す)
 	resultUI_ = std::make_unique<ClearResultUI>();
-	resultUI_->Initialize(spriteCommon_,StageResult::destroyedTargetCount,StageResult::totalTargetCount,StageResult::maxCombo,rank);
+	resultUI_->Initialize(spriteCommon_,stageResult.destroyedTargetCount,stageResult.totalTargetCount,stageResult.maxCombo,rank);
 
 	// タイトルへ戻るときの決定音
 	SoundManager::GetInstance()->SoundLoadFile(kDecideSePath);

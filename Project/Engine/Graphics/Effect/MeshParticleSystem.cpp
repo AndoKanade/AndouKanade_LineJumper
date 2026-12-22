@@ -12,6 +12,8 @@
 #include <cassert>
 #include <cstring>
 
+namespace Engine{
+
 using Microsoft::WRL::ComPtr;
 
 // =============================================================================
@@ -704,3 +706,5 @@ void MeshParticleSystem::Draw(const Camera& camera){
 		kind.model->DrawInstanced(kind.capacity);
 	}
 }
+
+} // namespace Engine

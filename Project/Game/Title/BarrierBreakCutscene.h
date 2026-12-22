@@ -93,5 +93,5 @@ private:
 	static constexpr float kBreakDelay = 0.2f;
 	// 壁を映す画のカメラの位置(台の上面の中央を原点にした、台の向きでの座標。x: 右、y: 上、z: 前)
 	// 台の真ん中に着地したプレイヤーより少し後ろ(通路側)の右上から、通路の壁と、その先の最後のステージのゲートを見る
-	static constexpr Vector3 kShotLocalPosition = {1.2f, 1.8f, -2.5f};
+	static constexpr Engine::Vector3 kShotLocalPosition = {1.2f, 1.8f, -2.5f};
 };

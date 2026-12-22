@@ -8,6 +8,8 @@
 #include <cmath>
 #include <string>
 
+using namespace Engine;
+
 namespace{
 	// 白(画像の色をそのまま出す)。α値だけ変えて使う
 	constexpr Vector4 kWhite = {1.0f, 1.0f, 1.0f, 1.0f};

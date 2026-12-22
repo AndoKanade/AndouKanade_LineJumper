@@ -1,6 +1,8 @@
 #include "Skeleton.h"
 #include "Logger.h"
 
+namespace Engine{
+
 // 初期化・構築処理
 
 void Skeleton::Create(const Node& rootNode){
@@ -85,3 +87,5 @@ void Skeleton::ApplyAnimation(const Animation& animation,float animationTime){
 		joint.localMatrix = MakeAffineMatrixQuaternion(joint.transform.scale,joint.transform.rotate,joint.transform.translate);
 	}
 }
+
+} // namespace Engine

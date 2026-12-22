@@ -1,7 +1,7 @@
 #include "RailEditor.h"
 #include "RailEditorInternal.h"
 #include "Obj3D.h"
-#include "Obj3dCommon.h"
+#include "Obj3DCommon.h"
 #include "ModelManager.h"
 #include "CameraManager.h"
 #include "Camera.h"
@@ -11,6 +11,7 @@
 
 // RailEditorのうち、見た目(制御点の目印・Edit中の曲線の管・Play中のレール本体の管・通った区間の塗り・鍵のレールの出し入れ)をまとめたファイル
 
+using namespace Engine;
 using namespace RailEditorInternal;
 
 namespace{

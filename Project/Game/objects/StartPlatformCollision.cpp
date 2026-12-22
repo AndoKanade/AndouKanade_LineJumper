@@ -1,4 +1,5 @@
 #include "StartPlatform.h"
+#include "StageProgress.h"
 #include "StartPlatformInternal.h"
 #include "objects/Player.h"
 #include <algorithm>
@@ -7,6 +8,7 @@
 
 // StartPlatformのうち、台の上の範囲の判定・台の外やゲートの先へ出ないための押し戻し・カメラのめり込み防止に使うレイ判定をまとめたファイル
 
+using namespace Engine;
 using namespace StartPlatformInternal;
 
 namespace{
@@ -73,7 +75,7 @@ int StartPlatform::FindGateArea(const Vector3& position) const{
 // ゲートの根元から見た、出ていく向きの距離と横の距離で判定する(ジャンプ中でも、ゲートの手前にいれば出す)
 bool StartPlatform::IsInFrontOfPlaySessionClosedGate(const Vector3& position) const{
 	for(int gateIndex = 0; gateIndex < kGateCount; ++gateIndex){
-		if(!StageInfo::IsClosedForPlaySession(gateIndex)){
+		if(!stageProgress_->IsClosedForPlaySession(gateIndex)){
 			continue;
 		}
 		const Gate& gate = gates_[gateIndex];

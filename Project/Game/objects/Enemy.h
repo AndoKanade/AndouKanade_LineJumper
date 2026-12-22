@@ -8,8 +8,10 @@
 #include <vector>
 
 // クラスの前方宣言
-class Obj3D;
-class Obj3dCommon;
+namespace Engine{
+	class Obj3D;
+	class Obj3dCommon;
+}
 class EnemyAttackState;
 class InkEffectManager;
 
@@ -34,14 +36,14 @@ public:
 	/// <param name="basePosition">往復移動の中心となるワールド座標</param>
 	/// <param name="patrolDirection">往復移動を行う方向(内部で正規化する)</param>
 	/// <param name="maxHp">体力の最大値(この値からのHPで開始する)</param>
-	void Initialize(Obj3dCommon* objCommon,const Vector3& basePosition,const Vector3& patrolDirection,int maxHp);
+	void Initialize(Engine::Obj3dCommon* objCommon,const Engine::Vector3& basePosition,const Engine::Vector3& patrolDirection,int maxHp);
 
 	/// <summary>
 	/// 更新処理
 	/// </summary>
 	/// <param name="playerPosition">プレイヤーのワールド座標(検知・向きの計算に使用)</param>
 	/// <param name="deltaTime">経過時間(秒)。0を渡すと移動せず表示更新のみ行う</param>
-	void Update(const Vector3& playerPosition,float deltaTime);
+	void Update(const Engine::Vector3& playerPosition,float deltaTime);
 
 	// 描画処理(撃破済みのときは本体を描画しない。発射済みの弾は残っていれば描画する)
 	void Draw();
@@ -63,9 +65,9 @@ public:
 
 	// 配置エディターからの編集内容を反映するための設定関数
 	// 往復移動の中心座標を設定する(現在の往復位置を保ったまま移動させる)
-	void SetBasePosition(const Vector3& basePosition);
+	void SetBasePosition(const Engine::Vector3& basePosition);
 	// 往復移動の方向を設定する(内部で正規化する)
-	void SetPatrolDirection(const Vector3& patrolDirection);
+	void SetPatrolDirection(const Engine::Vector3& patrolDirection);
 	// 体力の最大値を設定する(現在の体力が最大値を超える場合は最大値に合わせる)
 	void SetMaxHp(int maxHp);
 	// 撃った弾から垂れるインクの粒(軌跡)と、撃つ前の予備動作の光の粒を出す演出を設定する(設定しなければ出さない)
@@ -79,34 +81,34 @@ public:
 	/// </summary>
 	/// <param name="hasPower">枠の力が付いているか</param>
 	/// <param name="powerColor">付いている枠の色</param>
-	void SetPowerColor(bool hasPower,const Vector4& powerColor);
+	void SetPowerColor(bool hasPower,const Engine::Vector4& powerColor);
 
 	/// <summary>
 	/// 発射済みの弾とプレイヤーの当たり判定を行い、命中した弾を消滅させる
 	/// </summary>
 	/// <param name="playerSphere">プレイヤーのモデルから求めたワールド座標系の境界球</param>
 	/// <returns>このフレームでプレイヤーに命中した弾の数</returns>
-	int CheckHitToPlayer(const Model::BoundingSphere& playerSphere);
+	int CheckHitToPlayer(const Engine::Model::BoundingSphere& playerSphere);
 
 	// 発射済みで生存している弾の数を取得(デバッグ表示用)
 	int GetActiveBulletCount() const;
 
 	// 現在のワールド座標を取得(当たり判定・撃破演出の発生位置に使用)
-	const Vector3& GetPosition() const{ return position_; }
+	const Engine::Vector3& GetPosition() const{ return position_; }
 	// 生存しているかどうかを取得
 	bool IsAlive() const{ return isAlive_; }
 	// プレイヤーを検知しているかどうかを取得(デバッグ表示用)
 	bool IsDetectingPlayer() const{ return isDetectingPlayer_; }
 	// 当たり判定用に、モデルから求めたワールド座標系の境界球を取得(予備動作のふくらみ・当たったときのつぶれは含めない)
-	Model::BoundingSphere GetHitSphere() const;
+	Engine::Model::BoundingSphere GetHitSphere() const;
 
 private:
 	// 現在の攻撃の状態に発射を任せる(発射位置とプレイヤーへの向きはすべての攻撃で共通のため、ここで求めて渡す)
-	void FireCurrentAttack(const Vector3& playerPosition);
+	void FireCurrentAttack(const Engine::Vector3& playerPosition);
 	// 弾の発射位置(敵の胸の高さ)を取得する
-	Vector3 GetBulletSpawnPosition() const;
+	Engine::Vector3 GetBulletSpawnPosition() const;
 
-	std::unique_ptr<Obj3D> obj_; // 描画用の3Dオブジェクト
+	std::unique_ptr<Engine::Obj3D> obj_; // 描画用の3Dオブジェクト
 	// 撃つ前の予備動作の光の粒を出す演出(GameScene が持つものを借りる)
 	InkEffectManager* inkEffect_ = nullptr;
 	// 弾が当たったときに体を一瞬つぶして戻す変形
@@ -121,9 +123,9 @@ private:
 	// 現在の攻撃の状態(撃ち方と発射間隔を持つ。撃つたびに状態が決めた次の攻撃へ切り替える)
 	std::unique_ptr<EnemyAttackState> attackState_;
 
-	Vector3 basePosition_ = {0.0f, 0.0f, 0.0f};    // 往復移動の中心座標
-	Vector3 patrolDirection_ = {1.0f, 0.0f, 0.0f}; // 往復移動の方向(正規化済み)
-	Vector3 position_ = {0.0f, 0.0f, 0.0f};        // 現在のワールド座標
+	Engine::Vector3 basePosition_ = {0.0f, 0.0f, 0.0f};    // 往復移動の中心座標
+	Engine::Vector3 patrolDirection_ = {1.0f, 0.0f, 0.0f}; // 往復移動の方向(正規化済み)
+	Engine::Vector3 position_ = {0.0f, 0.0f, 0.0f};        // 現在のワールド座標
 
 	float patrolOffset_ = 0.0f; // 中心座標からのずれ(往復のたびに符号が反転する)
 	float patrolSign_ = 1.0f;   // 現在の進行向き(+1で正方向、-1で逆方向)
@@ -131,7 +133,7 @@ private:
 
 	// 枠の力が付いているか・付いている枠の色・点滅の経過時間(秒)
 	bool hasPower_ = false;
-	Vector4 powerColor_ = {1.0f, 1.0f, 1.0f, 1.0f};
+	Engine::Vector4 powerColor_ = {1.0f, 1.0f, 1.0f, 1.0f};
 	float powerPulseTimer_ = 0.0f;
 
 	bool isAlive_ = true;             // 生存フラグ(falseで撃破済み)
@@ -162,7 +164,7 @@ private:
 	// 予備動作で撃つ直前に体をふくらませる割合(0.25で、1.25 倍まで大きくする)
 	static constexpr float kTelegraphScaleRate = 0.25f;
 	// 予備動作で寄せる色(白)と、撃つ直前に白へ寄せる割合
-	static constexpr Vector4 kTelegraphColor = {1.0f, 1.0f, 1.0f, 1.0f};
+	static constexpr Engine::Vector4 kTelegraphColor = {1.0f, 1.0f, 1.0f, 1.0f};
 	static constexpr float kTelegraphColorRate = 0.8f;
 	// 予備動作の光の粒を出す間隔(秒。時間の刻みに関係なく同じ量になるよう、決まった間隔ごとに出す)
 	// 雑魚敵は何体も同時に撃つことがあるため、ボス(0.03秒)より間隔を空けて粒の数を抑える

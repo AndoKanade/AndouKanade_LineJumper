@@ -1,6 +1,8 @@
 #include "Camera.h"
 #include "WinAPI.h"
 
+namespace Engine{
+
 // コンストラクタ
 Camera::Camera()
 	: transform({
@@ -8,7 +10,7 @@ Camera::Camera()
 		{0.0f, 0.0f, 0.0f},   // rotate
 		{0.0f, 0.0f, -10.0f}  // translate (画面に映るように手前に引く)
 		})
-	,fov(1.0472f) // 視野角60度(望遠気味に見えていた0.45rad(約26度)から変更)
+	,fov(1.0472f) // 視野角60度(狭いと望遠気味に見えるため、広めにする)
 	,aspectRatio(float(WinAPI::kClientWidth) / float(WinAPI::kClientHeight))
 	,nearClip(0.1f)
 	,farClip(100.0f)
@@ -61,3 +63,5 @@ void Camera::Update(){
 		data->worldPosition = transform.translate;
 	}
 }
+
+} // namespace Engine

@@ -1,12 +1,11 @@
 #pragma once
 
-#include <array>
 #include <string>
 
 /// <summary>
 /// ステージの番号と、ステージごとのデータ(レール・的・敵)の置き場所
 /// スタート台の正面の辺がステージ1、右の辺がステージ2、左の辺がステージ3、後ろの辺が最後のステージ(ステージ1〜3をすべてクリアすると出られる)。
-/// シーンは切り替えのたびに作り直されるため、今のステージは StageResult と同じく static な値でシーンをまたいで残す。
+/// 変わらない値だけを持つ。今のステージ・クリアしたステージなど、プレイ中に変わる値は StageProgress に持つ。
 /// </summary>
 struct StageInfo{
 	// ステージの数(スタート台の4つの辺に1つずつ)
@@ -15,44 +14,6 @@ struct StageInfo{
 	static constexpr int kFinalStageIndex = kStageCount - 1;
 	// 中ボスのいるステージ(左の辺のステージ3。ゴールのレールでは、ゴールの的の代わりに中ボスが先を飛ぶ)
 	static constexpr int kMidBossStageIndex = 2;
-
-	// 今編集・プレイしているステージ(0始まり)
-	inline static int currentStageIndex = 0;
-	// ステージごとに、ゴールの的を壊してクリアしたか(並びはステージの番号と同じ。ゲームオーバーからのコンティニューでは残す)
-	inline static std::array<bool,kStageCount> clearedStages = {};
-
-	// プレイ会用の設定か(ボス戦の最後のステージだけを遊べないようにし、ステージ1〜3を遊べるようにする。それ以外の流れは設定していないときと同じ)
-	// GameScene が調整項目(GameScene グループの playSessionMode)の値を毎フレーム書き込む
-	inline static bool isPlaySessionMode = false;
-
-	// プレイ会用の設定で閉じているステージか(最後のステージだけ。ステージ1〜3をクリアして通路の壁が壊れた後も開けられない)
-	static bool IsClosedForPlaySession(int stageIndex){
-		return isPlaySessionMode && stageIndex == kFinalStageIndex;
-	}
-
-	// 最後のステージに出られるか(ほかのステージをすべてクリアしたか)
-	static bool IsFinalStageUnlocked(){
-		for(int i = 0; i < kFinalStageIndex; ++i){
-			if(!clearedStages[i]){
-				return false;
-			}
-		}
-		return true;
-	}
-
-	// 指定したステージを選べるか(最後のステージは、ほかのステージをすべてクリアするまで選べない。プレイ会用の設定では最後のステージは選べない)
-	static bool IsStageSelectable(int stageIndex){
-		if(!IsValidStageIndex(stageIndex)){
-			return false;
-		}
-		if(IsClosedForPlaySession(stageIndex)){
-			return false;
-		}
-		return stageIndex != kFinalStageIndex || IsFinalStageUnlocked();
-	}
-
-	// クリアしたステージをすべて忘れる(タイトルから新しく始めるときに呼ぶ)
-	static void ResetProgress(){ clearedStages.fill(false); }
 
 	// ステージの番号を、画面に出す番号(1始まり)に直す
 	static int ToStageNumber(int stageIndex){ return stageIndex + kStageNumberOffset; }

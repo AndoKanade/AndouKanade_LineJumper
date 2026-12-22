@@ -13,7 +13,7 @@ public:
 	GoalStampTransition();
 	~GoalStampTransition() override;
 
-	void Initialize(SpriteCommon* spriteCommon,Sprite* fadeSprite) override;
+	void Initialize(Engine::SpriteCommon* spriteCommon,Engine::Sprite* fadeSprite) override;
 	void Finalize() override;
 	float GetCoverDuration() const override{ return kStampCoverDuration; }
 	float GetRevealDuration() const override{ return kStampRevealDuration; }
@@ -22,15 +22,15 @@ public:
 
 private:
 	// 画面全体を覆うスプライト(SceneTransition が持つ。インクの色にして、最後に全面を塗るのに使う)
-	Sprite* fadeSprite_ = nullptr;
+	Engine::Sprite* fadeSprite_ = nullptr;
 	// GoalStamp の、画面を暗くする全面・押した衝撃で飛ぶしみ・中央から広がるしみ・「GOAL!」の文字
 	// (最後に全面を塗る色は fadeSprite_ に色を掛けて使う)
-	std::unique_ptr<Sprite> stampDimSprite_;
-	std::vector<std::unique_ptr<Sprite>> stampSplashSprites_;
-	std::unique_ptr<Sprite> stampSpreadSprite_;
-	std::unique_ptr<Sprite> stampTextSprite_;
+	std::unique_ptr<Engine::Sprite> stampDimSprite_;
+	std::vector<std::unique_ptr<Engine::Sprite>> stampSplashSprites_;
+	std::unique_ptr<Engine::Sprite> stampSpreadSprite_;
+	std::unique_ptr<Engine::Sprite> stampTextSprite_;
 	// 「GOAL!」の文字の、押しきったときの大きさ(画像の大きさに kStampTextScale を掛けたもの)
-	Vector2 stampTextBaseSize_ = {0.0f, 0.0f};
+	Engine::Vector2 stampTextBaseSize_ = {0.0f, 0.0f};
 
 	// GoalStamp の調整項目(押した衝撃で飛ぶしみの位置・大きさは GoalStampTransition.cpp の kStampSplashLayouts)
 	// 画面を覆いきる・戻しきるまでの時間(秒。文字を読ませるため覆う側を長めにする)

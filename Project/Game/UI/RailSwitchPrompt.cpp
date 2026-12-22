@@ -7,6 +7,8 @@
 #include <cmath>
 #include <string>
 
+using namespace Engine;
+
 namespace{
 	// tools/generate_rail_switch_prompt.py で生成した画像(左: A + SPACE、右: D + SPACE)
 	const std::string kPromptTextures[] = {

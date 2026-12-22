@@ -43,7 +43,7 @@ private:
 		if(!isActive_){
 			return 0.0f;
 		}
-		return kSquashAmount * (1.0f - Easing::EaseOutBack(timer_ / kDuration));
+		return kSquashAmount * (1.0f - Engine::Easing::EaseOutBack(timer_ / kDuration));
 	}
 
 	// 当たってからの経過時間(秒)

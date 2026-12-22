@@ -19,7 +19,7 @@ namespace GameSceneInternal{
 	inline constexpr const char* kDefaultCameraName = "default";
 
 	// レールに乗り込んで出発した瞬間のインクのしぶきを飛ばす向き(真上)
-	inline constexpr Vector3 kWorldUp = {0.0f, 1.0f, 0.0f};
+	inline constexpr Engine::Vector3 kWorldUp = {0.0f, 1.0f, 0.0f};
 
 	// 落下リスタート・クリア画面への切り替えの演出を保存する調整項目名(SceneTransition::Style の番号で保存する)
 	// GameScene はシーンが切り替わるたびに作り直されるため、ImGui で選んだ演出を調整項目に持たせて保存・保持する
@@ -35,20 +35,20 @@ namespace GameSceneInternal{
 	inline constexpr float kDefaultEnemyBulletDamage = 30.0f;
 	// 復活したときの、透明な体が元に戻る見せ方を保存する調整項目名(Model::RevealStyle の番号で保存する)と、初期値
 	inline constexpr const char* kRespawnRevealKey = "respawnRevealStyle";
-	inline constexpr Model::RevealStyle kDefaultRespawnRevealStyle = Model::RevealStyle::Stripes;
+	inline constexpr Engine::Model::RevealStyle kDefaultRespawnRevealStyle = Engine::Model::RevealStyle::Stripes;
 
 	// 調整項目に保存した番号から演出の種類を取得する
 	inline SceneTransition::Style GetTransitionStyle(const char* key){
-		return static_cast<SceneTransition::Style>(GlobalVariables::GetInstance()->GetIntValue(kGameSceneGroup,key));
+		return static_cast<SceneTransition::Style>(Engine::GlobalVariables::GetInstance()->GetIntValue(kGameSceneGroup,key));
 	}
 
 	// 調整項目に保存した番号から、復活したときの見せ方を取得する
-	inline Model::RevealStyle GetRespawnRevealStyle(){
-		return static_cast<Model::RevealStyle>(GlobalVariables::GetInstance()->GetIntValue(kGameSceneGroup,kRespawnRevealKey));
+	inline Engine::Model::RevealStyle GetRespawnRevealStyle(){
+		return static_cast<Engine::Model::RevealStyle>(Engine::GlobalVariables::GetInstance()->GetIntValue(kGameSceneGroup,kRespawnRevealKey));
 	}
 
 	// 調整項目に保存した番号から出発の演出の種類を取得する
 	inline DepartureStyle GetDepartureStyle(){
-		return static_cast<DepartureStyle>(GlobalVariables::GetInstance()->GetIntValue(kGameSceneGroup,kDepartureStyleKey));
+		return static_cast<DepartureStyle>(Engine::GlobalVariables::GetInstance()->GetIntValue(kGameSceneGroup,kDepartureStyleKey));
 	}
 }

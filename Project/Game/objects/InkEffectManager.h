@@ -9,7 +9,9 @@
 #include <vector>
 
 // 前方宣言
-class Obj3dCommon;
+namespace Engine{
+	class Obj3dCommon;
+}
 
 /// <summary>
 /// インクのしぶき・的の破片・撃破時の閃光・被弾の火花・ボスの予備動作の光の粒の演出
@@ -24,13 +26,13 @@ public:
 	/// しぶきの着地を調べる処理の型
 	/// 移動前の座標・移動後の座標・塗るインクの半径を受け取り、面に着いてインクを塗ったら true を返す
 	/// </summary>
-	using LandingHandler = std::function<bool(const Vector3& from,const Vector3& to,float inkRadius)>;
+	using LandingHandler = std::function<bool(const Engine::Vector3& from,const Engine::Vector3& to,float inkRadius)>;
 
 	InkEffectManager();
 	~InkEffectManager();
 
 	// 初期化処理(モデルの読み込みと、GPU のパーティクルの生成)
-	void Initialize(Obj3dCommon* objCommon);
+	void Initialize(Engine::Obj3dCommon* objCommon);
 
 	// 出ている演出をすべて消す
 	void Reset();
@@ -50,7 +52,7 @@ public:
 	/// </summary>
 	/// <param name="position">壊れた的の座標</param>
 	/// <param name="comboBeforeBreak">この的を壊す前までの連鎖数(連鎖と関係ない演出では0のままにして一番控えめな量で出す)</param>
-	void EmitTargetBreak(const Vector3& position,int comboBeforeBreak = 0);
+	void EmitTargetBreak(const Engine::Vector3& position,int comboBeforeBreak = 0);
 
 	/// <summary>
 	/// 指定した向きへ飛び散るインクのしぶき(弾を撃ったときの手元など)
@@ -58,14 +60,14 @@ public:
 	/// <param name="position">しぶきが出る座標</param>
 	/// <param name="direction">飛び散る向き(正規化済み)</param>
 	/// <param name="count">しぶきの数</param>
-	void EmitInkSplash(const Vector3& position,const Vector3& direction,int count);
+	void EmitInkSplash(const Engine::Vector3& position,const Engine::Vector3& direction,int count);
 
 	/// <summary>
 	/// レールを進んでいる間、足元から後ろへ飛ぶインクのしぶき(1回の呼び出しで1粒)
 	/// </summary>
 	/// <param name="position">足元の座標</param>
 	/// <param name="backward">進行方向の逆向き(正規化済み)</param>
-	void EmitRailTrail(const Vector3& position,const Vector3& backward);
+	void EmitRailTrail(const Engine::Vector3& position,const Engine::Vector3& backward);
 
 	/// <summary>
 	/// 出発の合図(足元やゲート)から、周り一面へ高く弧を描いて飛び散るインクのしぶき
@@ -73,28 +75,28 @@ public:
 	/// </summary>
 	/// <param name="position">しぶきが出る座標(足元)</param>
 	/// <param name="count">しぶきの数</param>
-	void EmitLaunchBurst(const Vector3& position,int count);
+	void EmitLaunchBurst(const Engine::Vector3& position,int count);
 
 	/// <summary>
 	/// 最後のミスで自機が敵のインク(ピンク)になって弾け飛ぶしぶきと閃光(やられ演出)
 	/// 全方向へ大きく飛び散らせる。しぶきは何かに着いても塗らない(スタート台をピンクに塗らないようにする)
 	/// </summary>
 	/// <param name="position">弾ける中心の座標(自機の体の中心)</param>
-	void EmitDefeatBurst(const Vector3& position);
+	void EmitDefeatBurst(const Engine::Vector3& position);
 
 	/// <summary>
 	/// ゴールの的を壊したときの演出(普通の的より大きな破片・多くのしぶき・大きな閃光)
 	/// ステージクリアの瞬間なので、普通の的よりはっきり派手にする
 	/// </summary>
 	/// <param name="position">壊れたゴールの的の座標</param>
-	void EmitGoalBreak(const Vector3& position);
+	void EmitGoalBreak(const Engine::Vector3& position);
 
 	/// <summary>
 	/// 雑魚敵を倒したときの演出(敵の体の色の破片・敵のインクのしぶき・閃光)
 	/// 的を壊したときより大きく速く飛び散らせ、体力のある相手を倒した手応えを見せる
 	/// </summary>
 	/// <param name="position">倒れた敵の体の中心</param>
-	void EmitEnemyBreak(const Vector3& position);
+	void EmitEnemyBreak(const Engine::Vector3& position);
 
 	/// <summary>
 	/// 鍵の的を壊したときに、壊れた的から出てくるレールの始点へ向かって飛ぶ光の粒の筋
@@ -102,21 +104,21 @@ public:
 	/// </summary>
 	/// <param name="from">壊れた鍵の的の座標</param>
 	/// <param name="to">出てくるレールの、管が伸び始める位置</param>
-	void EmitRailUnlockStreak(const Vector3& from,const Vector3& to);
+	void EmitRailUnlockStreak(const Engine::Vector3& from,const Engine::Vector3& to);
 
 	/// <summary>
 	/// 最後のステージへ続く通路の壁が壊れたときの演出(ゴールの的を壊したときと同じ大きさで、破片だけを壁の色にする)
 	/// </summary>
 	/// <param name="position">壁の中心の座標</param>
 	/// <param name="barrierColor">壁の色</param>
-	void EmitBarrierBreak(const Vector3& position,const Vector4& barrierColor);
+	void EmitBarrierBreak(const Engine::Vector3& position,const Engine::Vector4& barrierColor);
 
 	/// <summary>
 	/// 弾が当たったときの火花(敵・ゴールの的・ボスに当たったときと、プレイヤーが被弾したとき)
 	/// 四方へ速く飛び散り、重力で落ちながら空気抵抗で減速し、黄色から橙へ変わって小さくなりながら消える
 	/// </summary>
 	/// <param name="position">火花が出る中心の座標</param>
-	void EmitSpark(const Vector3& position);
+	void EmitSpark(const Engine::Vector3& position);
 
 	/// <summary>
 	/// 体力のある相手(ゴールの的・ボス)に弾が当たったときに、当たった面から跳ねるインクのしぶき
@@ -124,7 +126,7 @@ public:
 	/// </summary>
 	/// <param name="position">当たった面の座標</param>
 	/// <param name="direction">跳ねる向き(当たった面からプレイヤーの方。正規化済み)</param>
-	void EmitHitSplash(const Vector3& position,const Vector3& direction);
+	void EmitHitSplash(const Engine::Vector3& position,const Engine::Vector3& direction);
 
 	/// <summary>
 	/// ボスが弾を撃つ前の予備動作で、周りから体へ吸い込まれる光の粒
@@ -133,7 +135,7 @@ public:
 	/// <param name="center">ボスの体の中心</param>
 	/// <param name="bodyRadius">ボスの体の半径</param>
 	/// <param name="arriveTime">撃つまでの残り時間(秒)</param>
-	void EmitBossCharge(const Vector3& center,float bodyRadius,float arriveTime);
+	void EmitBossCharge(const Engine::Vector3& center,float bodyRadius,float arriveTime);
 
 	/// <summary>
 	/// 敵に枠の力が付いた瞬間に、敵の周りから体へ吸い込まれる光の粒と、その色の閃光・上へ噴き上がるしぶき
@@ -141,21 +143,21 @@ public:
 	/// </summary>
 	/// <param name="center">敵の体の中心</param>
 	/// <param name="color">敵に付いた枠の色</param>
-	void EmitPowerUp(const Vector3& center,const Vector4& color);
+	void EmitPowerUp(const Engine::Vector3& center,const Engine::Vector4& color);
 
 	/// <summary>
 	/// レール・スタート台へ着地したときに、足元から輪の形に広がるインクのしぶき
 	/// 水平方向へ等しい角度で広げ、少しだけ上へ跳ねさせる(着地を調べる処理を設定していれば、台に落ちたところにインクを塗る)
 	/// </summary>
 	/// <param name="position">足元の座標</param>
-	void EmitLandingRing(const Vector3& position);
+	void EmitLandingRing(const Engine::Vector3& position);
 
 	/// <summary>
 	/// 鍵の的を壊して出たレールの、伸びている管の先端から飛び散るインクのしぶき(管を伸ばしている間、毎フレーム呼ぶ)
 	/// </summary>
 	/// <param name="position">管の先端の座標</param>
 	/// <param name="color">しぶきの色(伸びているレールの管と同じ色にする)</param>
-	void EmitRailGrowSplash(const Vector3& position,const Vector4& color);
+	void EmitRailGrowSplash(const Engine::Vector3& position,const Engine::Vector4& color);
 
 	/// <summary>
 	/// 飛んでいる弾から垂れるインクの粒(弾の軌跡。弾ごとに決まった間隔で呼ぶ)
@@ -163,7 +165,7 @@ public:
 	/// </summary>
 	/// <param name="position">弾の座標</param>
 	/// <param name="color">弾の色(自分の弾は黄色、敵の弾はピンク)</param>
-	void EmitBulletTrail(const Vector3& position,const Vector4& color);
+	void EmitBulletTrail(const Engine::Vector3& position,const Engine::Vector4& color);
 
 	// 移動・回転・縮小・寿命の更新
 	void Update(float deltaTime);
@@ -184,16 +186,16 @@ private:
 	static constexpr size_t kKindCount = 5;
 
 	// 1つ出す(一番古いものから順に上書きする)
-	void Spawn(Kind kind,const MeshParticleSystem::SpawnDesc& desc);
+	void Spawn(Kind kind,const Engine::MeshParticleSystem::SpawnDesc& desc);
 
 	// 指定した範囲の乱数を返す
 	float RandomRange(float min,float max);
 
 	// 各軸が -1〜1 の乱数のベクトルを返す
-	Vector3 RandomVector();
+	Engine::Vector3 RandomVector();
 
 	// しぶき・破片・閃光を動かして描く GPU のパーティクル
-	std::unique_ptr<MeshParticleSystem> particles_;
+	std::unique_ptr<Engine::MeshParticleSystem> particles_;
 
 	// 飛び散り方のばらつきに使う乱数
 	std::mt19937 randomEngine_;

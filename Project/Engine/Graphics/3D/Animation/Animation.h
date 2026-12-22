@@ -5,6 +5,8 @@
 #include <string>
 #include <map>
 
+namespace Engine{
+
 // 構造体定義
 template <typename tValue>
 struct Keyframe{
@@ -68,3 +70,5 @@ private:
 
 // 外部関数
 Animation LoadAnimationFile(const std::string& directoryPath,const std::string& filename);
+
+} // namespace Engine

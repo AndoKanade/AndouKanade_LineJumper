@@ -26,18 +26,19 @@
 
 ```
 Game/
-├── systems/   シーンの生成・切り替えの仕組み
+├── systems/   シーンの生成・切り替えの仕組みと、シーンをまたいで残す値（GameContext）
 │   └── transition/  画面を覆う演出（SceneTransition）の見た目（1 種類 1 クラス）
 ├── scenes/    GameScene（本編）、ClearScene、GameOverScene
 ├── Title/     GameScene 内で動くステージ開始演出（タイトル → 回り込み → スタート台で準備 → 出発ゲート → レールへ乗り込む）と、クリア後にスタート台へ戻る大ジャンプ（ReturnJump）
 │   └── Departure/  スタート台からレールへ移るときの出発の演出（1 種類 1 クラス）
-├── objects/   Player / PlayerBulletManager / TargetManager / GoalTarget / Boss / MidBoss / Enemy / EnemyManager / EnemyBulletPool / Ground / Sun / StartPlatform / InkEffectManager / ComboCounter / StageResult / StageInfo
+├── objects/   Player / PlayerBulletManager / TargetManager / GoalTarget / Boss / MidBoss / Enemy / EnemyManager / EnemyBulletPool / Ground / Sun / StartPlatform / InkEffectManager / ComboCounter / StageResult / StageInfo / StageProgress / ContinuePoint
 ├── Camera/    RailCamera（プレイ用カメラ）/ DebugTopCamera（俯瞰デバッグカメラ）/ ScreenImpact（ヒットストップ・画面の揺れ）/ CameraPose（演出のカメラの補間）
 ├── UI/        Reticle（画面中央のレティクル）/ StageHUD（残機・的の数・連鎖数）/ StageClearUI（「STAGE CLEAR!」）/ BossHpGauge（ボスの体力ゲージ）/ SpeedLines（スピード線）/ DamageInkEffect（体力を画面の縁のインクで表現）/ HelpOverlay（H キーで開く操作説明）
 └── Editor/    RailEditor / TargetEditor / EnemyEditor（Editモード中の配置ツール）/ EditHistory・EditorDocumentManager（Undo/Redo と保存の管理）/ EditorPicking（Scene ビューでのマウス選択）
 ```
 
 - 処理の多いクラス（GameScene・RailEditor・TargetEditor・StartPlatform）は、ヘッダーは 1 つのまま、`.cpp` を役割ごとのファイルに分けている（`クラス名` + 役割の名前。例: `RailEditorDraw.cpp`）。どのファイルに何があるかは各クラスの項目の表を参照。分けたファイルだけで共有する定数・関数は `クラス名Internal.h` に置き、ほかのクラスからは読み込まない。
+- エンジン側（`Engine/`）のクラス・関数は `namespace Engine` に入っている。`Game/` のヘッダーでは `Engine::` を付けて書き、`.cpp` では `using namespace Engine;` を使う。この仕様書では `Engine::` を省いて書く。
 
 ### シーンの流れ
 
@@ -78,8 +79,19 @@ Game/
 | `Update()` | 純粋仮想。毎フレームの更新 |
 | `Draw()` | 純粋仮想。毎フレームの描画 |
 | `SetSceneManager(SceneManager*)` | シーン遷移を依頼するための SceneManager を受け取る |
+| `SetGameContext(GameContext*)` | シーンをまたいで残す値（GameContext）を受け取る |
 
-- 派生クラスは `sceneManager_`（protected）を使って `ChangeScene()` を呼べる。
+- 派生クラスは `sceneManager_`（protected）を使って `ChangeScene()` を呼べる。シーンをまたいで残す値は `gameContext_`（protected）で読み書きする。
+
+### GameContext（`systems/GameContext.h`）
+
+シーンをまたいで残す値をまとめた構造体。SceneManager が 1 つだけ持ち、シーンを作り直すたびに `SetGameContext()` で渡す。
+
+| 値 | 内容 |
+| --- | --- |
+| `stageProgress` | ステージの進み具合（StageProgress） |
+| `stageResult` | クリア画面へ渡すプレイの結果（StageResult） |
+| `continuePoint` | コンティニューで再開する位置（ContinuePoint） |
 
 ### AbstractSceneFactory（`systems/AbstractSceneFactory.h`）
 
@@ -108,11 +120,11 @@ Game/
 | `ChangeScene(const std::string&, SceneTransition::Style)` | 指定した演出（省略時は `Fade`）で暗転を始め、画面を覆い終わったら次のシーンを予約する。実際の切り替えはその直後の `Update()` の冒頭。最初のシーンだけは暗転せずに切り替える。暗転中に呼ばれたら無視する |
 | `StartTransition(std::function<void()>)` | シーンを切り替えずに暗転だけを行い、画面を覆い終わった瞬間に渡された処理を1回呼ぶ（落下リスタート用） |
 | `IsTransitioning()` | 暗転中なら true。GameScene はこれを見て入力・ゲームの進行を止める |
-| `Update()` | 予約があれば「旧シーンの Finalize → 新シーンの生成 → SetSceneManager → Initialize」を行ってから、現在のシーンを更新する |
+| `Update()` | 予約があれば「旧シーンの Finalize → 新シーンの生成 → SetSceneManager → SetGameContext → Initialize」を行ってから、現在のシーンを更新する |
 | `Draw()` | 現在のシーンを描画する |
 | `Finalize()` | 現在のシーンを終了・解放する |
 
-- 切り替えのたびにシーンは破棄・再生成されるため、シーンをまたいで状態は残らない。
+- 切り替えのたびにシーンは破棄・再生成されるため、シーンをまたいで残す値は、SceneManager が持つ `GameContext` に入れる。
 - `Update()` では暗転を進めてから、シーンの切り替え予約の処理とシーンの更新を行う。`Draw()` ではシーンの描画の後に暗転を重ねる。
 
 ### SceneTransition（`systems/SceneTransition.h/.cpp`、`systems/transition/`）
@@ -163,7 +175,7 @@ Game/
 | ファイル | 内容 |
 | --- | --- |
 | `GameScene.cpp` | シーンの骨組み。`Initialize()` / `Finalize()` / `Update()`（更新の入口）/ `UpdateCursorVisibility()` / `UpdateSceneDistanceFade()` / `Draw()` |
-| `GameSceneGameplay.cpp` | プレイ中の毎フレームのゲーム処理。`UpdateGameplay()` / `UpdateRailSwitchSlow()` |
+| `GameSceneGameplay.cpp` | プレイ中の毎フレームのゲーム処理。`UpdateGameplay()` と、そこから順番に呼ぶ各段階の関数（`UpdatePlayModeChange()` / `UpdateStartSequence()` / `UpdateRailRiding()` / `UpdatePlayCamera()` / `UpdateCutscenes()` / `UpdateEnemies()` / `UpdatePlayerMovement()` / `UpdateShooting()` / `UpdateTargets()` / `UpdateGoalAndMidBoss()` / `UpdateBoss()` / `UpdateHud()` など）、`UpdateRailSwitchSlow()` |
 | `GameSceneFlow.cpp` | ゲームの流れ。始め直し（`ResetPlayState()` / `StartPlaySequence()` / `StartFromContinuePoint()` / `BoardAtPlayStartPoint()`）・チェックポイント（`UpdateCheckpoint()` / `RespawnAtCheckpoint()`）・ミスと残機（`RestartAfterMiss()` / `LoseLife()` / `StartDefeat()` / `UpdateDefeat()`）・鍵のレールとステージの切り替え（`ApplyRailLocks()` / `SwitchStage()` / `ResetOtherStageRailLocks()`）・出発と帰還（`MakeDepartureContext()` / `PlayBoardedEffects()` / `RestartFromReturnJump()` / `PlayReturnLandEffects()` / `PlayBarrierBreakEffects()`）・クリア（`StartStageClear()` / `UpdateStageClear()` / `WriteStageResult()`）・ボス戦（`StartBossDefeat()` / `UpdateBossDefeat()` / `StartBossPhaseChange()` / `UpdateBossRingAttack()`） |
 | `GameSceneDebugUI.cpp` | ImGui のデバッグ用の画面。`ShowStatusWindow()` / `ShowEditorPanels()` / `ShowEditorSelector()` / `ShowDebugPanelContents()` |
 | `GameSceneInternal.h` | 上の 4 つのファイルで共通して使う定数（調整項目のグループ名・項目名など）と、調整項目から演出の種類を取得する関数（`GameSceneInternal` 名前空間） |
@@ -226,7 +238,7 @@ Game/
    4. `Player::UpdateRailProgress()` でレールを進め、`Player::UpdateBasePose()` で基準位置・基準向きを求める。
    5. `RailCamera::Update()` でカメラをプレイヤーの後ろ上に置き、照準の入力を反映する（スタート台の上を動ける間も照準を動かせる）。地面の高さとスタート台を渡し、カメラがめり込まないようにする。
    6. 状態確認用のデバッグウィンドウ（`ShowStatusWindow()`）。
-   7. `Player::UpdateTransform()` でプレイヤーをレールの上に立たせ、照準の方向へ向ける。出発の演出中は `DepartureDirector::Update()`、大ジャンプの最中は `ReturnJump::Update()` でプレイヤーの表示を上書きする。大ジャンプで跳び上がった瞬間（`ConsumeLaunched()`）にプレイヤーをスタート台の上へ移して照準を戻し、「STAGE CLEAR!」を出す。着地した瞬間（`ConsumeLanded()`）に今のステージをクリアしたことにし（`StageInfo::clearedStages`）、最後のステージなら `StartStageClear()`、それ以外は `RestartFromReturnJump()` を呼ぶ。出発ゲートを開け始めた瞬間（`StartSequence::IsGateOpenTriggered()`）に、開けたゲートのステージへ `SwitchStage()` で切り替える。カメラは「タイトル・回り込み（StartSequence）→ 出発の演出 → 大ジャンプ → ゲートを映すカメラ」の優先順で上書きし、最後に画面の揺れを足す。
+   7. `Player::UpdateTransform()` でプレイヤーをレールの上に立たせ、照準の方向へ向ける。出発の演出中は `DepartureDirector::Update()`、大ジャンプの最中は `ReturnJump::Update()` でプレイヤーの表示を上書きする。大ジャンプで跳び上がった瞬間（`ConsumeLaunched()`）にプレイヤーをスタート台の上へ移して照準を戻し、「STAGE CLEAR!」を出す。着地した瞬間（`ConsumeLanded()`）に今のステージをクリアしたことにし（`StageProgress::clearedStages`）、最後のステージなら `StartStageClear()`、それ以外は `RestartFromReturnJump()` を呼ぶ。出発ゲートを開け始めた瞬間（`StartSequence::IsGateOpenTriggered()`）に、開けたゲートのステージへ `SwitchStage()` で切り替える。カメラは「タイトル・回り込み（StartSequence）→ 出発の演出 → 大ジャンプ → ゲートを映すカメラ」の優先順で上書きし、最後に画面の揺れを足す。
    8. 敵の更新、敵弾とプレイヤーの当たり判定、ゲームオーバー判定。
    9. `Player::UpdateMovement()` でジャンプ・WASD 移動・着地判定を行う。地面まで落ちたら、プレイ中なら `LoseLife()`、出発前のスタート台の上なら `RestartAfterMiss()` を呼ぶ。`isPlayerMovable` の間も同じく動かす。出発台を使う演出なら、出発台の手前の線を越えたら演出を始める。歩いてレールへ乗ったとき・出発の演出がレールへ乗せ終えたときは `StartSequence::NotifyBoarded()` を呼び、`PlayBoardedEffects()` で足元から輪・インクのしぶき・インクの跡を出す。
    10. 射撃（手元からインクのしぶきも出す。プレイ中はインクを使う。スタート台の上では的・敵に当たらない試し撃ち）、サブウェポン（Q）の発射、インクタンクの戻り、弾の移動、的・敵と弾の当たり判定、サブウェポンの弾の着弾、壊れた的ごとの演出と連鎖数の加算、ゴールの的の並走と当たり判定・クリア判定、弾の行列の更新、レティクルの色の更新。
@@ -247,7 +259,7 @@ Game/
 | 落下リスタート | どのレールにも乗れずに地面の高さまで落ちたら暗転（`SceneManager::StartTransition()`）を始め、画面を覆っている間に `ResetPlayState()` を呼ぶ（`RestartAfterMiss()`）。開始演出は挟まない。チェックポイントを通っていれば、続けて `RespawnAtCheckpoint()` でそこから始め直す。プレイ中に落ちたときは残機を 1 つ減らす（出発前にスタート台から落ちたときは減らさない） |
 | 残機 | 最大 3（`kMaxLives`）。落下・体力 0 で 1 つ減り（`LoseLife()`）、残っていれば落下リスタートと同じ暗転でやり直す（体力は満タンに戻る）。0 になったら、そのときのボスの形態を `ContinuePoint::bossPhase` に書き込み、やられ演出のあと GAMEOVER へ移る。`ResetPlayState()` では戻さず、Play に入ったとき（コンティニューを含む）と R キーのやり直しで満タンに戻す |
 | チェックポイント | レールを進んでいる間に、チェックポイントにした制御点（`isCheckpoint`）を通ったら、レールと制御点・その時点の的ごとの生存状態を覚える（`UpdateCheckpoint()`）。落ちたらその制御点の位置からレールに乗せ、的を覚えた状態に戻す（チェックポイントより前に壊した的は壊れたまま、後の的は復活する）。体力・敵・今の連鎖数・レールの塗りは最初の状態に戻り、最大連鎖数はそれまでの記録を残す（チェックポイントを通っていなければ 0 に戻る）。Play に入り直したときと R キーのやり直しでは忘れる。「Start From Selected Point」で始めたときは、始めた制御点より手前のチェックポイントは通ったものとしない |
-| ステージ選択 | スタート台の真ん中から始まり、行きたいステージのゲートの前の目印で SPACE を押すと、そのゲートが開き、`SwitchStage()` でそのステージのレール・的・敵に切り替わる（ゲートの番号とステージの番号は同じ）。最後のステージのゲートは、ステージ1〜3をすべてクリアするまで開けられない。クリアしたステージは `StageInfo::clearedStages` に残り、Play に入ったとき（コンティニューを除く）と R キーのやり直しで忘れる |
+| ステージ選択 | スタート台の真ん中から始まり、行きたいステージのゲートの前の目印で SPACE を押すと、そのゲートが開き、`SwitchStage()` でそのステージのレール・的・敵に切り替わる（ゲートの番号とステージの番号は同じ）。最後のステージのゲートは、ステージ1〜3をすべてクリアするまで開けられない。クリアしたステージは `StageProgress::clearedStages` に残り、Play に入ったとき（コンティニューを除く）と R キーのやり直しで忘れる |
 | ゴールの的 | ゴールのレール（Rail Editor の「Goal Rail」を ON にしたレール。ステージ1は Rail 5）に乗ると、ゴールの的（GoalTarget）が現れてプレイヤーの先を並走する。ゴールのレールは終点でレールから外れず止まるため、壊すまで撃ち続けられる（ほかのレールの終点ではレールから外れて落ちる） |
 | 中ボス | ステージ3（`StageInfo::kMidBossStageIndex`）では、ゴールのレールに乗ってもゴールの的を出さず、代わりに中ボス（MidBoss）が現れて先を飛びながら撃ってくる。現れた瞬間に「撃ちまくれ!!!」を出し、体力はボスの体力ゲージ（1形態目の色）に出す。中ボスの弾のダメージ・攻撃の速さには、雑魚敵と同じく敵に付いた枠の力が効き、敵に力が付いた瞬間は中ボスにも力が吸い込まれる演出を出して、敵の側のカットインを出す。倒したらゴールの的を壊したときと同じ流れ（大きな破片・ヒットストップ・大ジャンプ）でクリアにする。落ちてやり直したときは体力満タンの出ていない状態に戻す |
 | ボス戦 | 最後のステージ（ステージ4）では、ゲートからのレールの終点で輪（ループするレール）へ自動で飛び移り、輪の中心のボス（Boss）の周りを回りながら撃つ。輪に乗った瞬間に照準がボスへ向く（`RailCamera::TurnAimToward()`）。輪に乗っている間だけボスが攻撃する。輪に乗っている間は、ゲートからのレールを出ていない状態（点線）にする。ボスを倒すと、体が震えて小さな破片を出し続け、1.2 秒後に大きく弾けて消えて「STAGE CLEAR!」を出し、倒してから 3.4 秒後に結果を書き込んでクリア画面へ移る。残機を減らしてやり直すときはボスの体力を残し（弾は消す）、Play に入り直したとき・R キー・Edit へ戻ったときに1形態目の満タンへ戻す |
@@ -271,12 +283,12 @@ Game/
 | `ApplyRailLocks(isInstant)` | 鍵の的が残っているレールを TargetManager から求め、RailEditor に渡す。最後のステージでは、2形態目で現れる輪（`Boss::GetPhase2RailIndex()`）を2形態目に変わるまで出さず、輪に乗っている間はループしないレール（ゲートからのレール）を出ていない状態にする。毎フレームは的の判定の後に演出つきで、`ResetPlayState()` と `RespawnAtCheckpoint()` ではすぐに反映する。出ているかは的の状態から毎回求めるため、チェックポイントで的を戻すとレールも戻る |
 | `MakeDepartureContext()` | 出発の演出が動かす・参照するもの（DepartureContext）をまとめる |
 | `PlayBoardedEffects(position)` | レールに乗って「GO!」を出す瞬間の演出（輪・しぶき・インクの跡）。大ジャンプでスタート台に着地したときにも使う |
-| `SwitchStage(stageIndex)` | 編集・プレイするステージを切り替える。`StageInfo::currentStageIndex` に書き込み、レール・的・敵のエディターを同じステージに切り替え、通ったチェックポイントを忘れ、レールの出方を戻す。Edit 中は Rail Editor の Stage の一覧、Play 中は出発ゲートを開け始めた瞬間に呼ぶ |
+| `SwitchStage(stageIndex)` | 編集・プレイするステージを切り替える。`StageProgress::currentStageIndex` に書き込み、レール・的・敵のエディターを同じステージに切り替え、通ったチェックポイントを忘れ、レールの出方を戻す。Edit 中は Rail Editor の Stage の一覧、Play 中は出発ゲートを開け始めた瞬間に呼ぶ |
 | `StartBossDefeat()` / `UpdateBossDefeat()` | ボスを倒した瞬間に、最後のステージをクリアしたことにしてクリア画面へ移るのを待ち始める / 体が消えるまで、体を震わせて小さな破片を出し続け、`kBossDefeatVanishTime` で大きく弾けさせて「STAGE CLEAR!」を出す |
 | `StartBossPhaseChange()` | ボスが2形態目に変わり始めた瞬間の演出（破片・ヒットストップ・揺れ・放射ブラー・1 秒のスロー・「まだ終わらない!!」）。内側の輪は `ApplyRailLocks()` がボスの形態を見て出す |
 | `UpdateBossRingAttack(isOnBossLoop, deltaTime)` | ボスの輪を塗り返す攻撃を、輪の色（`RailEditor::SetRailTint()`）・塗られた輪に乗っている間のダメージ（`Player::TakeContinuousDamage()`）・飛び移り方の案内に反映する。案内は、今回のプレイで輪から輪へ飛び移ったことが無い間だけ、予告が始まるたびに出す |
 | `RestartFromReturnJump(landedPos)` | 最後のステージ以外で、大ジャンプでスタート台に着地したときに、チェックポイントを忘れ、残機を満タンにし、`ResetPlayState()` で全部を戻してから `StartSequence::StartFromStandby()` でスタート台の上を動ける段階から始める。最後に着地の演出（輪・しぶき・インクの跡・ヒットストップ・揺れ・放射ブラー）を出す |
-| `UpdateGameplay()` | レール進行・カメラ・プレイヤー・敵・弾・的・勝敗判定を、決まった順番で呼び出す |
+| `UpdateGameplay()` | レール進行・カメラ・プレイヤー・敵・弾・的・勝敗判定の各段階の関数を、決まった順番で呼び出す。段階の間で受け渡す値は、1フレームの間だけの `GameplayFrame` に入れる |
 | `UpdateCursorVisibility(isPlayMode)` | Edit 中はカーソルを常に表示し、Play 中は TAB で表示を切り替える |
 | `ShowStatusWindow()` | 「Rail Branch Debug」ウィンドウを表示する（ImGui がある構成のみ） |
 | `ShowEditorPanels()` | 「Editors」（`ShowEditorSelector()`）と、選ばれていれば「GameScene Debug」（`ShowDebugPanelContents()`）・「PostProcess Settings」を表示する（ImGui がある構成のみ） |
@@ -347,7 +359,7 @@ Game/
 
 ### ContinuePoint（`objects/ContinuePoint.h`）
 
-ゲームオーバー画面でコンティニューを選んだときに再開する位置。シーンは切り替えのたびに作り直されるため、`StageResult` と同じく static な値でシーンをまたいで渡す。
+ゲームオーバー画面でコンティニューを選んだときに再開する位置。シーンは切り替えのたびに作り直されるため、`StageResult` と同じく `GameContext` に入れてシーンをまたいで渡す。
 
 | 値 | 書き込む | 読み出す |
 | --- | --- | --- |
@@ -784,7 +796,7 @@ Edit モードの Global Variables パネル、または `resource/GlobalVariabl
 
 | 関数 | 内容 |
 | --- | --- |
-| `Initialize(Obj3dCommon*, paramGroup)` | 調整項目 `aimHitAngle` の登録、TargetEditor の生成（全ステージの配置を読み込む） |
+| `Initialize(Obj3dCommon*, paramGroup, initialStageIndex)` | 調整項目 `aimHitAngle` の登録、TargetEditor の生成（全ステージの配置を読み込む） |
 | `UpdateEditor()` | TargetEditor を更新し、個数・座標を的のリストに反映する。個数が変わったときだけ生成・削除する |
 | `SetStageIndex(stageIndex)` | TargetEditor を指定のステージに切り替え、的のリストをそのステージの配置にして、すべて復活させる |
 | `Update(cameraPosition, cameraForward, muzzlePosition, bullets, deltaTime)` | 照準判定・弾との当たり判定・行列の更新。`muzzlePosition`（手元）と弾の射程で、弾の届く距離にあるかを測る。いずれかの的を狙えていれば true を返す |
@@ -867,7 +879,7 @@ Edit モードの Global Variables パネル、または `resource/GlobalVariabl
 
 #### GlobalVariables の調整項目（グループ `Boss`）
 
-`resource/GlobalVariables/Boss.json` に保存される（Global Variables パネルで Save するとできる）。
+`resource/GlobalVariables/Boss.json` に保存される（Global Variables パネルの Save で上書きする）。
 
 | キー | 初期値 | 内容 |
 | --- | --- | --- |
@@ -912,7 +924,7 @@ Edit モードの Global Variables パネル、または `resource/GlobalVariabl
 
 #### GlobalVariables の調整項目（グループ `MidBoss`）
 
-`resource/GlobalVariables/MidBoss.json` に保存される（Global Variables パネルで Save するとできる）。
+`resource/GlobalVariables/MidBoss.json` に保存される（Global Variables パネルの Save で上書きする）。
 
 | キー | 初期値 | 内容 |
 | --- | --- | --- |
@@ -944,7 +956,7 @@ Edit モードの Global Variables パネル、または `resource/GlobalVariabl
 
 | 関数 | 内容 |
 | --- | --- |
-| `Initialize(Obj3dCommon*)` | EnemyEditor の生成（全ステージの配置を読み込む） |
+| `Initialize(Obj3dCommon*, initialStageIndex)` | EnemyEditor の生成（全ステージの配置を読み込む） |
 | `UpdateEditor()` | EnemyEditor を更新し、座標・往復方向・体力を敵のリストに反映する。体数が変わったときだけ生成・削除する |
 | `SetStageIndex(stageIndex)` | EnemyEditor を指定のステージに切り替え、敵のリストをそのステージの配置にして、すべて初期状態に戻す |
 | `Update(playerPosition, deltaTime)` | 全ての敵を更新する |
@@ -1020,7 +1032,7 @@ Edit モードの Global Variables パネル、または `resource/GlobalVariabl
 
 | 関数 | 内容 |
 | --- | --- |
-| `Initialize(Obj3dCommon*)` | 台・ゲート・目印・輪・看板のモデルの生成と、決まった位置への配置 |
+| `Initialize(Obj3dCommon*, const StageProgress*)` | 台・ゲート・目印・輪・看板のモデルの生成と、決まった位置への配置 |
 | `ResetGate()` / `BeginOpenGate(gateIndex)` / `IsGateOpened()` | ゲートをすべて閉じる（選んでいるゲートは今のステージのゲートに戻す）/ 指定したゲートを開け始める / 開ききったか |
 | `GetSelectedGateIndex()` | 開けている（最後に開けた）ゲートの番号 |
 | `GetRailStartPosition(gateIndex)` / `GetGateDirection(gateIndex)` | そのゲートの先のステージの、レールの始点を置く位置 / ゲートから出ていく向き |
@@ -1083,16 +1095,24 @@ Edit モードの Global Variables パネル、または `resource/GlobalVariabl
 | 項目 | 内容 |
 | --- | --- |
 | `kStageCount` / `kFinalStageIndex` / `kMidBossStageIndex` | ステージの数（4）/ 最後のステージの番号（3）/ 中ボスのいるステージの番号（2。ステージ3） |
-| `currentStageIndex` | 今編集・プレイしているステージ（0 始まり）。シーンが作り直されても残る |
 | `GetStageDirectory(stageIndex)` | `resource/stage/stage1/` などのフォルダ |
 | `GetStageLabel(stageIndex)` | エディターの一覧に出す名前（`Stage 1 (Front)` など） |
 | `ToStageNumber(stageIndex)` / `IsValidStageIndex(stageIndex)` | 画面に出す 1 始まりの番号 / 範囲内か |
-| `clearedStages` / `IsFinalStageUnlocked()` / `IsStageSelectable(stageIndex)` / `ResetProgress()` | ステージごとにクリアしたか（シーンをまたいで残る）/ 最後のステージに出られるか / そのステージのゲートを開けられるか（プレイ会用の設定ではステージ1だけ）/ クリアしたステージを忘れる |
-| `isPlaySessionMode` / `kPlaySessionStageIndex` / `IsClosedForPlaySession(stageIndex)` | プレイ会用の設定か（GameScene が調整項目 `playSessionMode` を毎フレーム書き込む）/ プレイ会用の設定で遊べるステージ（正面のステージ1。2026-11-24 にステージ3から戻した）/ プレイ会用の設定で閉じている右・左のステージ（ステージ2・3）か（最後のステージは通路の壁で閉じているため含めない）。クリアしたときの流れは、設定していないときと同じ |
+
+### StageProgress（`objects/StageProgress.h`）
+
+ステージの進み具合（ヘッダーオンリー）。`GameContext` に入れてシーンをまたいで残す。
+
+| 項目 | 内容 |
+| --- | --- |
+| `currentStageIndex` | 今編集・プレイしているステージ（0 始まり） |
+| `clearedStages` / `Reset()` | ステージごとにクリアしたか / クリアしたステージを忘れる |
+| `IsFinalStageUnlocked()` / `IsStageSelectable(stageIndex)` | 最後のステージに出られるか / そのステージのゲートを開けられるか |
+| `isPlaySessionMode` / `IsClosedForPlaySession(stageIndex)` | プレイ会用の設定か（GameScene が調整項目 `playSessionMode` を毎フレーム書き込む）/ プレイ会用の設定で閉じているステージか（最後のステージだけ）。クリアしたときの流れは、設定していないときと同じ |
 
 ### StageResult（`objects/StageResult.h`）
 
-クリア画面へ渡すプレイの結果（壊した的の数・的の総数・最大連鎖数）。シーンは切り替えのたびに作り直されるため、GameScene がクリア直前（ボスを倒して CLEAR へ移る直前）に書き込み、ClearScene が読み出す。最後のステージには的を置いていないため、今は的の数は 0 になる。
+クリア画面へ渡すプレイの結果（壊した的の数・的の総数・最大連鎖数）。シーンは切り替えのたびに作り直されるため、`GameContext` に入れてシーンをまたいで残し、GameScene がクリア直前（ボスを倒して CLEAR へ移る直前）に書き込み、ClearScene が読み出す。最後のステージには的を置いていないため、今は的の数は 0 になる。
 
 ---
 
@@ -1261,7 +1281,7 @@ Edit モードの Global Variables パネル、または `resource/GlobalVariabl
 
 ### StageLockedNotice（`UI/StageLockedNotice.h/.cpp`）
 
-プレイ会用の設定（`StageInfo::isPlaySessionMode`）のときに、閉じている右・左のゲート（ステージ2・3）の前（ゲートの幅の中で、ゲートから手前へ 1.5 以内。`StartPlatform::IsInFrontOfPlaySessionClosedGate()`）に来たら出す「いまは遊べないよ!!」の画像（`UI/stageLocked.png`、`tools/generate_stage_locked_notice.py` で生成）。来た瞬間に 1.4 倍から 0.25 秒で弾むように縮んで出し（`EaseOutBack`）、離れたら 0.25 秒で薄くなって消える。画面の上から 3 割の高さに、832 × 260 で出す。
+プレイ会用の設定（`StageProgress::isPlaySessionMode`）のときに、閉じている右・左のゲート（ステージ2・3）の前（ゲートの幅の中で、ゲートから手前へ 1.5 以内。`StartPlatform::IsInFrontOfPlaySessionClosedGate()`）に来たら出す「いまは遊べないよ!!」の画像（`UI/stageLocked.png`、`tools/generate_stage_locked_notice.py` で生成）。来た瞬間に 1.4 倍から 0.25 秒で弾むように縮んで出し（`EaseOutBack`）、離れたら 0.25 秒で薄くなって消える。画面の上から 3 割の高さに、832 × 260 で出す。
 
 | 関数 | 内容 |
 | --- | --- |
@@ -1370,7 +1390,7 @@ H キーで開閉する操作説明。操作方法と画面の流れ（どうす
 - 3 つとも、全ステージ（`StageInfo::kStageCount` = 4）のデータを読み込んで持つ。編集・プレイしているステージのデータだけを今までどおりの配列（`rails_` / `targets_` / `enemies_`）に置き、ほかのステージの分は預けておく配列（`storedStageRails_` など）に入れる。`SetStageIndex()` で中身を入れ替えるので、ほかの処理は今のステージのデータだけを見ればよい。
 - 編集履歴・未保存の判定・`unsavedStash_` は全ステージ分をまとめて持つ。Save / Load も全ステージまとめて行う。Ctrl+Z で、ほかのステージで行った編集も戻る。
 - ステージは Rail Editor の一番上で選ぶ。選ぶと `RailEditor::ConsumeStageChangeRequest()` で GameScene に伝わり、`GameScene::SwitchStage()` が 3 つのエディター（TargetManager・EnemyManager 経由）を同じステージに切り替える。
-- 起動時・シーンの作り直し時は、`StageInfo::currentStageIndex`（シーンをまたいで残る）のステージから始める。
+- 起動時・シーンの作り直し時は、`StageProgress::currentStageIndex`（シーンをまたいで残る。GameScene が `Initialize()` の引数で渡す）のステージから始める。
 
 ### RailEditor（`Editor/RailEditor.h`、`Editor/RailEditor*.cpp`）
 
@@ -1537,8 +1557,8 @@ Scene ビュー上のマウス位置から画面奥へ伸びるレイを求め�
 | `resource/stage/stageN/target.json` | TargetEditor | ステージごとの的の座標・壊すと出るレール | 同上 |
 | `resource/stage/stageN/enemy.json` | EnemyEditor | ステージごとの敵の座標・往復方向・最大 HP | 同上 |
 | `resource/GlobalVariables/GameScene.json` | GlobalVariables（エンジン） | GameScene の調整項目（ゴールの的の体力・並走する距離・高さを含む） | 実行中の変更が自動で反映される |
-| `resource/GlobalVariables/Boss.json` | GlobalVariables（エンジン） | ボスの調整項目（体力・攻撃・形態の変化。Save するまでファイルは無く、初期値で動く） | 同上 |
-| `resource/GlobalVariables/MidBoss.json` | GlobalVariables（エンジン） | ステージ3の中ボスの調整項目（体力・先を飛ぶ距離・高さ・攻撃。Save するまでファイルは無く、初期値で動く） | 同上 |
+| `resource/GlobalVariables/Boss.json` | GlobalVariables（エンジン） | ボスの調整項目（体力・攻撃・形態の変化） | 同上 |
+| `resource/GlobalVariables/MidBoss.json` | GlobalVariables（エンジン） | ステージ3の中ボスの調整項目（体力・先を飛ぶ距離・高さ・攻撃） | 同上 |
 | `resource/GlobalVariables/Title.json` | GlobalVariables（エンジン） | タイトルロゴの位置・大きさ・消え方、BGM・効果音の音量、ゲートを映す画の位置 | 同上 |
 
 ---

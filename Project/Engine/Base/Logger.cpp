@@ -3,11 +3,13 @@
 #include <dbghelp.h>
 #include <strsafe.h>
 
+namespace Engine{
+
 #pragma comment(lib, "Dbghelp.lib")
 
-// クラスのメンバ関数として定義する (namespace { } は不要)
+// ログ出力機能
 void Logger::Log(const std::string& message){
-	// シンプルにVisual Studioの出力ウィンドウに出す
+	// Visual Studioの出力ウィンドウに出す
 	OutputDebugStringA(message.c_str());
 }
 
@@ -28,17 +30,19 @@ LONG WINAPI Logger::ExportDump(EXCEPTION_POINTERS* exception){
 	HANDLE dumpFileHandle = CreateFile(filePath,GENERIC_READ | GENERIC_WRITE,
 		FILE_SHARE_WRITE | FILE_SHARE_READ,0,CREATE_ALWAYS,0,0);
 
-	MINIDUMP_EXCEPTION_INFORMATION minidumpinformation{0};
-	minidumpinformation.ThreadId = GetCurrentThreadId();
-	minidumpinformation.ExceptionPointers = exception;
-	minidumpinformation.ClientPointers = TRUE;
+	MINIDUMP_EXCEPTION_INFORMATION minidumpInformation{0};
+	minidumpInformation.ThreadId = GetCurrentThreadId();
+	minidumpInformation.ExceptionPointers = exception;
+	minidumpInformation.ClientPointers = TRUE;
 
 	// ダンプ書き込み
 	MiniDumpWriteDump(GetCurrentProcess(),GetCurrentProcessId(),dumpFileHandle,
-		MiniDumpNormal,&minidumpinformation,nullptr,nullptr);
+		MiniDumpNormal,&minidumpInformation,nullptr,nullptr);
 
-	// ハンドルを閉じるのを忘れずに
+	// 書き込みが終わったファイルのハンドルを閉じる
 	CloseHandle(dumpFileHandle);
 
 	return EXCEPTION_EXECUTE_HANDLER;
 }
+
+} // namespace Engine

@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <cmath>
 
+using namespace Engine;
+
 namespace{
 	// 数字(0〜9, +, /)を横一列に並べたテクスチャ
 	const std::string kDigitsTexture = "resource/UI/digits.png";

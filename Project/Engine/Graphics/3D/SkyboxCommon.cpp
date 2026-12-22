@@ -2,6 +2,8 @@
 #include "DXCommon.h"
 #include <cassert>
 
+namespace Engine{
+
 void SkyboxCommon::Initialize(DXCommon* dxCommon){
 	dxCommon_ = dxCommon;
 	CreateRootSignature();
@@ -72,3 +74,5 @@ void SkyboxCommon::CreateGraphicsPipelineState(){
 
 	dxCommon_->GetDevice()->CreateGraphicsPipelineState(&psoDesc,IID_PPV_ARGS(&graphicsPipelineState_));
 }
+
+} // namespace Engine

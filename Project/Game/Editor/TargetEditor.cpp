@@ -9,6 +9,8 @@
 #include <cstdio>
 #include <string>
 
+using namespace Engine;
+
 // TargetEditorのうち、パネルのUIと的の追加・複製・削除、選択中の的の取得・設定をまとめたファイル
 // Sceneビューでのマウス操作はTargetEditorPicking.cpp、保存・読み込みと編集履歴はTargetEditorData.cppにある
 
@@ -28,9 +30,9 @@ TargetEditor::~TargetEditor(){
 }
 
 // 初期化処理(保存済みJSONがあれば読み込む)
-void TargetEditor::Initialize(){
+void TargetEditor::Initialize(int initialStageIndex){
 	// 前のシーンで編集・プレイしていたステージから始める
-	stageIndex_ = StageInfo::IsValidStageIndex(StageInfo::currentStageIndex)?StageInfo::currentStageIndex:0;
+	stageIndex_ = StageInfo::IsValidStageIndex(initialStageIndex)?initialStageIndex:0;
 
 	// 全ステージの配置を、保存済みのJSONから読み込む
 	for(int stage = 0; stage < StageInfo::kStageCount; ++stage){

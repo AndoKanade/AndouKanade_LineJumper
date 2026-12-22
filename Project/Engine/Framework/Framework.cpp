@@ -17,6 +17,8 @@
 #include "EditorWidgets.h"
 #include "imgui.h"
 
+namespace Engine{
+
 void Framework::Initialize(){
 	// 1. 基盤の初期化（ハードウェア/OSとのやり取り）
 	// クラッシュ時のダンプファイル出力設定
@@ -77,7 +79,7 @@ void Framework::Update(){
 #endif
 
 	// --- ImGui 受付開始 ---
-	// 注意: シーン更新前に Begin() を呼び出す必要がある
+	// シーンの更新中にImGuiのUIを組み立てるため、シーン更新より前に Begin() を呼び出す
 #ifdef USE_IMGUI
 	ImGuiManager::GetInstance()->Begin();
 
@@ -166,3 +168,5 @@ void Framework::Finalize(){
 	// --- 基盤システムの終了 ---
 	// unique_ptrにより各システムは自動的に解放される
 }
+
+} // namespace Engine

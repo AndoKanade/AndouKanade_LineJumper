@@ -12,7 +12,7 @@ public:
 	InkBurstTransition();
 	~InkBurstTransition() override;
 
-	void Initialize(SpriteCommon* spriteCommon,Sprite* fadeSprite) override;
+	void Initialize(Engine::SpriteCommon* spriteCommon,Engine::Sprite* fadeSprite) override;
 	void Finalize() override;
 	float GetCoverDuration() const override{ return kInkBurstCoverDuration; }
 	float GetRevealDuration() const override{ return kInkBurstRevealDuration; }
@@ -21,9 +21,9 @@ public:
 
 private:
 	// 画面全体を覆うスプライト(SceneTransition が持つ。インクの色にして、しみの隙間を塗るのに使う)
-	Sprite* fadeSprite_ = nullptr;
+	Engine::Sprite* fadeSprite_ = nullptr;
 	// InkBurst の、画面に弾けるインクのしみ(全面を塗る色は fadeSprite_ に色を掛けて使う)
-	std::vector<std::unique_ptr<Sprite>> inkSplatSprites_;
+	std::vector<std::unique_ptr<Engine::Sprite>> inkSplatSprites_;
 
 	// InkBurst の調整項目(しみの位置・大きさ・傾きの並びは InkBurstTransition.cpp の kInkSplatLayouts)
 	// 画面を覆いきる・戻しきるまでの時間(秒)

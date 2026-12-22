@@ -8,6 +8,8 @@
 #include <cmath>
 #include <string>
 
+using namespace Engine;
+
 namespace{
 	// PRESS SPACE のテクスチャ
 	const std::string kPressTexture = "resource/Title/pressSpace.png";

@@ -1,7 +1,8 @@
 #include "StartPlatform.h"
+#include "StageProgress.h"
 #include "StartPlatformInternal.h"
 #include "Obj3D.h"
-#include "Obj3dCommon.h"
+#include "Obj3DCommon.h"
 #include "ModelManager.h"
 #include "CameraManager.h"
 #include "Camera.h"
@@ -15,6 +16,7 @@
 // StartPlatformのうち、台とゲートの本体(部品の生成と配置・ゲートの開閉・通路の壁・毎フレームの動きと描画)をまとめたファイル
 // インクを塗る処理はStartPlatformInk.cpp、範囲の判定とカメラ用のレイ判定はStartPlatformCollision.cppにある
 
+using namespace Engine;
 using namespace StartPlatformInternal;
 
 namespace{
@@ -90,7 +92,9 @@ StartPlatform::StartPlatform() = default;
 StartPlatform::~StartPlatform() = default;
 
 // 初期化処理
-void StartPlatform::Initialize(Obj3dCommon* objCommon){
+void StartPlatform::Initialize(Obj3dCommon* objCommon,const StageProgress* stageProgress){
+	stageProgress_ = stageProgress;
+
 	ModelManager::GetInstance()->LoadModel(kPlatformModelPath);
 	ModelManager::GetInstance()->LoadModel(kPaintablePlatformModelPath);
 	ModelManager::GetInstance()->LoadModel(kGatePillarModelPath);
@@ -244,7 +248,7 @@ Vector3 StartPlatform::GetGateDirection(int gateIndex) const{
 
 // ゲートを閉じた状態に戻す
 void StartPlatform::ResetGate(){
-	selectedGateIndex_ = StageInfo::IsValidStageIndex(StageInfo::currentStageIndex)?StageInfo::currentStageIndex:0;
+	selectedGateIndex_ = StageInfo::IsValidStageIndex(stageProgress_->currentStageIndex)?stageProgress_->currentStageIndex:0;
 	gateOpenTimer_ = 0.0f;
 	isGateOpening_ = false;
 	isBarBurstTriggered_ = false;
@@ -316,7 +320,7 @@ bool StartPlatform::IsBarrierStanding(int stageIndex) const{
 	if(stageIndex < 0 || stageIndex >= kBarrierCount){
 		return false;
 	}
-	return !StageInfo::clearedStages[stageIndex] || stageIndex == heldBarrierIndex_;
+	return !stageProgress_->clearedStages[stageIndex] || stageIndex == heldBarrierIndex_;
 }
 
 // 指定したステージの壁の中心の座標(台の上面から壁の高さの半分だけ上)
@@ -334,7 +338,7 @@ Vector4 StartPlatform::GetBarrierColor(int stageIndex) const{
 // 指定したゲートを開けられるか
 // 最後のステージは、ほかのステージをすべてクリアしていても、壁を壊す演出で壁が壊れるまでは開けられない
 bool StartPlatform::IsGateSelectable(int gateIndex) const{
-	if(!StageInfo::IsStageSelectable(gateIndex)){
+	if(!stageProgress_->IsStageSelectable(gateIndex)){
 		return false;
 	}
 	if(gateIndex != StageInfo::kFinalStageIndex){
@@ -383,7 +387,7 @@ void StartPlatform::Update(float deltaTime){
 		// 開けていないゲートのランプは、クリアしたステージなら点いたときの色、まだ開けられないなら赤、それ以外は消えている色にする
 		// (ゲートの番号とステージの番号は同じ)
 		Vector4 idleLampColor = kLampOffColor;
-		if(StageInfo::clearedStages[gateIndex]){
+		if(stageProgress_->clearedStages[gateIndex]){
 			idleLampColor = kLampOnColor;
 		} else if(!IsGateSelectable(gateIndex)){
 			idleLampColor = kLampLockedColor;

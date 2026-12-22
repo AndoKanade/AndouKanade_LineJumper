@@ -1,7 +1,9 @@
 #pragma once
 
-class Sprite;
-class SpriteCommon;
+namespace Engine{
+	class Sprite;
+	class SpriteCommon;
+}
 
 /// <summary>
 /// 画面を覆う演出(SceneTransition::Style)1種類分の見た目の基底クラス
@@ -20,7 +22,7 @@ public:
 	/// </summary>
 	/// <param name="spriteCommon">スプライト共通設定</param>
 	/// <param name="fadeSprite">画面全体を覆うスプライト(SceneTransition が持つ。色を掛けて、画面を暗くする・隙間を塗るのに使う)</param>
-	virtual void Initialize(SpriteCommon* spriteCommon,Sprite* fadeSprite) = 0;
+	virtual void Initialize(Engine::SpriteCommon* spriteCommon,Engine::Sprite* fadeSprite) = 0;
 
 	// スプライトを解放する
 	virtual void Finalize() = 0;

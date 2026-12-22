@@ -9,6 +9,8 @@
 #include "objects/StartPlatform.h"
 #include <cmath>
 
+using namespace Engine;
+
 namespace{
 	// 上方向
 	constexpr Vector3 kWorldUp = {0.0f, 1.0f, 0.0f};

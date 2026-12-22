@@ -1,6 +1,6 @@
 #include "TitleLogo.h"
 #include "Obj3D.h"
-#include "Obj3dCommon.h"
+#include "Obj3DCommon.h"
 #include "ModelManager.h"
 #include "CameraManager.h"
 #include "GlobalVariables.h"
@@ -8,6 +8,8 @@
 #include <algorithm>
 #include <cmath>
 #include <string>
+
+using namespace Engine;
 
 namespace{
 	// タイトルロゴのモデル(ModelManager は resource/ からの相対パスで指定する)

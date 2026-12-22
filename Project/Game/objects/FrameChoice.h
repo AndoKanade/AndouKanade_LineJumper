@@ -6,10 +6,12 @@
 #include <memory>
 
 // 前方宣言
-class Obj3D;
-class Obj3dCommon;
-class Sprite;
-class SpriteCommon;
+namespace Engine{
+	class Obj3D;
+	class Obj3dCommon;
+	class Sprite;
+	class SpriteCommon;
+}
 class PlayerBulletManager;
 
 /// <summary>
@@ -25,8 +27,8 @@ public:
 	// 敵に力を渡した枠(敵に力が付いた瞬間の演出に使う)
 	struct GivenFrame{
 		int kind = FrameKind::kNone;          // 枠の種類
-		Vector3 center = {0.0f, 0.0f, 0.0f}; // 枠の中心(ワールド座標)
-		Vector4 color = {1.0f, 1.0f, 1.0f, 1.0f}; // 枠の色
+		Engine::Vector3 center = {0.0f, 0.0f, 0.0f}; // 枠の中心(ワールド座標)
+		Engine::Vector4 color = {1.0f, 1.0f, 1.0f, 1.0f}; // 枠の色
 	};
 	// 敵に力を渡す枠の最大の数(左右の枠をどちらも渡したとき)
 	static constexpr int kMaxGivenFrameCount = 2;
@@ -40,7 +42,7 @@ public:
 	/// <param name="objCommon">3Dオブジェクト共通部</param>
 	/// <param name="spriteCommon">スプライト共通部</param>
 	/// <param name="paramGroup">調整項目を登録する GlobalVariables のグループ名</param>
-	void Initialize(Obj3dCommon* objCommon,SpriteCommon* spriteCommon,const char* paramGroup);
+	void Initialize(Engine::Obj3dCommon* objCommon,Engine::SpriteCommon* spriteCommon,const char* paramGroup);
 
 	// 何も出ていない状態に戻し、プレイヤー・敵に付いている力も消す(やり直し・Edit へ戻ったとき用)
 	void Reset();
@@ -64,7 +66,7 @@ public:
 	/// <param name="rightKind">右の枠の種類(FrameKind::kNone なら出さない)</param>
 	/// <param name="anchorPosition">枠を立てるレールの上の位置(左右の枠の真ん中の足元)</param>
 	/// <param name="anchorForward">枠を立てる位置でのレールの進む向き(枠はこの向きから来るプレイヤーの方へ向ける)</param>
-	void Begin(int leftKind,int rightKind,const Vector3& anchorPosition,const Vector3& anchorForward);
+	void Begin(int leftKind,int rightKind,const Engine::Vector3& anchorPosition,const Engine::Vector3& anchorForward);
 
 	/// <summary>
 	/// 更新処理(枠の見た目・弾との当たり判定・通り過ぎたかの判定・縁の残り時間を進める)
@@ -75,7 +77,7 @@ public:
 	/// <param name="cameraForward">カメラの前方ベクトル</param>
 	/// <param name="viewProjection">カメラのビュー・プロジェクション行列(選んだ枠の画面上の範囲を求める)</param>
 	/// <param name="bullets">プレイヤーの弾(当たった枠を選ぶ)</param>
-	void Update(float deltaTime,const Vector3& basePosition,const Vector3& cameraPosition,const Vector3& cameraForward,const Matrix4x4& viewProjection,PlayerBulletManager& bullets);
+	void Update(float deltaTime,const Engine::Vector3& basePosition,const Engine::Vector3& cameraPosition,const Engine::Vector3& cameraForward,const Engine::Matrix4x4& viewProjection,PlayerBulletManager& bullets);
 
 	// 3D空間に立てた枠を描く(半透明なので、不透明な3Dオブジェクトの後に描く)
 	void Draw3D();
@@ -86,7 +88,7 @@ public:
 	/// このフレームで枠が選ばれたかを取得し、選ばれていれば選ばれた枠の中心を返す(1回取得したら消える。選んだ瞬間の演出に使う)
 	/// </summary>
 	/// <param name="outPosition">選ばれた枠の中心(ワールド座標)</param>
-	bool ConsumeChosen(Vector3& outPosition);
+	bool ConsumeChosen(Engine::Vector3& outPosition);
 
 	/// <summary>
 	/// このフレームで敵に力が付いたかを取得し、付いていれば敵に力を渡した枠を返す(1回取得したら消える。敵に力が付いた瞬間の演出に使う)
@@ -126,7 +128,7 @@ public:
 	/// </summary>
 	/// <param name="outColor">敵に付いている枠の色</param>
 	/// <returns>敵に力が付いているときtrue</returns>
-	bool GetEnemyPowerColor(Vector4& outColor) const;
+	bool GetEnemyPowerColor(Engine::Vector4& outColor) const;
 
 private:
 	// 枠の選択の段階
@@ -142,24 +144,24 @@ private:
 	// 1つの枠
 	struct Frame{
 		int kind = FrameKind::kNone; // 枠の種類(FrameKind::kNone なら出していない)
-		Vector3 center = {0.0f, 0.0f, 0.0f}; // 3D空間の中心(立てたら動かさない)
+		Engine::Vector3 center = {0.0f, 0.0f, 0.0f}; // 3D空間の中心(立てたら動かさない)
 		bool isOnScreen = false;     // 画面上の範囲が求まったか(カメラの前にあるか)
-		Vector2 screenMin = {0.0f, 0.0f}; // 画面上の左上(ピクセル)
-		Vector2 screenMax = {0.0f, 0.0f}; // 画面上の右下(ピクセル)
+		Engine::Vector2 screenMin = {0.0f, 0.0f}; // 画面上の左上(ピクセル)
+		Engine::Vector2 screenMax = {0.0f, 0.0f}; // 画面上の右下(ピクセル)
 	};
 
 	// 1つの枠を3D空間に描く板(中の塗り・縁の4辺・マーク)
 	struct FrameObjects{
-		std::unique_ptr<Obj3D> fill;
-		std::array<std::unique_ptr<Obj3D>,4> edges;
-		std::unique_ptr<Obj3D> label;
+		std::unique_ptr<Engine::Obj3D> fill;
+		std::array<std::unique_ptr<Engine::Obj3D>,4> edges;
+		std::unique_ptr<Engine::Obj3D> label;
 	};
 
 	// 選んだ枠を2Dで描くスプライト(中の塗り・縁の4辺・マーク)
 	struct FrameSprites{
-		std::unique_ptr<Sprite> fill;
-		std::array<std::unique_ptr<Sprite>,4> edges;
-		std::array<std::unique_ptr<Sprite>,FrameKind::Count> labels;
+		std::unique_ptr<Engine::Sprite> fill;
+		std::array<std::unique_ptr<Engine::Sprite>,4> edges;
+		std::array<std::unique_ptr<Engine::Sprite>,FrameKind::Count> labels;
 	};
 
 	// 調整項目の値をまとめて読む
@@ -184,7 +186,7 @@ private:
 	// 立てた枠の3Dの板の位置・向き・色を決める
 	void UpdateFrameObjects(const Params& params,float alpha,float pulse);
 	// 枠の4つの角を画面上へ写し、画面上の範囲を求め直す
-	void UpdateScreenRects(const Params& params,const Vector3& cameraPosition,const Vector3& cameraForward,const Matrix4x4& viewProjection);
+	void UpdateScreenRects(const Params& params,const Engine::Vector3& cameraPosition,const Engine::Vector3& cameraForward,const Engine::Matrix4x4& viewProjection);
 	// 選んだ枠が広がる2Dの絵と、画面の縁・色づけのスプライトを置く
 	void UpdateSprites(const Params& params);
 	// 指定した枠を選び、選ばなかった枠の力を敵に付ける
@@ -203,15 +205,15 @@ private:
 	/// <param name="thickness">縁の太さ(ピクセル)</param>
 	/// <param name="remainingRate">縁の残りの割合(1: すべて残っている、0: 消えた)</param>
 	/// <param name="color">縁の色</param>
-	static void LayoutEdges(std::array<std::unique_ptr<Sprite>,4>& edges,const Vector2& screenMin,const Vector2& screenMax,float thickness,float remainingRate,const Vector4& color);
+	static void LayoutEdges(std::array<std::unique_ptr<Engine::Sprite>,4>& edges,const Engine::Vector2& screenMin,const Engine::Vector2& screenMax,float thickness,float remainingRate,const Engine::Vector4& color);
 	// スプライトを左上と大きさで置き、色を付けて行列を更新する
-	static void PlaceSprite(Sprite& sprite,const Vector2& leftTop,const Vector2& size,const Vector4& color);
+	static void PlaceSprite(Engine::Sprite& sprite,const Engine::Vector2& leftTop,const Engine::Vector2& size,const Engine::Vector4& color);
 	// 3Dの板を中心・半分の大きさ・色で置き、行列を更新する(向きは枠の向き)
-	void PlaceQuad(Obj3D& obj,const Vector3& center,float halfWidth,float halfHeight,const Vector4& color) const;
+	void PlaceQuad(Engine::Obj3D& obj,const Engine::Vector3& center,float halfWidth,float halfHeight,const Engine::Vector4& color) const;
 	// 3Dの板を今のカメラで描く
-	static void DrawQuad(Obj3D& obj);
+	static void DrawQuad(Engine::Obj3D& obj);
 
-	SpriteCommon* spriteCommon_ = nullptr;
+	Engine::SpriteCommon* spriteCommon_ = nullptr;
 	// 調整項目を登録した GlobalVariables のグループ名
 	const char* paramGroup_ = nullptr;
 
@@ -222,9 +224,9 @@ private:
 	float timeScale_ = 1.0f;
 
 	// 枠を立てた位置(左右の枠の真ん中の足元)と、プレイヤーが来る向き(水平)・プレイヤーから見た右(水平)・板の Y 軸回転
-	Vector3 anchor_ = {0.0f, 0.0f, 0.0f};
-	Vector3 forward_ = kFallbackForward;
-	Vector3 right_ = {1.0f, 0.0f, 0.0f};
+	Engine::Vector3 anchor_ = {0.0f, 0.0f, 0.0f};
+	Engine::Vector3 forward_ = kFallbackForward;
+	Engine::Vector3 right_ = {1.0f, 0.0f, 0.0f};
 	float yaw_ = 0.0f;
 
 	// 左右の枠
@@ -232,8 +234,8 @@ private:
 	// 選ばれた枠の番号(-1: まだ選ばれていない)
 	int chosenIndex_ = -1;
 	// 選ばれた枠が広がり始めたときの画面上の範囲
-	Vector2 expandStartMin_ = {0.0f, 0.0f};
-	Vector2 expandStartMax_ = {0.0f, 0.0f};
+	Engine::Vector2 expandStartMin_ = {0.0f, 0.0f};
+	Engine::Vector2 expandStartMax_ = {0.0f, 0.0f};
 	// このフレームで選ばれたか(選んだ瞬間の演出用。取得したら消す)
 	bool isChosenPending_ = false;
 	// このフレームで敵に力が付いたか(敵に力が付いた瞬間の演出用。取得したら消す)
@@ -250,12 +252,12 @@ private:
 	// 左右の枠の3Dの板と、選んだ枠の2Dのスプライト、画面全体の色づけのスプライト
 	std::array<FrameObjects,2> frameObjects_;
 	std::array<FrameSprites,2> frameSprites_;
-	std::unique_ptr<Sprite> tint_;
+	std::unique_ptr<Engine::Sprite> tint_;
 	// 力が付いている間に画面のまわりに出す枠と、画面の右下に出す残り時間の札(札・枠のマーク(種類ごと)・ゲージ)
-	std::unique_ptr<Sprite> borderFrame_;
-	std::unique_ptr<Sprite> tag_;
-	std::array<std::unique_ptr<Sprite>,FrameKind::Count> tagIcons_;
-	std::unique_ptr<Sprite> tagGauge_;
+	std::unique_ptr<Engine::Sprite> borderFrame_;
+	std::unique_ptr<Engine::Sprite> tag_;
+	std::array<std::unique_ptr<Engine::Sprite>,FrameKind::Count> tagIcons_;
+	std::unique_ptr<Engine::Sprite> tagGauge_;
 	// 画面のまわりの枠と札に出す枠の種類
 	int borderKind_ = FrameKind::kNone;
 	// ステージが終わって消している、プレイヤーに付いていた力の種類と、消し始めたときのゲージの残り(0〜1)
@@ -334,13 +336,13 @@ private:
 	// レールの向きが真上・真下で水平の向きが決まらないとみなす長さ
 	static constexpr float kMinHorizontalLength = 0.001f;
 	// 水平の向きが決まらないときに使う前方
-	static constexpr Vector3 kFallbackForward = {0.0f, 0.0f, 1.0f};
+	static constexpr Engine::Vector3 kFallbackForward = {0.0f, 0.0f, 1.0f};
 	// 枠の横の位置(左・右・1つだけのとき)
 	static constexpr float kLeftSide = -1.0f;
 	static constexpr float kRightSide = 1.0f;
 	static constexpr float kCenterSide = 0.0f;
 	// 画面の中央を基準にしてマークを置くときの基準点
-	static constexpr Vector2 kCenterAnchor = {0.5f, 0.5f};
+	static constexpr Engine::Vector2 kCenterAnchor = {0.5f, 0.5f};
 	// 縁の辺の数
 	static constexpr int kEdgeCount = 4;
 	// 半分を求めるときの割合
@@ -358,14 +360,14 @@ private:
 	static constexpr float kReleaseScale = 1.25f;
 	static constexpr float kReleaseFlashRate = 0.8f;
 	// 残り時間の札の大きさ(生成した画像 560 × 130 と同じ)と、画面の右下の角からの余白(ピクセル)
-	static constexpr Vector2 kTagSize = {560.0f, 130.0f};
+	static constexpr Engine::Vector2 kTagSize = {560.0f, 130.0f};
 	static constexpr float kTagMargin = 32.0f;
 	// 札が出始めるときに、画面の右の外から滑り込ませる距離(ピクセル)
 	static constexpr float kTagSlideDistance = 640.0f;
 	// 札の左上から見た、枠のマークの中心と大きさ(ピクセル)
-	static constexpr Vector2 kTagIconCenter = {92.0f, 65.0f};
+	static constexpr Engine::Vector2 kTagIconCenter = {92.0f, 65.0f};
 	static constexpr float kTagIconSize = 112.0f;
 	// 札の左上から見た、ゲージの溝の左上と大きさ(ピクセル。tools/generate_frame_cutin_assets.py の TAG_GAUGE_SLOT と同じ値)
-	static constexpr Vector2 kTagGaugeLeftTop = {166.0f, 72.0f};
-	static constexpr Vector2 kTagGaugeSize = {340.0f, 26.0f};
+	static constexpr Engine::Vector2 kTagGaugeLeftTop = {166.0f, 72.0f};
+	static constexpr Engine::Vector2 kTagGaugeSize = {340.0f, 26.0f};
 };

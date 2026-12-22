@@ -12,6 +12,8 @@
 #include <algorithm>
 #include <cmath>
 
+namespace Engine{
+
 namespace{
     // 2点の中点を求めるときに掛ける係数
     constexpr float kHalf = 0.5f;
@@ -21,9 +23,9 @@ namespace{
 // 初期化・リソース生成
 //=============================================================================
 
-void Model::Initialize(ModelCommon* modelCommon,const std::string& directorypath,const std::string& filename){
+void Model::Initialize(ModelCommon* modelCommon,const std::string& directoryPath,const std::string& filename){
     // ファイルからモデルデータを読み込み、読み込んだデータで初期化する
-    Initialize(modelCommon,LoadModelFile(directorypath,filename));
+    Initialize(modelCommon,LoadModelFile(directoryPath,filename));
 }
 
 void Model::Initialize(ModelCommon* modelCommon,ModelData data){
@@ -307,11 +309,11 @@ void Model::DrawInstanced(uint32_t instanceCount){
     commandList->DrawIndexedInstanced(static_cast<uint32_t>(modelData.indices.size()),instanceCount,0,0,0);
 }
 
-void Model::SetTexture(const std::string& texturefilePath){
-    TextureManager::GetInstance()->LoadTexture(texturefilePath);
+void Model::SetTexture(const std::string& textureFilePath){
+    TextureManager::GetInstance()->LoadTexture(textureFilePath);
 
-    modelData.material.textureIndex = TextureManager::GetInstance()->GetSrvIndex(texturefilePath);
-    modelData.material.textureFilePath = texturefilePath;
+    modelData.material.textureIndex = TextureManager::GetInstance()->GetSrvIndex(textureFilePath);
+    modelData.material.textureFilePath = textureFilePath;
 }
 
 void Model::UpdateVertices(const std::vector<VertexData>& vertices){
@@ -324,3 +326,5 @@ void Model::UpdateVertices(const std::vector<VertexData>& vertices){
     std::memcpy(ptr,vertices.data(),sizeof(VertexData) * vertices.size());
     vertexResource->Unmap(0,nullptr);
 }
+
+} // namespace Engine

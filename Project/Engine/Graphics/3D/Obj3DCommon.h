@@ -6,6 +6,8 @@
 #include "MyMath.h"
 #include "ModelCommon.h"
 
+namespace Engine{
+
 struct PointLight{
 	Vector4 color;
 	Vector3 position;
@@ -57,7 +59,7 @@ public: // 外部から呼び出すもの
 	Camera* GetDefaultCamera() const{ return defaultCamera_; }
 	ID3D12PipelineState* GetSkinningGraphicsPipelineState() const{ return skinningGraphicsPipelineState.Get(); }
 	ID3D12RootSignature* GetSkinningRootSignature() const{ return skinningRootSignature.Get(); }
-	// 追加
+	// 点光源・スポットライトの定数バッファのGPUアドレス
 	D3D12_GPU_VIRTUAL_ADDRESS GetPointLightDataGPU() const{ return pointLightResource_->GetGPUVirtualAddress(); }
 	D3D12_GPU_VIRTUAL_ADDRESS GetSpotLightDataGPU() const{ return spotLightResource_->GetGPUVirtualAddress(); }
 
@@ -115,3 +117,5 @@ private: // メンバ変数
 	float sceneDistanceFadeStart_ = 0.0f;
 	float sceneDistanceFadeEnd_ = 0.0f;
 };
+
+} // namespace Engine

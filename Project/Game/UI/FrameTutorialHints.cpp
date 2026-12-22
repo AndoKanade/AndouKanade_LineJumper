@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <string>
 
+using namespace Engine;
+
 namespace{
 	// tools/generate_tutorial_hints.py で生成した画像(並びは FrameTutorialHints::Hint と同じ)
 	const std::string kHintTextures[] = {

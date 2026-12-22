@@ -12,7 +12,7 @@ public:
 	RailStripesTransition();
 	~RailStripesTransition() override;
 
-	void Initialize(SpriteCommon* spriteCommon,Sprite* fadeSprite) override;
+	void Initialize(Engine::SpriteCommon* spriteCommon,Engine::Sprite* fadeSprite) override;
 	void Finalize() override;
 	float GetCoverDuration() const override{ return kStripeCoverDuration; }
 	float GetRevealDuration() const override{ return kStripeRevealDuration; }
@@ -21,8 +21,8 @@ public:
 
 private:
 	// RailStripes の帯の本体と、帯の縁に引くレールの線
-	std::vector<std::unique_ptr<Sprite>> stripeSprites_;
-	std::vector<std::unique_ptr<Sprite>> stripeLineSprites_;
+	std::vector<std::unique_ptr<Engine::Sprite>> stripeSprites_;
+	std::vector<std::unique_ptr<Engine::Sprite>> stripeLineSprites_;
 
 	// RailStripes の調整項目
 	// 画面を覆いきる・戻しきるまでの時間(秒)

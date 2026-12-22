@@ -8,8 +8,10 @@
 #include <vector>
 
 // 前方宣言
-class Obj3D;
-class Obj3dCommon;
+namespace Engine{
+	class Obj3D;
+	class Obj3dCommon;
+}
 class InkEffectManager;
 
 /// <summary>
@@ -26,13 +28,13 @@ public:
 	/// 弾の着地を調べる処理の型
 	/// 移動前の座標・移動後の座標・塗るインクの半径を受け取り、面に着いてインクを塗ったら true を返す
 	/// </summary>
-	using LandingHandler = std::function<bool(const Vector3& from,const Vector3& to,float inkRadius)>;
+	using LandingHandler = std::function<bool(const Engine::Vector3& from,const Engine::Vector3& to,float inkRadius)>;
 
 	PlayerBulletManager();
 	~PlayerBulletManager();
 
 	// 初期化処理(弾のモデルを読み込み、使い回す弾を最大数ぶん生成する)
-	void Initialize(Obj3dCommon* objCommon);
+	void Initialize(Engine::Obj3dCommon* objCommon);
 
 	/// <summary>
 	/// 弾を1発発射する(未使用の弾が無いときは、一番長く飛んでいる弾を使い回す)
@@ -40,7 +42,7 @@ public:
 	/// <param name="position">発射位置</param>
 	/// <param name="direction">狙う方向(正規化済み。ここから少しランダムにずらした向きへ撃つ)</param>
 	/// <param name="canHit">的・敵に当たるか(スタート台での試し撃ちの弾は false にして、塗るだけにする)</param>
-	void Fire(const Vector3& position,const Vector3& direction,bool canHit);
+	void Fire(const Engine::Vector3& position,const Engine::Vector3& direction,bool canHit);
 
 	// 弾の着地を調べる処理を設定する(設定しなければ、弾は何にも着かずに寿命まで飛ぶ)
 	void SetLandingHandler(LandingHandler handler){ landingHandler_ = std::move(handler); }
@@ -57,7 +59,7 @@ public:
 	/// </summary>
 	/// <param name="sphere">判定相手の境界球</param>
 	/// <returns>弾が当たったときtrue</returns>
-	bool CheckHit(const Model::BoundingSphere& sphere);
+	bool CheckHit(const Engine::Model::BoundingSphere& sphere);
 
 	// 前に呼んでから、弾が何か(的・敵・ゴールの的・ボス・枠)に当たったか(1回読むと消える。ヒットマーカーを出すのに使う)
 	bool ConsumeHit();
@@ -92,9 +94,9 @@ private:
 	// 弾(プロジェクタイル)
 	struct Bullet{
 		// 描画用の3Dオブジェクト(初期化時に一度だけ生成する)
-		std::unique_ptr<Obj3D> obj;
-		Vector3 position;
-		Vector3 velocity;
+		std::unique_ptr<Engine::Obj3D> obj;
+		Engine::Vector3 position;
+		Engine::Vector3 velocity;
 		float lifeTime = 0.0f;
 		// 発射してから飛んだ距離(射程を過ぎたかの判定に使う)
 		float traveledDistance = 0.0f;
@@ -106,10 +108,10 @@ private:
 		bool canHit = true;
 	};
 
-	Obj3dCommon* objCommon_ = nullptr;
+	Engine::Obj3dCommon* objCommon_ = nullptr;
 
 	// 弾に使う球モデル(当たり判定で境界球を求めるのに使う)
-	Model* model_ = nullptr;
+	Engine::Model* model_ = nullptr;
 
 	// 使い回す弾の実体(サイズは kMaxBulletCount で固定)
 	std::vector<Bullet> bullets_;
@@ -134,7 +136,7 @@ private:
 	std::mt19937 randomEngine_;
 
 	// 狙う方向を、ばらつきの角度の範囲でランダムにずらした向きを返す
-	Vector3 ApplySpread(const Vector3& direction);
+	Engine::Vector3 ApplySpread(const Engine::Vector3& direction);
 
 	// 弾の移動速度(1秒あたりの移動量)
 	static constexpr float kSpeed = 40.0f;

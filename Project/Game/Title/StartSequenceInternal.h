@@ -39,6 +39,6 @@ namespace StartSequenceInternal{
 
 	// 調整項目から音量を取得する(ImGuiで範囲外の値を入れられても音が割れないよう範囲内に収める)
 	inline float GetVolume(const char* key){
-		return std::clamp(GlobalVariables::GetInstance()->GetFloatValue(kTitleGroup,key),kMinVolume,kMaxVolume);
+		return std::clamp(Engine::GlobalVariables::GetInstance()->GetFloatValue(kTitleGroup,key),kMinVolume,kMaxVolume);
 	}
 }

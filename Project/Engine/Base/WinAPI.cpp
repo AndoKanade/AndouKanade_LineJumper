@@ -3,8 +3,10 @@
 
 #ifdef USE_IMGUI
 // ImGuiのWindows用ウィンドウプロシージャハンドラ
-extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd,UINT msg,WPARAM wParam,LPARAM lPalam);
+extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd,UINT msg,WPARAM wParam,LPARAM lParam);
 #endif
+
+namespace Engine{
 
 // ウィンドウメッセージ処理のコールバック関数
 LRESULT CALLBACK WinAPI::WindowProc(HWND hwnd,UINT msg,WPARAM wparam,LPARAM lparam){
@@ -90,3 +92,5 @@ void WinAPI::Finalize(){
 	CloseWindow(hwnd);
 	CoUninitialize();
 }
+
+} // namespace Engine

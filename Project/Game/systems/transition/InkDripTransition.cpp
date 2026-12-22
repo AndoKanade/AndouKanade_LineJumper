@@ -6,6 +6,7 @@
 #include <iterator>
 #include <utility>
 
+using namespace Engine;
 using namespace TransitionEffectUtil;
 
 namespace{

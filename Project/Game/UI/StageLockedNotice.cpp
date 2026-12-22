@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <string>
 
+using namespace Engine;
+
 namespace{
 	// tools/generate_stage_locked_notice.py で生成した画像
 	const std::string kStageLockedTexture = "resource/UI/stageLocked.png";

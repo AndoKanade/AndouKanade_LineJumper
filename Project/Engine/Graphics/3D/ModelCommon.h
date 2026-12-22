@@ -2,6 +2,8 @@
 #include "DXCommon.h"
 #include "MyMath.h" // Vector3, Vector4 等のため
 
+namespace Engine{
+
 struct DirectionalLight{
     Vector4 color;
     Vector3 direction;
@@ -26,3 +28,5 @@ private:
     // Map用ポインタ
     DirectionalLight* lightData = nullptr;
 };
+
+} // namespace Engine

@@ -6,9 +6,11 @@
 #include <string>
 
 // --- 前方宣言 ---
-class Input;
-class Obj3dCommon;
-class SpriteCommon;
+namespace Engine{
+	class Input;
+	class Obj3dCommon;
+	class SpriteCommon;
+}
 class ClearResultUI;
 
 /// <summary>
@@ -22,16 +24,16 @@ public:
 	~ClearScene() override;
 
 	// --- BaseScene オーバーライド ---
-	void Initialize(Obj3dCommon* object3dCommon,Input* input,SpriteCommon* spriteCommon) override;
+	void Initialize(Engine::Obj3dCommon* object3dCommon,Engine::Input* input,Engine::SpriteCommon* spriteCommon) override;
 	void Finalize() override;
 	void Update() override;
 	void Draw() override;
 
 private:
 	// --- メンバ変数：外部依存 (借りてくるもの) ---
-	Obj3dCommon* object3dCommon_ = nullptr;
-	Input* input_ = nullptr;
-	SpriteCommon* spriteCommon_ = nullptr;
+	Engine::Obj3dCommon* object3dCommon_ = nullptr;
+	Engine::Input* input_ = nullptr;
+	Engine::SpriteCommon* spriteCommon_ = nullptr;
 
 	// --- メンバ変数：内部リソース (所有するもの) ---
 	// 「GAME CLEAR!」・結果のカウントアップ・ランクを順に見せる表示

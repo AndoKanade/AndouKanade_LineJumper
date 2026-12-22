@@ -1,5 +1,7 @@
 #pragma once
 
+namespace Engine{
+
 // イージング関数
 // 引数tは0〜1の進行度で、補間に使う割合を返す(t=0で0、t=1で1)
 namespace Easing{
@@ -92,3 +94,5 @@ namespace Easing{
 		return kCoefficient * local * local + kFourthBase;
 	}
 }
+
+} // namespace Engine

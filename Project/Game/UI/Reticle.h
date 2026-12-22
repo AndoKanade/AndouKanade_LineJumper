@@ -4,8 +4,10 @@
 #include <memory>
 
 // 前方宣言
-class Sprite;
-class SpriteCommon;
+namespace Engine{
+	class Sprite;
+	class SpriteCommon;
+}
 
 /// <summary>
 /// 画面中央固定のレティクル(照準)
@@ -18,7 +20,7 @@ public:
 	~Reticle();
 
 	// スプライトの生成
-	void Initialize(SpriteCommon* spriteCommon);
+	void Initialize(Engine::SpriteCommon* spriteCommon);
 
 	/// <summary>
 	/// 更新処理(画面中央固定なので位置は変わらないが、内部行列更新のため毎フレーム呼ぶ)
@@ -40,14 +42,14 @@ public:
 	void Draw();
 
 private:
-	SpriteCommon* spriteCommon_ = nullptr;
+	Engine::SpriteCommon* spriteCommon_ = nullptr;
 
 	// 外枠(常時表示)
-	std::unique_ptr<Sprite> outlineSprite_;
+	std::unique_ptr<Engine::Sprite> outlineSprite_;
 	// 中心ドット(狙えているときに色を変える)
-	std::unique_ptr<Sprite> centerSprite_;
+	std::unique_ptr<Engine::Sprite> centerSprite_;
 	// 弾が当たったときに出す「×」のヒットマーカー
-	std::unique_ptr<Sprite> hitMarkerSprite_;
+	std::unique_ptr<Engine::Sprite> hitMarkerSprite_;
 
 	// ヒットマーカーの大きさ・色を、出し始めてからの経過時間に合わせる
 	// (レティクルの Update() は弾の当たり判定より先に呼ばれるため、当たった瞬間にも呼んで、そのフレームから新しい見た目で出す)
@@ -59,15 +61,15 @@ private:
 	bool isKillMarker_ = false;
 
 	// スプライトの大きさ(ピクセル)
-	static constexpr Vector2 kSize = {48.0f, 48.0f};
+	static constexpr Engine::Vector2 kSize = {48.0f, 48.0f};
 	// 中心を基準点にするためのアンカー
-	static constexpr Vector2 kCenterAnchor = {0.5f, 0.5f};
+	static constexpr Engine::Vector2 kCenterAnchor = {0.5f, 0.5f};
 	// 画面中央の位置を求めるための係数(画面サイズの半分)
 	static constexpr float kScreenCenterRate = 0.5f;
 	// 狙えているときの中心ドットの色(赤)
-	static constexpr Vector4 kAimingColor = {1.0f, 0.2f, 0.2f, 1.0f};
+	static constexpr Engine::Vector4 kAimingColor = {1.0f, 0.2f, 0.2f, 1.0f};
 	// 狙えていないときの中心ドットの色(白)
-	static constexpr Vector4 kNormalColor = {1.0f, 1.0f, 1.0f, 1.0f};
+	static constexpr Engine::Vector4 kNormalColor = {1.0f, 1.0f, 1.0f, 1.0f};
 
 	// ヒットマーカーの大きさ(ピクセル。当てただけのとき・倒したとき)
 	static constexpr float kHitMarkerSize = 56.0f;
@@ -80,6 +82,6 @@ private:
 	// 出す時間のうち、薄くし始める割合(ここまではくっきり出す)
 	static constexpr float kMarkerFadeStartRate = 0.4f;
 	// ヒットマーカーの色(当てただけのときは白、倒したときは赤)
-	static constexpr Vector4 kHitMarkerColor = {1.0f, 1.0f, 1.0f, 1.0f};
-	static constexpr Vector4 kKillMarkerColor = {1.0f, 0.25f, 0.2f, 1.0f};
+	static constexpr Engine::Vector4 kHitMarkerColor = {1.0f, 1.0f, 1.0f, 1.0f};
+	static constexpr Engine::Vector4 kKillMarkerColor = {1.0f, 0.25f, 0.2f, 1.0f};
 };

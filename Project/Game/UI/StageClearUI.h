@@ -5,8 +5,10 @@
 #include <string>
 
 // 前方宣言
-class Sprite;
-class SpriteCommon;
+namespace Engine{
+	class Sprite;
+	class SpriteCommon;
+}
 
 /// <summary>
 /// ゴールの的を壊したときに出す「STAGE CLEAR!」の表示
@@ -26,7 +28,7 @@ public:
 	/// <param name="spriteCommon">スプライト共通設定</param>
 	/// <param name="texturePath">出す画像(省略すると「STAGE CLEAR!」)</param>
 	/// <param name="heightRate">出す高さ(画面の上からの割合。省略すると kHeightRate)</param>
-	void Initialize(SpriteCommon* spriteCommon,const std::string& texturePath = kStageClearTexturePath,float heightRate = kHeightRate);
+	void Initialize(Engine::SpriteCommon* spriteCommon,const std::string& texturePath = kStageClearTexturePath,float heightRate = kHeightRate);
 
 	// 何も表示していない状態に戻す
 	void Reset();
@@ -41,17 +43,17 @@ public:
 	void Draw();
 
 private:
-	SpriteCommon* spriteCommon_ = nullptr;
+	Engine::SpriteCommon* spriteCommon_ = nullptr;
 
 	// STAGE CLEAR!
-	std::unique_ptr<Sprite> sprite_;
+	std::unique_ptr<Engine::Sprite> sprite_;
 
 	// 出してからの経過時間(秒)と、表示中かどうか
 	float timer_ = 0.0f;
 	bool isActive_ = false;
 
 	// 画像の大きさ(ピクセル)。生成した画像(1280 × 320)を縮めて表示する
-	static constexpr Vector2 kSize = {1000.0f, 250.0f};
+	static constexpr Engine::Vector2 kSize = {1000.0f, 250.0f};
 	// 画面上の位置(画面の幅・高さに対する割合)
 	static constexpr float kCenterXRate = 0.5f;
 	static constexpr float kHeightRate = 0.38f;
@@ -74,5 +76,5 @@ private:
 	static constexpr float kFadeRiseDistance = 60.0f;
 
 	// 中心を基準点にするためのアンカー
-	static constexpr Vector2 kCenterAnchor = {0.5f, 0.5f};
+	static constexpr Engine::Vector2 kCenterAnchor = {0.5f, 0.5f};
 };

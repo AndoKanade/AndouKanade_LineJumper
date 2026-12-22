@@ -23,8 +23,8 @@ PixelShaderOutput main(VertexShaderOutput input)
         shift = (randomVal - 0.8) * randomIntensity * 2.5;
     }
 
-	// 4. 色収差（RGB分離）をマイルドに適用
-	// ズレたブロックの輪郭が綺麗に赤・青ににじむように、サンプリングを少しだけずらします
+	// 4. 色収差（RGB分離）を弱めに適用
+	// ズレたブロックの輪郭が綺麗に赤・青ににじむように、サンプリングを少しだけずらす
     float32_t2 uvR = input.texcoord + float32_t2(shift * 1.2, 0.0);
     float32_t2 uvG = input.texcoord + float32_t2(shift, 0.0);
     float32_t2 uvB = input.texcoord + float32_t2(shift * 0.8, 0.0);

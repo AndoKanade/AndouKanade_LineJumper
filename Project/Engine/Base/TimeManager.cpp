@@ -3,6 +3,8 @@
 #include <timeapi.h>
 #include <thread>
 
+namespace Engine{
+
 // timeBeginPeriod()を使うためのライブラリ
 #pragma comment(lib,"winmm.lib")
 
@@ -35,3 +37,5 @@ void TimeManager::Update(){
     }
     reference_ = std::chrono::steady_clock::now();
 }
+
+} // namespace Engine

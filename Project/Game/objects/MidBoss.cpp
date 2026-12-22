@@ -1,7 +1,7 @@
 #include "MidBoss.h"
 #include "PlayerBulletManager.h"
 #include "Obj3D.h"
-#include "Obj3dCommon.h"
+#include "Obj3DCommon.h"
 #include "ModelManager.h"
 #include "CameraManager.h"
 #include "Camera.h"
@@ -10,6 +10,8 @@
 #include "Editor/RailEditor.h"
 #include <algorithm>
 #include <cmath>
+
+using namespace Engine;
 
 namespace{
 	// 中ボスの表示に使用するモデル(最後のステージのボスと同じ仮のモデルを、小さくして色を変えて使う)

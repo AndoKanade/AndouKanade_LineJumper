@@ -13,22 +13,26 @@
 #include "Obj3DCommon.h"
 
 // 前方宣言
-class SrvManager;
-class ImGuiManager;
-class SoundManager;
-class CameraManager;
-class TextureManager;
-class ModelManager;
-class TimeManager;
+namespace Engine{
+	class SrvManager;
+	class ImGuiManager;
+	class SoundManager;
+	class CameraManager;
+	class TextureManager;
+	class ModelManager;
+	class TimeManager;
+}
 class AbstractSceneFactory;
 
 // --- シーン関連 ---
 #include "BaseScene.h"
 
+namespace Engine{
+
 /// <summary>
 /// ゲームエンジンの基盤クラス
-/// ウィンドウ生成、DirectX初期化、入力管理、メインループの流れを制御します。
-/// 継承先のクラスで具体的なゲームロジックと描画を実装します。
+/// ウィンドウ生成、DirectX初期化、入力管理、メインループの流れを制御する。
+/// 継承先のクラスで具体的なゲームロジックと描画を実装する。
 /// </summary>
 class Framework{
 public: // --- 公開メソッド ---
@@ -40,7 +44,7 @@ public: // --- 公開メソッド ---
 
 	/// <summary>
 	/// 初期化処理
-	/// ウィンドウ、DirectX、各マネージャの生成と初期化を行います。
+	/// ウィンドウ、DirectX、各マネージャの生成と初期化を行う。
 	/// </summary>
 	virtual void Initialize();
 
@@ -51,19 +55,19 @@ public: // --- 公開メソッド ---
 
 	/// <summary>
 	/// 終了処理
-	/// 確保したリソースの解放や、システムの終了処理を行います。
+	/// 確保したリソースの解放や、システムの終了処理を行う。
 	/// </summary>
 	virtual void Finalize();
 
 	/// <summary>
 	/// 毎フレームの更新処理
-	/// 入力情報の更新や、共通システムの更新を行います。
+	/// 入力情報の更新や、共通システムの更新を行う。
 	/// </summary>
 	virtual void Update();
 
 	/// <summary>
 	/// 描画処理（純粋仮想関数）
-	/// 実装は継承先のクラスで行います。
+	/// 実装は継承先のクラスで行う。
 	/// </summary>
 	virtual void Draw() = 0;
 
@@ -99,3 +103,5 @@ protected: // --- メンバ変数（継承先からもアクセス可能） ---
 	// --- シーン管理 ---
 	std::unique_ptr<AbstractSceneFactory> sceneFactory_; // シーン生成ファクトリー
 };
+
+} // namespace Engine

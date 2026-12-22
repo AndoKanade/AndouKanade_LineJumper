@@ -5,6 +5,8 @@
 #include "SrvManager.h"
 #include <cassert>
 
+namespace Engine{
+
 void Skybox::Initialize(SkyboxCommon* skyboxCommon,const std::string& texturePath){
 	skyboxCommon_ = skyboxCommon;
 	auto dxCommon = skyboxCommon_->GetDxCommon();
@@ -123,3 +125,5 @@ void Skybox::Draw(){
 
 	commandList->DrawIndexedInstanced(36,1,0,0,0);
 }
+
+} // namespace Engine

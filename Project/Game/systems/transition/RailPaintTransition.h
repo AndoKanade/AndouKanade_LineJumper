@@ -12,7 +12,7 @@ public:
 	RailPaintTransition();
 	~RailPaintTransition() override;
 
-	void Initialize(SpriteCommon* spriteCommon,Sprite* fadeSprite) override;
+	void Initialize(Engine::SpriteCommon* spriteCommon,Engine::Sprite* fadeSprite) override;
 	void Finalize() override;
 	float GetCoverDuration() const override{ return kRailPaintCoverDuration; }
 	float GetRevealDuration() const override{ return kRailPaintRevealDuration; }
@@ -21,10 +21,10 @@ public:
 
 private:
 	// RailPaint の、レールの線・塗り進む帯の本体・帯の先(塗り進む側)と後ろ(抜けていく側)の丸み
-	std::vector<std::unique_ptr<Sprite>> railPaintLineSprites_;
-	std::vector<std::unique_ptr<Sprite>> railPaintBodySprites_;
-	std::vector<std::unique_ptr<Sprite>> railPaintHeadSprites_;
-	std::vector<std::unique_ptr<Sprite>> railPaintTailSprites_;
+	std::vector<std::unique_ptr<Engine::Sprite>> railPaintLineSprites_;
+	std::vector<std::unique_ptr<Engine::Sprite>> railPaintBodySprites_;
+	std::vector<std::unique_ptr<Engine::Sprite>> railPaintHeadSprites_;
+	std::vector<std::unique_ptr<Engine::Sprite>> railPaintTailSprites_;
 
 	// RailPaint の調整項目
 	// 画面を覆いきる・戻しきるまでの時間(秒)

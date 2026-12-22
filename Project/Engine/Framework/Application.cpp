@@ -17,6 +17,8 @@
 #include "WinAPI.h"
 #include "UI/QuitConfirmMenu.h"
 
+namespace Engine{
+
 Application* Application::instance_ = nullptr;
 
 namespace{
@@ -174,7 +176,7 @@ void Application::Draw(){
 
 	commandList->ResourceBarrier(2,barriers);
 
-	// 追加 Editモードのときは、ゲーム画面を中央「Scene」パネルの領域に合わせて描く。
+	// Editモードのときは、ゲーム画面を中央「Scene」パネルの領域に合わせて描く。
 	// PostProcess::Drawはビューポートを自前で設定しないので、ここでビューポートを差し替えるだけで
 	// 全画面三角形がその矩形にマッピングされる。16:9を維持してレターボックス。
 	// Sceneパネルが無い(Playモード/非エディタ)ときは PreDraw の全画面ビューポートのまま。
@@ -334,3 +336,5 @@ void Application::SetDamageEffect(float amount,float flash){
 	postProcess_->SetDamageFlash(flash);
 	isDamageEffectVisible_ = amount > 0.0f || flash > 0.0f;
 }
+
+} // namespace Engine

@@ -169,7 +169,7 @@ PixelShaderOutput main(VertexShaderOutput input)
         dirCos = max(dirCos, gDirectionalLight.shadowBrightness);
         float32_t3 dirDiffuse = baseColor * gDirectionalLight.color.rgb * dirCos * gDirectionalLight.intensity;
         
-        // [修正] 鏡面反射計算の切り替え
+        // 鏡面反射計算の切り替え
         float32_t dirSpecularPow;
         if (gMaterial.useBlinnPhong != 0)
         {
@@ -191,7 +191,7 @@ PixelShaderOutput main(VertexShaderOutput input)
         float32_t pCos = pow(dot(normal, pFactor) * 0.5f + 0.5f, 2.0f);
         float32_t3 pDiffuse = baseColor * gPointLight.color.rgb * pCos * gPointLight.intensity * pAttenuation;
         
-        // [修正] 鏡面反射計算の切り替え
+        // 鏡面反射計算の切り替え
         float32_t pSpecularPow;
         if (gMaterial.useBlinnPhong != 0)
         {
@@ -217,7 +217,7 @@ PixelShaderOutput main(VertexShaderOutput input)
         float32_t sCos = pow(dot(normal, sFactor) * 0.5f + 0.5f, 2.0f);
         float32_t3 sDiffuse = baseColor * gSpotLight.color.rgb * sCos * gSpotLight.intensity * sAttenuation * sFalloff;
         
-        // [修正] 鏡面反射計算の切り替え
+        // 鏡面反射計算の切り替え
         float32_t sSpecularPow;
         if (gMaterial.useBlinnPhong != 0)
         {

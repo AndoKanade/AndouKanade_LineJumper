@@ -43,7 +43,7 @@ public:
 	/// </summary>
 	/// <param name="right">カメラの右方向(正規化済み)</param>
 	/// <param name="up">カメラの上方向(正規化済み)</param>
-	Vector3 GetShakeOffset(const Vector3& right,const Vector3& up) const;
+	Engine::Vector3 GetShakeOffset(const Engine::Vector3& right,const Engine::Vector3& up) const;
 
 private:
 	// 揺れの速さ(1秒あたりの位相の進み、ラジアン)

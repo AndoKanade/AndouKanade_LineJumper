@@ -4,6 +4,8 @@
 #include <cstdint>
 #include <d3d12.h>
 
+namespace Engine{
+
 // 前方宣言
 // (ヘッダー内でインクルードする代わりに、クラスがあることだけを伝える)
 class WinAPI;
@@ -47,3 +49,5 @@ private: // --- 内部変数・メソッド ---
 	std::array<uint32_t,kFontSrvCount> fontSrvIndices_ = {};
 	std::array<bool,kFontSrvCount> isFontSrvInUse_ = {};
 };
+
+} // namespace Engine

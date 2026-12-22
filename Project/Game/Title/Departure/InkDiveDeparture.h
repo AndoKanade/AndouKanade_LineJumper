@@ -37,11 +37,11 @@ private:
 	float timer_ = 0.0f;
 
 	// 線を越えた位置・インク溜まりの中央・飛び出すレールの始点
-	Vector3 startPosition_ = {0.0f, 0.0f, 0.0f};
-	Vector3 poolPosition_ = {0.0f, 0.0f, 0.0f};
-	Vector3 landPosition_ = {0.0f, 0.0f, 0.0f};
+	Engine::Vector3 startPosition_ = {0.0f, 0.0f, 0.0f};
+	Engine::Vector3 poolPosition_ = {0.0f, 0.0f, 0.0f};
+	Engine::Vector3 landPosition_ = {0.0f, 0.0f, 0.0f};
 	// レールの始点での水平な前方向と、モデルを前へ向ける Y 回転
-	Vector3 forward_ = {0.0f, 0.0f, 1.0f};
+	Engine::Vector3 forward_ = {0.0f, 0.0f, 1.0f};
 	float yaw_ = 0.0f;
 
 	// 始めた瞬間に映っていたカメラと、このフレームの演出のカメラ

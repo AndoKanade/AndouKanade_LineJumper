@@ -32,10 +32,10 @@ public:
 	virtual bool CanSwitchRail() const{ return false; }
 
 	// レール上の位置から見た、表示の基準位置のずれ(跳ねている高さ・飛び移り中のずれと山なりの高さ)
-	virtual Vector3 GetRailOffset() const{ return {0.0f, 0.0f, 0.0f}; }
+	virtual Engine::Vector3 GetRailOffset() const{ return {0.0f, 0.0f, 0.0f}; }
 
 	// 体を傾ける向きと強さ(XZ平面のベクトル。向きが頭を倒す向き、長さが傾きの強さ 0〜1。傾けないときは長さ0)
-	virtual Vector3 GetBodyLean() const{ return {0.0f, 0.0f, 0.0f}; }
+	virtual Engine::Vector3 GetBodyLean() const{ return {0.0f, 0.0f, 0.0f}; }
 };
 
 /// <summary>
@@ -74,7 +74,7 @@ private:
 	/// <param name="railEditor">乗り換え先を探すレール</param>
 	/// <param name="sideDirXZ">乗り換えたい方向(XZ平面の正規化ベクトル)</param>
 	/// <returns>乗り換えられたときは飛び移る状態、乗り換えられないときは nullptr</returns>
-	static std::unique_ptr<State> TrySwitchToSideRail(Player& owner,RailEditor* railEditor,const Vector3& sideDirXZ);
+	static std::unique_ptr<State> TrySwitchToSideRail(Player& owner,RailEditor* railEditor,const Engine::Vector3& sideDirXZ);
 };
 
 /// <summary>
@@ -113,7 +113,7 @@ class Player::RailHopState : public Player::RailAirborneState{
 public:
 	std::unique_ptr<State> UpdateMovement(Player& owner,const MoveContext& context) override;
 	bool CanSwitchRail() const override{ return true; }
-	Vector3 GetRailOffset() const override{ return {0.0f, hopHeight_, 0.0f}; }
+	Engine::Vector3 GetRailOffset() const override{ return {0.0f, hopHeight_, 0.0f}; }
 
 private:
 	// レール上の位置から浮き上がっている高さ
@@ -130,15 +130,15 @@ private:
 class Player::RailSwitchState : public Player::RailAirborneState{
 public:
 	/// <param name="startOffset">飛び移り始めた瞬間の、乗り換え先レール上の位置から見た乗り換え前の位置のずれ</param>
-	explicit RailSwitchState(const Vector3& startOffset) : startOffset_(startOffset){}
+	explicit RailSwitchState(const Engine::Vector3& startOffset) : startOffset_(startOffset){}
 
 	std::unique_ptr<State> UpdateMovement(Player& owner,const MoveContext& context) override;
-	Vector3 GetRailOffset() const override;
-	Vector3 GetBodyLean() const override;
+	Engine::Vector3 GetRailOffset() const override;
+	Engine::Vector3 GetBodyLean() const override;
 
 private:
 	// 飛び移り始めた瞬間のずれ(これを0まで減らして乗り換え先へ寄せる)
-	Vector3 startOffset_;
+	Engine::Vector3 startOffset_;
 	// 飛び移り始めてからの経過時間(秒)
 	float timer_ = 0.0f;
 };

@@ -2,6 +2,8 @@
 
 #include <cmath>
 
+namespace Engine{
+
 // =============================================================================
 // ベクトル構造体
 // =============================================================================
@@ -541,3 +543,5 @@ inline Quaternion Normalize(const Quaternion& q){
     }
     return result;
 }
+
+} // namespace Engine

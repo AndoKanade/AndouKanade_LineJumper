@@ -1634,7 +1634,7 @@ Development|x64 でビルドが通ることを確認した。
 
 ### 1. 現状の確認とドキュメントの更新
 
-対象ファイル: `CLAUDE.md`、`GameClassSpec.md`、`successed.md`、`resource/rail/rail5.json`
+対象ファイル: `CLAUDE.md`、`GameClassSpec.md`、`progress.md`、`resource/rail/rail5.json`
 
 - コードを読み、Development で起動して「タイトル → ゲート前で SPACE → カウントダウン → CountdownFlip で出発 → レール走行」まで動くことを確かめ、CLAUDE.md の現状と課題を書き直した。
 - GameClassSpec.md の古い記述を直した（RailCamera の左右の照準は制限していない、めり込み防止、Hierarchy / Inspector パネルが無くなったこと、Editors パネル、Target Editor の操作）。

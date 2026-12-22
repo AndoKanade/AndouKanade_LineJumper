@@ -27,7 +27,7 @@ namespace TransitionEffectUtil{
 
 	// InkBurst のしみ1つ分の置き方
 	struct InkSplatLayout{
-		Vector2 position; // 中心の位置(画面の幅・高さに対する割合)
+		Engine::Vector2 position; // 中心の位置(画面の幅・高さに対する割合)
 		float sizeScale;  // 大きさ(画面の高さに対する倍率)
 		float angle;      // 傾き(ラジアン)
 		int textureIndex; // 使うしみの画像の番号
@@ -36,17 +36,17 @@ namespace TransitionEffectUtil{
 	inline constexpr int kInkColorAlternateCount = 2;
 
 	// スプライトを左上基準で配置するためのアンカー
-	inline constexpr Vector2 kTopLeftAnchor = {0.0f, 0.0f};
+	inline constexpr Engine::Vector2 kTopLeftAnchor = {0.0f, 0.0f};
 	// 帯を傾けても中心がずれないよう、中心基準で配置するためのアンカー
-	inline constexpr Vector2 kCenterAnchor = {0.5f, 0.5f};
+	inline constexpr Engine::Vector2 kCenterAnchor = {0.5f, 0.5f};
 	// 画面を覆う色(黒)
 	inline constexpr float kFadeColor = 0.0f;
 
 	// 画面の大きさと中心
-	inline constexpr float kScreenWidth = static_cast<float>(WinAPI::kClientWidth);
-	inline constexpr float kScreenHeight = static_cast<float>(WinAPI::kClientHeight);
+	inline constexpr float kScreenWidth = static_cast<float>(Engine::WinAPI::kClientWidth);
+	inline constexpr float kScreenHeight = static_cast<float>(Engine::WinAPI::kClientHeight);
 	inline constexpr float kHalf = 0.5f;
-	inline constexpr Vector2 kScreenCenter = {kScreenWidth * kHalf, kScreenHeight * kHalf};
+	inline constexpr Engine::Vector2 kScreenCenter = {kScreenWidth * kHalf, kScreenHeight * kHalf};
 	// 画面の対角線の長さ。帯の長さをこれにすると、どの傾きでも画面の端から端まで届く
 	inline const float kScreenDiagonal = std::sqrt(kScreenWidth * kScreenWidth + kScreenHeight * kScreenHeight);
 
@@ -62,22 +62,22 @@ namespace TransitionEffectUtil{
 	inline constexpr float kNotCovered = 0.0f;
 
 	// 演出の色(色数を黒と差し色の2色に絞り、何が起きたかを一目で分かるようにする)
-	inline constexpr Vector4 kBaseColor = {0.03f, 0.03f, 0.05f, 1.0f};
-	inline constexpr Vector4 kAccentColor = {1.0f, 0.2f, 0.55f, 1.0f};
+	inline constexpr Engine::Vector4 kBaseColor = {0.03f, 0.03f, 0.05f, 1.0f};
+	inline constexpr Engine::Vector4 kAccentColor = {1.0f, 0.2f, 0.55f, 1.0f};
 	// 自分のインクの色(黄色)と、重なりを見分けやすくするための少し濃い色(しみごとに交互に使う)
-	inline constexpr Vector4 kInkColor = {1.0f, 0.85f, 0.15f, 1.0f};
-	inline constexpr Vector4 kInkShadeColor = {0.95f, 0.62f, 0.1f, 1.0f};
+	inline constexpr Engine::Vector4 kInkColor = {1.0f, 0.85f, 0.15f, 1.0f};
+	inline constexpr Engine::Vector4 kInkShadeColor = {0.95f, 0.62f, 0.1f, 1.0f};
 
 	// 帯は傾けて置くため、中心基準のスプライトとして作る
-	inline std::unique_ptr<Sprite> CreateBandSprite(SpriteCommon* spriteCommon,const std::string& texture){
-		std::unique_ptr<Sprite> sprite = std::make_unique<Sprite>();
+	inline std::unique_ptr<Engine::Sprite> CreateBandSprite(Engine::SpriteCommon* spriteCommon,const std::string& texture){
+		std::unique_ptr<Engine::Sprite> sprite = std::make_unique<Engine::Sprite>();
 		sprite->Initialize(spriteCommon,texture);
 		sprite->SetAnchorPoint(kCenterAnchor);
 		return sprite;
 	}
 
 	// スプライトを、中心の位置・傾き・大きさ・色を指定して置く
-	inline void PlaceSprite(Sprite* sprite,const Vector2& center,float angle,const Vector2& size,const Vector4& color){
+	inline void PlaceSprite(Engine::Sprite* sprite,const Engine::Vector2& center,float angle,const Engine::Vector2& size,const Engine::Vector4& color){
 		sprite->SetPosition(center);
 		sprite->SetRotation(angle);
 		sprite->SetSize(size);
@@ -86,17 +86,17 @@ namespace TransitionEffectUtil{
 	}
 
 	// 傾けた帯の長さの向き(スプライトの横方向)。Sprite の回転と同じ向きに回す
-	inline Vector2 GetLengthAxis(float angle){
+	inline Engine::Vector2 GetLengthAxis(float angle){
 		return {std::cos(angle), std::sin(angle)};
 	}
 
 	// 傾けた帯の太さの向き(スプライトの縦方向)
-	inline Vector2 GetThicknessAxis(float angle){
+	inline Engine::Vector2 GetThicknessAxis(float angle){
 		return {-std::sin(angle), std::cos(angle)};
 	}
 
 	// 位置を指定した向きに指定した距離だけ動かす
-	inline Vector2 MoveAlong(const Vector2& position,const Vector2& axis,float distance){
+	inline Engine::Vector2 MoveAlong(const Engine::Vector2& position,const Engine::Vector2& axis,float distance){
 		return {position.x + axis.x * distance, position.y + axis.y * distance};
 	}
 

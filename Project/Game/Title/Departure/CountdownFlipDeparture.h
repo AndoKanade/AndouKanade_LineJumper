@@ -34,7 +34,7 @@ private:
 	CameraPose GetCountdownCameraPose(float pushRate) const;
 
 	// 溜めている間のカメラが注目する点(溜める位置の前の、ゲートの高さの中ほど)
-	Vector3 GetCountdownLookTarget() const;
+	Engine::Vector3 GetCountdownLookTarget() const;
 
 	// 視野角を元に戻す
 	void RestoreFov();
@@ -52,11 +52,11 @@ private:
 	float cameraPushRate_ = 0.0f;
 
 	// 溜める位置(ゲートを開け始めたときに立っていた位置)と、飛び乗るレールの始点
-	Vector3 startPosition_ = {0.0f, 0.0f, 0.0f};
-	Vector3 landPosition_ = {0.0f, 0.0f, 0.0f};
+	Engine::Vector3 startPosition_ = {0.0f, 0.0f, 0.0f};
+	Engine::Vector3 landPosition_ = {0.0f, 0.0f, 0.0f};
 	// レールの始点での水平な前方向・右方向と、モデルを前へ向ける Y 回転
-	Vector3 forward_ = {0.0f, 0.0f, 1.0f};
-	Vector3 right_ = {1.0f, 0.0f, 0.0f};
+	Engine::Vector3 forward_ = {0.0f, 0.0f, 1.0f};
+	Engine::Vector3 right_ = {1.0f, 0.0f, 0.0f};
 	float yaw_ = 0.0f;
 
 	// 始めた瞬間に映っていたカメラと、このフレームの演出のカメラ

@@ -3,8 +3,10 @@
 #include <memory>
 
 // 前方宣言
-class Sprite;
-class SpriteCommon;
+namespace Engine{
+	class Sprite;
+	class SpriteCommon;
+}
 
 /// <summary>
 /// 鍵の的に気づいてもらうために、鍵の的の上に出す「▼」の目印
@@ -18,7 +20,7 @@ public:
 	~KeyTargetMarker();
 
 	// テクスチャの読み込みとスプライトの生成
-	void Initialize(SpriteCommon* spriteCommon);
+	void Initialize(Engine::SpriteCommon* spriteCommon);
 	// 何も表示していない状態に戻す
 	void Reset();
 
@@ -31,22 +33,22 @@ public:
 	/// <param name="cameraForward">カメラの前方ベクトル</param>
 	/// <param name="viewProjection">カメラのビュー・プロジェクション行列(的の画面上の位置を求める)</param>
 	/// <param name="deltaTime">経過時間(秒)</param>
-	void Update(bool isShown,const Vector3& targetPosition,const Vector3& cameraPosition,const Vector3& cameraForward,const Matrix4x4& viewProjection,float deltaTime);
+	void Update(bool isShown,const Engine::Vector3& targetPosition,const Engine::Vector3& cameraPosition,const Engine::Vector3& cameraForward,const Engine::Matrix4x4& viewProjection,float deltaTime);
 
 	// 描画処理(スプライト共通の描画前処理も含む。表示していないときは何もしない)
 	void Draw();
 
 private:
-	SpriteCommon* spriteCommon_ = nullptr;
+	Engine::SpriteCommon* spriteCommon_ = nullptr;
 	// ▼
-	std::unique_ptr<Sprite> sprite_;
+	std::unique_ptr<Engine::Sprite> sprite_;
 	// 今の濃さ(0〜1)
 	float alpha_ = 0.0f;
 	// 跳ねさせるための経過時間(秒)
 	float bobTimer_ = 0.0f;
 
 	// 画像の大きさ(ピクセル)。生成した画像(128 × 128)を縮めて表示する
-	static constexpr Vector2 kSize = {56.0f, 56.0f};
+	static constexpr Engine::Vector2 kSize = {56.0f, 56.0f};
 	// 的の中心から上へずらす量(ワールド座標の高さ。的の大きさより上に出す)
 	static constexpr float kWorldHeightOffset = 1.2f;
 	// 跳ねる高さ(ピクセル)と速さ(1秒あたりの位相の進み、ラジアン)
@@ -62,5 +64,5 @@ private:
 	// sin波(-1〜1)を0〜1に直す倍率
 	static constexpr float kWaveToRateScale = 0.5f;
 	// 画像の中心を基準点にする
-	static constexpr Vector2 kCenterAnchor = {0.5f, 0.5f};
+	static constexpr Engine::Vector2 kCenterAnchor = {0.5f, 0.5f};
 };

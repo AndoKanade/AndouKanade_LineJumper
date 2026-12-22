@@ -34,13 +34,13 @@
     <Filter Include="ソース ファイル\Game">
       <UniqueIdentifier>{5eb2d68c-948c-491c-bfb8-156b17ab04b4}</UniqueIdentifier>
     </Filter>
-    <Filter Include="ソース ファイル\Game\Scenes">
+    <Filter Include="ソース ファイル\Game\scenes">
       <UniqueIdentifier>{7d659984-5ef6-425c-a145-21d01df4ce7a}</UniqueIdentifier>
     </Filter>
-    <Filter Include="ソース ファイル\Game\System">
+    <Filter Include="ソース ファイル\Game\systems">
       <UniqueIdentifier>{c132f0ea-9f7e-4382-98de-ab9d1a835808}</UniqueIdentifier>
     </Filter>
-    <Filter Include="ソース ファイル\Game\System\Transition">
+    <Filter Include="ソース ファイル\Game\systems\transition">
       <UniqueIdentifier>{01d57bf2-ce72-4b69-a445-36bac9b5fc70}</UniqueIdentifier>
     </Filter>
     <Filter Include="ヘッダー ファイル">
@@ -76,37 +76,43 @@
     <Filter Include="ヘッダー ファイル\Game">
       <UniqueIdentifier>{80861dad-2665-40b5-8acb-d9b187d82b66}</UniqueIdentifier>
     </Filter>
-    <Filter Include="ヘッダー ファイル\Game\Scenes">
+    <Filter Include="ヘッダー ファイル\Game\scenes">
       <UniqueIdentifier>{7836c295-4a1d-41c0-b465-a83ad210223f}</UniqueIdentifier>
     </Filter>
-    <Filter Include="ヘッダー ファイル\Game\System">
+    <Filter Include="ヘッダー ファイル\Game\systems">
       <UniqueIdentifier>{b1a19401-e6c4-4b53-a1b9-d42788fc8bc4}</UniqueIdentifier>
     </Filter>
-    <Filter Include="ヘッダー ファイル\Game\System\Transition">
+    <Filter Include="ヘッダー ファイル\Game\systems\transition">
       <UniqueIdentifier>{2d3d988a-b8c1-4f25-9e3f-e27f88d56200}</UniqueIdentifier>
     </Filter>
     <Filter Include="Resources">
       <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Resources\shader">
+    <Filter Include="Resources\Engine">
+      <UniqueIdentifier>{fb97ecdc-ad01-4cd5-ae44-f8de0121961d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Resources\Engine\Graphics">
+      <UniqueIdentifier>{84716a65-3588-4a93-9592-e377f6f515bb}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Resources\Engine\Graphics\Shaders">
       <UniqueIdentifier>{6cb2f2c7-2335-4542-9244-0fa7568a7588}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Resources\shader\Obj3D">
+    <Filter Include="Resources\Engine\Graphics\Shaders\Obj3D">
       <UniqueIdentifier>{de2f5a97-8450-4157-885c-4ebffcb724b1}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Resources\shader\MeshParticle">
+    <Filter Include="Resources\Engine\Graphics\Shaders\MeshParticle">
       <UniqueIdentifier>{a70ef5f2-b878-47d3-9388-d540eaf42884}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Resources\shader\Paint">
+    <Filter Include="Resources\Engine\Graphics\Shaders\Paint">
       <UniqueIdentifier>{70883a44-22ba-47a1-9fe4-fbb9cbed1fe7}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Resources\shader\Sprite">
+    <Filter Include="Resources\Engine\Graphics\Shaders\Sprite">
       <UniqueIdentifier>{0f730ad9-0d7c-4c39-94bf-f2579bf5973c}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Resources\shader\Skybox">
+    <Filter Include="Resources\Engine\Graphics\Shaders\Skybox">
       <UniqueIdentifier>{517563f1-d482-437d-9a88-734330d38a13}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Resources\shader\PostEffect">
+    <Filter Include="Resources\Engine\Graphics\Shaders\PostProcess">
       <UniqueIdentifier>{3ab180dc-6cfc-405e-ad14-24f8d876eb5d}</UniqueIdentifier>
     </Filter>
     <Filter Include="ヘッダー ファイル\Game\Editor">
@@ -124,8 +130,14 @@
     <Filter Include="ヘッダー ファイル\Game\Title">
       <UniqueIdentifier>{5b3e9c71-2d84-4f6a-9e1b-7c0a4d2f8e36}</UniqueIdentifier>
     </Filter>
+    <Filter Include="ヘッダー ファイル\Game\Title\Departure">
+      <UniqueIdentifier>{21edccd2-25bc-4ade-916a-1483570c90cb}</UniqueIdentifier>
+    </Filter>
     <Filter Include="ソース ファイル\Game\Title">
       <UniqueIdentifier>{a4d71f28-6c3b-4e95-8b0d-1f7e2c9a5b43}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ソース ファイル\Game\Title\Departure">
+      <UniqueIdentifier>{0842caac-3b8d-4781-a432-a613f3de9065}</UniqueIdentifier>
     </Filter>
     <Filter Include="ヘッダー ファイル\Game\Camera">
       <UniqueIdentifier>{3e6c1a94-7b25-4d0f-a8e2-5c9b1f7d4a60}</UniqueIdentifier>
@@ -235,58 +247,58 @@
       <Filter>ソース ファイル\Engine\Graphics\Effect</Filter>
     </ClCompile>
     <ClCompile Include="Game\systems\SceneFactory.cpp">
-      <Filter>ソース ファイル\Game\System</Filter>
+      <Filter>ソース ファイル\Game\systems</Filter>
     </ClCompile>
     <ClCompile Include="Game\systems\SceneManager.cpp">
-      <Filter>ソース ファイル\Game\System</Filter>
+      <Filter>ソース ファイル\Game\systems</Filter>
     </ClCompile>
     <ClCompile Include="Game\systems\SceneTransition.cpp">
-      <Filter>ソース ファイル\Game\System</Filter>
+      <Filter>ソース ファイル\Game\systems</Filter>
     </ClCompile>
     <ClCompile Include="Game\systems\transition\FadeTransition.cpp">
-      <Filter>ソース ファイル\Game\System\Transition</Filter>
+      <Filter>ソース ファイル\Game\systems\transition</Filter>
     </ClCompile>
     <ClCompile Include="Game\systems\transition\RailStripesTransition.cpp">
-      <Filter>ソース ファイル\Game\System\Transition</Filter>
+      <Filter>ソース ファイル\Game\systems\transition</Filter>
     </ClCompile>
     <ClCompile Include="Game\systems\transition\FallAndLiftTransition.cpp">
-      <Filter>ソース ファイル\Game\System\Transition</Filter>
+      <Filter>ソース ファイル\Game\systems\transition</Filter>
     </ClCompile>
     <ClCompile Include="Game\systems\transition\RetryCutInTransition.cpp">
-      <Filter>ソース ファイル\Game\System\Transition</Filter>
+      <Filter>ソース ファイル\Game\systems\transition</Filter>
     </ClCompile>
     <ClCompile Include="Game\systems\transition\InkBurstTransition.cpp">
-      <Filter>ソース ファイル\Game\System\Transition</Filter>
+      <Filter>ソース ファイル\Game\systems\transition</Filter>
     </ClCompile>
     <ClCompile Include="Game\systems\transition\InkDripTransition.cpp">
-      <Filter>ソース ファイル\Game\System\Transition</Filter>
+      <Filter>ソース ファイル\Game\systems\transition</Filter>
     </ClCompile>
     <ClCompile Include="Game\systems\transition\RailPaintTransition.cpp">
-      <Filter>ソース ファイル\Game\System\Transition</Filter>
+      <Filter>ソース ファイル\Game\systems\transition</Filter>
     </ClCompile>
     <ClCompile Include="Game\systems\transition\GoalStampTransition.cpp">
-      <Filter>ソース ファイル\Game\System\Transition</Filter>
+      <Filter>ソース ファイル\Game\systems\transition</Filter>
     </ClCompile>
     <ClCompile Include="Game\systems\transition\CloudRiseTransition.cpp">
-      <Filter>ソース ファイル\Game\System\Transition</Filter>
+      <Filter>ソース ファイル\Game\systems\transition</Filter>
     </ClCompile>
     <ClCompile Include="Game\scenes\GameScene.cpp">
-      <Filter>ソース ファイル\Game\Scenes</Filter>
+      <Filter>ソース ファイル\Game\scenes</Filter>
     </ClCompile>
     <ClCompile Include="Game\scenes\GameSceneDebugUI.cpp">
-      <Filter>ソース ファイル\Game\Scenes</Filter>
+      <Filter>ソース ファイル\Game\scenes</Filter>
     </ClCompile>
     <ClCompile Include="Game\scenes\GameSceneFlow.cpp">
-      <Filter>ソース ファイル\Game\Scenes</Filter>
+      <Filter>ソース ファイル\Game\scenes</Filter>
     </ClCompile>
     <ClCompile Include="Game\scenes\GameSceneGameplay.cpp">
-      <Filter>ソース ファイル\Game\Scenes</Filter>
+      <Filter>ソース ファイル\Game\scenes</Filter>
     </ClCompile>
     <ClCompile Include="Game\scenes\ClearScene.cpp">
-      <Filter>ソース ファイル\Game\Scenes</Filter>
+      <Filter>ソース ファイル\Game\scenes</Filter>
     </ClCompile>
     <ClCompile Include="Game\scenes\GameOverScene.cpp">
-      <Filter>ソース ファイル\Game\Scenes</Filter>
+      <Filter>ソース ファイル\Game\scenes</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Graphics\3D\SkinCluster.cpp">
       <Filter>ソース ファイル\Engine\Graphics\3D</Filter>
@@ -463,19 +475,19 @@
       <Filter>ソース ファイル\Game\Title</Filter>
     </ClCompile>
     <ClCompile Include="Game\Title\Departure\SuperJumpDeparture.cpp">
-      <Filter>ソース ファイル\Game\Title</Filter>
+      <Filter>ソース ファイル\Game\Title\Departure</Filter>
     </ClCompile>
     <ClCompile Include="Game\Title\Departure\InkDiveDeparture.cpp">
-      <Filter>ソース ファイル\Game\Title</Filter>
+      <Filter>ソース ファイル\Game\Title\Departure</Filter>
     </ClCompile>
     <ClCompile Include="Game\Title\Departure\CatapultDeparture.cpp">
-      <Filter>ソース ファイル\Game\Title</Filter>
+      <Filter>ソース ファイル\Game\Title\Departure</Filter>
     </ClCompile>
     <ClCompile Include="Game\Title\Departure\CountdownFlipDeparture.cpp">
-      <Filter>ソース ファイル\Game\Title</Filter>
+      <Filter>ソース ファイル\Game\Title\Departure</Filter>
     </ClCompile>
     <ClCompile Include="Game\Title\Departure\DepartureDirector.cpp">
-      <Filter>ソース ファイル\Game\Title</Filter>
+      <Filter>ソース ファイル\Game\Title\Departure</Filter>
     </ClCompile>
     <ClCompile Include="Game\Title\GateCameraDirector.cpp">
       <Filter>ソース ファイル\Game\Title</Filter>
@@ -594,67 +606,70 @@
       <Filter>ヘッダー ファイル\Engine\Graphics\3D\Animation</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Graphics\3D\SkinCluster.h">
-      <Filter>ヘッダー ファイル\Engine\Graphics\3D\Animation</Filter>
+      <Filter>ヘッダー ファイル\Engine\Graphics\3D</Filter>
     </ClInclude>
     <ClInclude Include="Game\systems\AbstractSceneFactory.h">
-      <Filter>ヘッダー ファイル\Game\System</Filter>
+      <Filter>ヘッダー ファイル\Game\systems</Filter>
     </ClInclude>
     <ClInclude Include="Game\systems\BaseScene.h">
-      <Filter>ヘッダー ファイル\Game\System</Filter>
+      <Filter>ヘッダー ファイル\Game\systems</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\systems\GameContext.h">
+      <Filter>ヘッダー ファイル\Game\systems</Filter>
     </ClInclude>
     <ClInclude Include="Game\systems\SceneFactory.h">
-      <Filter>ヘッダー ファイル\Game\System</Filter>
+      <Filter>ヘッダー ファイル\Game\systems</Filter>
     </ClInclude>
     <ClInclude Include="Game\systems\SceneManager.h">
-      <Filter>ヘッダー ファイル\Game\System</Filter>
+      <Filter>ヘッダー ファイル\Game\systems</Filter>
     </ClInclude>
     <ClInclude Include="Game\systems\SceneTransition.h">
-      <Filter>ヘッダー ファイル\Game\System</Filter>
+      <Filter>ヘッダー ファイル\Game\systems</Filter>
     </ClInclude>
     <ClInclude Include="Game\systems\transition\ITransitionEffect.h">
-      <Filter>ヘッダー ファイル\Game\System\Transition</Filter>
+      <Filter>ヘッダー ファイル\Game\systems\transition</Filter>
     </ClInclude>
     <ClInclude Include="Game\systems\transition\TransitionEffectUtil.h">
-      <Filter>ヘッダー ファイル\Game\System\Transition</Filter>
+      <Filter>ヘッダー ファイル\Game\systems\transition</Filter>
     </ClInclude>
     <ClInclude Include="Game\systems\transition\FadeTransition.h">
-      <Filter>ヘッダー ファイル\Game\System\Transition</Filter>
+      <Filter>ヘッダー ファイル\Game\systems\transition</Filter>
     </ClInclude>
     <ClInclude Include="Game\systems\transition\RailStripesTransition.h">
-      <Filter>ヘッダー ファイル\Game\System\Transition</Filter>
+      <Filter>ヘッダー ファイル\Game\systems\transition</Filter>
     </ClInclude>
     <ClInclude Include="Game\systems\transition\FallAndLiftTransition.h">
-      <Filter>ヘッダー ファイル\Game\System\Transition</Filter>
+      <Filter>ヘッダー ファイル\Game\systems\transition</Filter>
     </ClInclude>
     <ClInclude Include="Game\systems\transition\RetryCutInTransition.h">
-      <Filter>ヘッダー ファイル\Game\System\Transition</Filter>
+      <Filter>ヘッダー ファイル\Game\systems\transition</Filter>
     </ClInclude>
     <ClInclude Include="Game\systems\transition\InkBurstTransition.h">
-      <Filter>ヘッダー ファイル\Game\System\Transition</Filter>
+      <Filter>ヘッダー ファイル\Game\systems\transition</Filter>
     </ClInclude>
     <ClInclude Include="Game\systems\transition\InkDripTransition.h">
-      <Filter>ヘッダー ファイル\Game\System\Transition</Filter>
+      <Filter>ヘッダー ファイル\Game\systems\transition</Filter>
     </ClInclude>
     <ClInclude Include="Game\systems\transition\RailPaintTransition.h">
-      <Filter>ヘッダー ファイル\Game\System\Transition</Filter>
+      <Filter>ヘッダー ファイル\Game\systems\transition</Filter>
     </ClInclude>
     <ClInclude Include="Game\systems\transition\GoalStampTransition.h">
-      <Filter>ヘッダー ファイル\Game\System\Transition</Filter>
+      <Filter>ヘッダー ファイル\Game\systems\transition</Filter>
     </ClInclude>
     <ClInclude Include="Game\systems\transition\CloudRiseTransition.h">
-      <Filter>ヘッダー ファイル\Game\System\Transition</Filter>
+      <Filter>ヘッダー ファイル\Game\systems\transition</Filter>
     </ClInclude>
     <ClInclude Include="Game\scenes\GameScene.h">
-      <Filter>ヘッダー ファイル\Game\Scenes</Filter>
+      <Filter>ヘッダー ファイル\Game\scenes</Filter>
     </ClInclude>
     <ClInclude Include="Game\scenes\GameSceneInternal.h">
-      <Filter>ヘッダー ファイル\Game\Scenes</Filter>
+      <Filter>ヘッダー ファイル\Game\scenes</Filter>
     </ClInclude>
     <ClInclude Include="Game\scenes\ClearScene.h">
-      <Filter>ヘッダー ファイル\Game\Scenes</Filter>
+      <Filter>ヘッダー ファイル\Game\scenes</Filter>
     </ClInclude>
     <ClInclude Include="Game\scenes\GameOverScene.h">
-      <Filter>ヘッダー ファイル\Game\Scenes</Filter>
+      <Filter>ヘッダー ファイル\Game\scenes</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Base\TimeManager.h">
       <Filter>ヘッダー ファイル\Engine\Base</Filter>
@@ -770,6 +785,9 @@
     <ClInclude Include="Game\objects\StageInfo.h">
       <Filter>ヘッダー ファイル\Game\objects</Filter>
     </ClInclude>
+    <ClInclude Include="Game\objects\StageProgress.h">
+      <Filter>ヘッダー ファイル\Game\objects</Filter>
+    </ClInclude>
     <ClInclude Include="Game\objects\HitPunch.h">
       <Filter>ヘッダー ファイル\Game\objects</Filter>
     </ClInclude>
@@ -846,25 +864,25 @@
       <Filter>ヘッダー ファイル\Game\Title</Filter>
     </ClInclude>
     <ClInclude Include="Game\Title\Departure\DepartureContext.h">
-      <Filter>ヘッダー ファイル\Game\Title</Filter>
+      <Filter>ヘッダー ファイル\Game\Title\Departure</Filter>
     </ClInclude>
     <ClInclude Include="Game\Title\Departure\BaseDeparture.h">
-      <Filter>ヘッダー ファイル\Game\Title</Filter>
+      <Filter>ヘッダー ファイル\Game\Title\Departure</Filter>
     </ClInclude>
     <ClInclude Include="Game\Title\Departure\SuperJumpDeparture.h">
-      <Filter>ヘッダー ファイル\Game\Title</Filter>
+      <Filter>ヘッダー ファイル\Game\Title\Departure</Filter>
     </ClInclude>
     <ClInclude Include="Game\Title\Departure\InkDiveDeparture.h">
-      <Filter>ヘッダー ファイル\Game\Title</Filter>
+      <Filter>ヘッダー ファイル\Game\Title\Departure</Filter>
     </ClInclude>
     <ClInclude Include="Game\Title\Departure\CatapultDeparture.h">
-      <Filter>ヘッダー ファイル\Game\Title</Filter>
+      <Filter>ヘッダー ファイル\Game\Title\Departure</Filter>
     </ClInclude>
     <ClInclude Include="Game\Title\Departure\CountdownFlipDeparture.h">
-      <Filter>ヘッダー ファイル\Game\Title</Filter>
+      <Filter>ヘッダー ファイル\Game\Title\Departure</Filter>
     </ClInclude>
     <ClInclude Include="Game\Title\Departure\DepartureDirector.h">
-      <Filter>ヘッダー ファイル\Game\Title</Filter>
+      <Filter>ヘッダー ファイル\Game\Title\Departure</Filter>
     </ClInclude>
     <ClInclude Include="Game\Camera\CameraPose.h">
       <Filter>ヘッダー ファイル\Game\Camera</Filter>
@@ -882,10 +900,10 @@
       <Filter>ヘッダー ファイル\Game\Title</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Manager\EditorContext.h">
-      <Filter>ヘッダー ファイル\Game\Editor</Filter>
+      <Filter>ヘッダー ファイル\Engine\Manager</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Manager\EditorWidgets.h">
-      <Filter>ヘッダー ファイル\Game\Editor</Filter>
+      <Filter>ヘッダー ファイル\Engine\Manager</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Manager\GlobalVariables.h">
       <Filter>ヘッダー ファイル\Engine\Manager</Filter>
@@ -893,100 +911,100 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="Engine\Graphics\Shaders\Obj3D\Object3d.hlsli">
-      <Filter>Resources\shader\Obj3D</Filter>
+      <Filter>Resources\Engine\Graphics\Shaders\Obj3D</Filter>
     </None>
     <None Include="Engine\Graphics\Shaders\Skybox\Skybox.hlsli">
-      <Filter>Resources\shader\Skybox</Filter>
+      <Filter>Resources\Engine\Graphics\Shaders\Skybox</Filter>
     </None>
     <None Include="Engine\Graphics\Shaders\PostProcess\PostProcess.hlsli">
-      <Filter>Resources\shader\PostEffect</Filter>
+      <Filter>Resources\Engine\Graphics\Shaders\PostProcess</Filter>
     </None>
     <None Include="Engine\Graphics\Shaders\MeshParticle\MeshParticle.hlsli">
-      <Filter>Resources\shader\MeshParticle</Filter>
+      <Filter>Resources\Engine\Graphics\Shaders\MeshParticle</Filter>
     </None>
     <None Include="Engine\Graphics\Shaders\Paint\InkPaint.hlsli">
-      <Filter>Resources\shader\Paint</Filter>
+      <Filter>Resources\Engine\Graphics\Shaders\Paint</Filter>
     </None>
     <None Include="Engine\Graphics\Shaders\Sprite\Sprite.hlsli">
-      <Filter>Resources\shader\Sprite</Filter>
+      <Filter>Resources\Engine\Graphics\Shaders\Sprite</Filter>
     </None>
     <FxCompile Include="Engine\Graphics\Shaders\MeshParticle\MeshParticle.PS.hlsl">
-      <Filter>Resources\shader\MeshParticle</Filter>
+      <Filter>Resources\Engine\Graphics\Shaders\MeshParticle</Filter>
     </FxCompile>
     <FxCompile Include="Engine\Graphics\Shaders\MeshParticle\MeshParticle.VS.hlsl">
-      <Filter>Resources\shader\MeshParticle</Filter>
+      <Filter>Resources\Engine\Graphics\Shaders\MeshParticle</Filter>
     </FxCompile>
     <FxCompile Include="Engine\Graphics\Shaders\MeshParticle\MeshParticleSpawn.CS.hlsl">
-      <Filter>Resources\shader\MeshParticle</Filter>
+      <Filter>Resources\Engine\Graphics\Shaders\MeshParticle</Filter>
     </FxCompile>
     <FxCompile Include="Engine\Graphics\Shaders\MeshParticle\MeshParticleUpdate.CS.hlsl">
-      <Filter>Resources\shader\MeshParticle</Filter>
+      <Filter>Resources\Engine\Graphics\Shaders\MeshParticle</Filter>
     </FxCompile>
     <FxCompile Include="Engine\Graphics\Shaders\Paint\InkPaint.PS.hlsl">
-      <Filter>Resources\shader\Paint</Filter>
+      <Filter>Resources\Engine\Graphics\Shaders\Paint</Filter>
     </FxCompile>
     <FxCompile Include="Engine\Graphics\Shaders\Paint\InkPaint.VS.hlsl">
-      <Filter>Resources\shader\Paint</Filter>
+      <Filter>Resources\Engine\Graphics\Shaders\Paint</Filter>
     </FxCompile>
     <FxCompile Include="Engine\Graphics\Shaders\Sprite\Sprite.PS.hlsl">
-      <Filter>Resources\shader\Sprite</Filter>
+      <Filter>Resources\Engine\Graphics\Shaders\Sprite</Filter>
     </FxCompile>
     <FxCompile Include="Engine\Graphics\Shaders\Obj3D\Object3d.PS.hlsl">
-      <Filter>Resources\shader\Obj3D</Filter>
+      <Filter>Resources\Engine\Graphics\Shaders\Obj3D</Filter>
     </FxCompile>
     <FxCompile Include="Engine\Graphics\Shaders\Obj3D\Object3d.VS.hlsl">
-      <Filter>Resources\shader\Obj3D</Filter>
+      <Filter>Resources\Engine\Graphics\Shaders\Obj3D</Filter>
     </FxCompile>
     <FxCompile Include="Engine\Graphics\Shaders\Obj3D\SkinningObject3d.VS.hlsl">
-      <Filter>Resources\shader\Obj3D</Filter>
+      <Filter>Resources\Engine\Graphics\Shaders\Obj3D</Filter>
     </FxCompile>
     <FxCompile Include="Engine\Graphics\Shaders\Sprite\Sprite.VS.hlsl">
-      <Filter>Resources\shader\Sprite</Filter>
+      <Filter>Resources\Engine\Graphics\Shaders\Sprite</Filter>
     </FxCompile>
     <FxCompile Include="Engine\Graphics\Shaders\Skybox\Skybox.PS.hlsl">
-      <Filter>Resources\shader\Skybox</Filter>
+      <Filter>Resources\Engine\Graphics\Shaders\Skybox</Filter>
     </FxCompile>
     <FxCompile Include="Engine\Graphics\Shaders\Skybox\Skybox.VS.hlsl">
-      <Filter>Resources\shader\Skybox</Filter>
+      <Filter>Resources\Engine\Graphics\Shaders\Skybox</Filter>
     </FxCompile>
     <FxCompile Include="Engine\Graphics\Shaders\PostProcess\Boxfilter.PS.hlsl">
-      <Filter>Resources\shader\PostEffect</Filter>
+      <Filter>Resources\Engine\Graphics\Shaders\PostProcess</Filter>
     </FxCompile>
     <FxCompile Include="Engine\Graphics\Shaders\PostProcess\DepthBasedOutline.PS.hlsl">
-      <Filter>Resources\shader\PostEffect</Filter>
+      <Filter>Resources\Engine\Graphics\Shaders\PostProcess</Filter>
     </FxCompile>
     <FxCompile Include="Engine\Graphics\Shaders\PostProcess\Dissolve.PS.hlsl">
-      <Filter>Resources\shader\PostEffect</Filter>
+      <Filter>Resources\Engine\Graphics\Shaders\PostProcess</Filter>
     </FxCompile>
     <FxCompile Include="Engine\Graphics\Shaders\PostProcess\GaussianBlur.PS.hlsl">
-      <Filter>Resources\shader\PostEffect</Filter>
+      <Filter>Resources\Engine\Graphics\Shaders\PostProcess</Filter>
     </FxCompile>
     <FxCompile Include="Engine\Graphics\Shaders\PostProcess\Grayscale.PS.hlsl">
-      <Filter>Resources\shader\PostEffect</Filter>
+      <Filter>Resources\Engine\Graphics\Shaders\PostProcess</Filter>
     </FxCompile>
     <FxCompile Include="Engine\Graphics\Shaders\PostProcess\LuminanceBasedOutline.PS.hlsl">
-      <Filter>Resources\shader\PostEffect</Filter>
+      <Filter>Resources\Engine\Graphics\Shaders\PostProcess</Filter>
     </FxCompile>
     <FxCompile Include="Engine\Graphics\Shaders\PostProcess\PostProcess.PS.hlsl">
-      <Filter>Resources\shader\PostEffect</Filter>
+      <Filter>Resources\Engine\Graphics\Shaders\PostProcess</Filter>
     </FxCompile>
     <FxCompile Include="Engine\Graphics\Shaders\PostProcess\PostProcess.VS.hlsl">
-      <Filter>Resources\shader\PostEffect</Filter>
+      <Filter>Resources\Engine\Graphics\Shaders\PostProcess</Filter>
     </FxCompile>
     <FxCompile Include="Engine\Graphics\Shaders\PostProcess\RadialBlur.PS.hlsl">
-      <Filter>Resources\shader\PostEffect</Filter>
+      <Filter>Resources\Engine\Graphics\Shaders\PostProcess</Filter>
     </FxCompile>
     <FxCompile Include="Engine\Graphics\Shaders\PostProcess\DamageInk.PS.hlsl">
-      <Filter>Resources\shader\PostEffect</Filter>
+      <Filter>Resources\Engine\Graphics\Shaders\PostProcess</Filter>
     </FxCompile>
     <FxCompile Include="Engine\Graphics\Shaders\PostProcess\Random.PS.hlsl">
-      <Filter>Resources\shader\PostEffect</Filter>
+      <Filter>Resources\Engine\Graphics\Shaders\PostProcess</Filter>
     </FxCompile>
     <FxCompile Include="Engine\Graphics\Shaders\PostProcess\Vignette.PS.hlsl">
-      <Filter>Resources\shader\PostEffect</Filter>
+      <Filter>Resources\Engine\Graphics\Shaders\PostProcess</Filter>
     </FxCompile>
     <FxCompile Include="Engine\Graphics\Shaders\PostProcess\Glitch.PS.hlsl">
-      <Filter>Resources\shader\PostEffect</Filter>
+      <Filter>Resources\Engine\Graphics\Shaders\PostProcess</Filter>
     </FxCompile>
     <ResourceCompile Include="resource\MyGameEngine.rc">
       <Filter>Resources</Filter>
@@ -994,7 +1012,7 @@
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="Engine\Graphics\Shaders\Skinning.CS.hlsl">
-      <Filter>Resources\shader\Obj3D</Filter>
+      <Filter>Resources\Engine\Graphics\Shaders</Filter>
     </FxCompile>
   </ItemGroup>
 </Project>

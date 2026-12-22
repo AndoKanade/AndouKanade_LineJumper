@@ -1,8 +1,10 @@
 #include "Input.h"
 
+namespace Engine{
+
 /// <summary>
 /// 初期化処理
-/// DirectInputオブジェクトの生成と、キーボード・マウスデバイスの設定を行います。
+/// DirectInputオブジェクトの生成と、キーボード・マウスデバイスの設定を行う。
 /// </summary>
 void Input::Initialize(WinAPI* winApi){
 	this->winApi_ = winApi;
@@ -54,15 +56,14 @@ void Input::Initialize(WinAPI* winApi){
 
 /// <summary>
 /// 更新処理
-/// 毎フレーム呼び出し、キーボードとマウスの状態を取得します。
+/// 毎フレーム呼び出し、キーボードとマウスの状態を取得する。
 /// </summary>
 void Input::Update(){
 	// 前回のキー入力を保存 (memcpyで高速コピー)
 	memcpy(preKey_,key_,sizeof(key_));
 
 	// キーボード情報の取得を開始
-	// ※ Acquireはデバイスの権限を取得するもの。
-	//    ウィンドウがアクティブでない間は失敗する可能性があります。
+	// Acquireはデバイスの使用権を取得する(ウィンドウがアクティブでない間は失敗することがある)
 	keyboard_->Acquire();
 
 	// 全キーの状態を取得
@@ -143,3 +144,5 @@ bool Input::TriggerMouseButton(int buttonNumber) const{
 	const bool wasPressed = (preMouseState_.rgbButtons[buttonNumber] & kPressedBit) != 0;
 	return isPressed && !wasPressed;
 }
+
+} // namespace Engine

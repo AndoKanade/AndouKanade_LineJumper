@@ -7,8 +7,10 @@
 #include <vector>
 
 // 前方宣言
-class Sprite;
-class SpriteCommon;
+namespace Engine{
+	class Sprite;
+	class SpriteCommon;
+}
 
 /// <summary>
 /// クリア画面で結果を順に見せる表示
@@ -39,7 +41,7 @@ public:
 	/// <param name="totalCount">配置されていた的の総数</param>
 	/// <param name="maxCombo">一番長く続いた連鎖数</param>
 	/// <param name="rank">最後に押すランク(ふつうは CalculateRank() で結果から決めたもの)</param>
-	void Initialize(SpriteCommon* spriteCommon,int destroyedCount,int totalCount,int maxCombo,Rank rank);
+	void Initialize(Engine::SpriteCommon* spriteCommon,int destroyedCount,int totalCount,int maxCombo,Rank rank);
 
 	// 表示の動きを進める
 	void Update(float deltaTime);
@@ -67,7 +69,7 @@ private:
 	float GetProgress(float startTime,float duration) const;
 
 	// インクのしみを、出し始めの時間から弾けるように広げて塗る
-	void UpdateSplat(Sprite* sprite,const Vector2& center,const Vector2& size,float angle,const Vector4& color,float startTime);
+	void UpdateSplat(Engine::Sprite* sprite,const Engine::Vector2& center,const Engine::Vector2& size,float angle,const Engine::Vector4& color,float startTime);
 
 	// 0 から目標の数まで、出し始めの時間からだんだん増やした今の数を求める
 	int GetCountUpValue(int targetValue,float startTime) const;
@@ -88,9 +90,9 @@ private:
 	/// <param name="center">文字列全体の中心の画面座標</param>
 	/// <param name="charHeight">1文字の高さ(ピクセル)</param>
 	/// <param name="color">文字の色</param>
-	void LayoutText(const std::string& text,const Vector2& center,float charHeight,const Vector4& color);
+	void LayoutText(const std::string& text,const Engine::Vector2& center,float charHeight,const Engine::Vector4& color);
 
-	SpriteCommon* spriteCommon_ = nullptr;
+	Engine::SpriteCommon* spriteCommon_ = nullptr;
 
 	// 表示する結果と、そこから決めたランク
 	int destroyedCount_ = 0;
@@ -107,27 +109,27 @@ private:
 	int shownCombo_ = 0;
 
 	// 画面全体を塗る暗い下地(インクのしみを目立たせる)
-	std::unique_ptr<Sprite> backgroundSprite_;
+	std::unique_ptr<Engine::Sprite> backgroundSprite_;
 	// 「GAME CLEAR!」(クリア画面の画像の上側だけを切り出す)
-	std::unique_ptr<Sprite> titleSprite_;
+	std::unique_ptr<Engine::Sprite> titleSprite_;
 	// 「SPACE でタイトルへ」(クリア画面の画像の下側だけを切り出す)
-	std::unique_ptr<Sprite> hintSprite_;
+	std::unique_ptr<Engine::Sprite> hintSprite_;
 	// 結果の行ごとに塗るインクのしみ(壊した的の数・最大連鎖数・ランクの順)
 	static constexpr size_t kTargetSplatIndex = 0;
 	static constexpr size_t kComboSplatIndex = 1;
 	static constexpr size_t kRankSplatIndex = 2;
 	static constexpr size_t kSplatCount = 3;
-	std::array<std::unique_ptr<Sprite>,kSplatCount> splatSprites_;
+	std::array<std::unique_ptr<Engine::Sprite>,kSplatCount> splatSprites_;
 	// 壊した的の数の横に置く標的のアイコン
-	std::unique_ptr<Sprite> targetIcon_;
+	std::unique_ptr<Engine::Sprite> targetIcon_;
 	// 最大連鎖数を入れる吹き出し
-	std::unique_ptr<Sprite> comboBubble_;
+	std::unique_ptr<Engine::Sprite> comboBubble_;
 	// ランクの上に出す「RANK」
-	std::unique_ptr<Sprite> rankLabelSprite_;
+	std::unique_ptr<Engine::Sprite> rankLabelSprite_;
 	// ランクの文字
-	std::unique_ptr<Sprite> rankSprite_;
+	std::unique_ptr<Engine::Sprite> rankSprite_;
 	// 数字用のスプライト(使い回す。表示する文字数ぶんだけ使う)
-	std::vector<std::unique_ptr<Sprite>> digitSprites_;
+	std::vector<std::unique_ptr<Engine::Sprite>> digitSprites_;
 	// このフレームで使った数字用スプライトの数
 	size_t usedDigitCount_ = 0;
 
@@ -197,7 +199,7 @@ private:
 	// ランクごとに必要な値(S・A・B の順。どれにも届かなければ C)
 	static constexpr std::array<float,static_cast<size_t>(Rank::C)> kRankThresholds = {0.9f, 0.7f, 0.5f};
 	// ランクごとのインクの色(S・A・B・C の順)
-	static constexpr std::array<Vector4,static_cast<size_t>(Rank::Count)> kRankColors = {{
+	static constexpr std::array<Engine::Vector4,static_cast<size_t>(Rank::Count)> kRankColors = {{
 		{1.0f, 0.85f, 0.15f, 1.0f},  // S: 自分のインクの黄色
 		{1.0f, 0.36f, 0.66f, 1.0f},  // A: ピンク
 		{0.3f, 0.78f, 1.0f, 1.0f},   // B: 水色
@@ -206,19 +208,19 @@ private:
 
 	// --- 配置(画面の幅・高さに対する割合と、ピクセル) ---
 	// 画面全体を塗る下地の色(暗い紺)
-	static constexpr Vector4 kBackgroundColor = {0.07f, 0.09f, 0.15f, 1.0f};
+	static constexpr Engine::Vector4 kBackgroundColor = {0.07f, 0.09f, 0.15f, 1.0f};
 	// クリア画面の画像(1024 × 320)のうち、「GAME CLEAR!」と「SPACE でタイトルへ」を切り出す範囲
-	static constexpr Vector2 kTitleTextureLeftTop = {0.0f, 0.0f};
-	static constexpr Vector2 kTitleTextureSize = {1024.0f, 210.0f};
-	static constexpr Vector2 kHintTextureLeftTop = {0.0f, 220.0f};
-	static constexpr Vector2 kHintTextureSize = {1024.0f, 100.0f};
+	static constexpr Engine::Vector2 kTitleTextureLeftTop = {0.0f, 0.0f};
+	static constexpr Engine::Vector2 kTitleTextureSize = {1024.0f, 210.0f};
+	static constexpr Engine::Vector2 kHintTextureLeftTop = {0.0f, 220.0f};
+	static constexpr Engine::Vector2 kHintTextureSize = {1024.0f, 100.0f};
 	// 「GAME CLEAR!」と「SPACE でタイトルへ」の中心
-	static constexpr Vector2 kTitleCenterRate = {0.5f, 0.15f};
-	static constexpr Vector2 kHintCenterRate = {0.5f, 0.93f};
+	static constexpr Engine::Vector2 kTitleCenterRate = {0.5f, 0.15f};
+	static constexpr Engine::Vector2 kHintCenterRate = {0.5f, 0.93f};
 	// 結果の行のしみの中心・大きさ・傾き
-	static constexpr Vector2 kTargetRowCenterRate = {0.32f, 0.42f};
-	static constexpr Vector2 kComboRowCenterRate = {0.32f, 0.66f};
-	static constexpr Vector2 kRowSplatSize = {620.0f, 260.0f};
+	static constexpr Engine::Vector2 kTargetRowCenterRate = {0.32f, 0.42f};
+	static constexpr Engine::Vector2 kComboRowCenterRate = {0.32f, 0.66f};
+	static constexpr Engine::Vector2 kRowSplatSize = {620.0f, 260.0f};
 	static constexpr float kTargetSplatAngle = -0.08f;
 	static constexpr float kComboSplatAngle = 0.06f;
 	// 壊した的の数の行の、標的のアイコンと数字の中心の、行の中心からの横の位置と大きさ
@@ -226,22 +228,22 @@ private:
 	static constexpr float kTargetIconSize = 110.0f;
 	static constexpr float kTargetTextOffsetX = 60.0f;
 	// 最大連鎖数の吹き出しの大きさ
-	static constexpr Vector2 kComboBubbleSize = {340.0f, 170.0f};
+	static constexpr Engine::Vector2 kComboBubbleSize = {340.0f, 170.0f};
 	// 結果の数字の高さ
 	static constexpr float kResultCharHeight = 100.0f;
 	// ランクのしみの中心・大きさ・傾き
-	static constexpr Vector2 kRankCenterRate = {0.72f, 0.56f};
-	static constexpr Vector2 kRankSplatSize = {480.0f, 480.0f};
+	static constexpr Engine::Vector2 kRankCenterRate = {0.72f, 0.56f};
+	static constexpr Engine::Vector2 kRankSplatSize = {480.0f, 480.0f};
 	static constexpr float kRankSplatAngle = 0.4f;
 	// 「RANK」の中心(ランクの中心からの縦の位置)と大きさ
 	static constexpr float kRankLabelOffsetY = -200.0f;
-	static constexpr Vector2 kRankLabelSize = {320.0f, 96.0f};
+	static constexpr Engine::Vector2 kRankLabelSize = {320.0f, 96.0f};
 	// ランクの文字の大きさ
-	static constexpr Vector2 kRankSize = {320.0f, 320.0f};
+	static constexpr Engine::Vector2 kRankSize = {320.0f, 320.0f};
 
 	// --- 数字 ---
 	// 数字のテクスチャの1文字分の大きさ(ピクセル)
-	static constexpr Vector2 kGlyphSize = {64.0f, 80.0f};
+	static constexpr Engine::Vector2 kGlyphSize = {64.0f, 80.0f};
 	// 数字のテクスチャで、0〜9の後に並んでいる記号の番号
 	static constexpr int kGlyphPlusIndex = 10;
 	static constexpr int kGlyphSlashIndex = 11;
@@ -251,7 +253,7 @@ private:
 	static constexpr size_t kMaxDigitCount = 12;
 
 	// 白(画像の色をそのまま出す)と、中心・左上を基準点にするためのアンカー
-	static constexpr Vector4 kWhite = {1.0f, 1.0f, 1.0f, 1.0f};
-	static constexpr Vector2 kCenterAnchor = {0.5f, 0.5f};
-	static constexpr Vector2 kTopLeftAnchor = {0.0f, 0.0f};
+	static constexpr Engine::Vector4 kWhite = {1.0f, 1.0f, 1.0f, 1.0f};
+	static constexpr Engine::Vector2 kCenterAnchor = {0.5f, 0.5f};
+	static constexpr Engine::Vector2 kTopLeftAnchor = {0.0f, 0.0f};
 };

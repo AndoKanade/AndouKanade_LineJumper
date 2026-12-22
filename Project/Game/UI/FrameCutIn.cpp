@@ -8,6 +8,8 @@
 #include <cmath>
 #include <string>
 
+using namespace Engine;
+
 namespace{
 	// tools/generate_frame_cutin_assets.py で生成した帯と文字の画像(文字の並びは FrameCutIn の文字の種類と同じ)
 	const std::string kBandTexture = "resource/FrameChoice/cutInBand.png";

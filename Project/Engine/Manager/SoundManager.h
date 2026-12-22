@@ -16,6 +16,8 @@
 #include <mfidl.h>
 #include <mfreadwrite.h>
 
+namespace Engine{
+
 // --- ライブラリリンク設定 ---
 #pragma comment(lib, "xaudio2.lib")
 #pragma comment(lib, "mfplat.lib")
@@ -191,8 +193,10 @@ private: // --- メンバ変数 ---
 	EngineCallback engineCallback_{&hasCriticalError_};
 
 	// ロード済み音声データの管理コンテナ [キー:ファイル名]
-	std::map<std::string,SoundData> soundDatas_;
+	std::map<std::string,SoundData> sounds_;
 
 	// 再生中のソースボイス管理コンテナ [キー:ファイル名]
 	std::map<std::string,ActiveVoice> activeVoices_;
 };
+
+} // namespace Engine

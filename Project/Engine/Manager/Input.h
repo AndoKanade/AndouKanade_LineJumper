@@ -11,9 +11,11 @@
 #pragma comment(lib, "dinput8.lib")
 #pragma comment(lib, "dxguid.lib")
 
+namespace Engine{
+
 /// <summary>
 /// 入力管理クラス
-/// DirectInputを使用したキーボード・マウス入力を管理します。
+/// DirectInputを使用したキーボード・マウス入力を管理する。
 /// </summary>
 class Input{
 public:
@@ -29,7 +31,7 @@ public:
 
 	/// <summary>
 	/// 更新処理
-	/// 毎フレーム呼び出し、キーの入力状態を取得します。
+	/// 毎フレーム呼び出し、キーの入力状態を取得する。
 	/// </summary>
 	void Update();
 
@@ -87,3 +89,5 @@ private:
 	// DirectInputでボタンが押されていることを表すビット
 	static constexpr BYTE kPressedBit = 0x80;
 };
+
+} // namespace Engine

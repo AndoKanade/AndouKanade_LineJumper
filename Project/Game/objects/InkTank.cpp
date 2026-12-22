@@ -2,6 +2,8 @@
 #include "GlobalVariables.h"
 #include <algorithm>
 
+using namespace Engine;
+
 namespace{
 	// 調整項目の名前
 	constexpr const char* kCapacityKey = "inkCapacity";

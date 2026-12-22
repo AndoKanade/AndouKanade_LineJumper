@@ -1,7 +1,7 @@
 #include "Boss.h"
 #include "PlayerBulletManager.h"
 #include "Obj3D.h"
-#include "Obj3dCommon.h"
+#include "Obj3DCommon.h"
 #include "ModelManager.h"
 #include "CameraManager.h"
 #include "Camera.h"
@@ -10,6 +10,8 @@
 #include "Easing.h"
 #include <algorithm>
 #include <cmath>
+
+using namespace Engine;
 
 namespace{
 	// ボスの表示に使用するモデル(球の体にとげと一つ目を付けた仮のモデル。tools/generate_boss_assets.py で生成する)

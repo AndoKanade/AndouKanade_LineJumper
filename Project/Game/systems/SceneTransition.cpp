@@ -15,6 +15,7 @@
 #include "TextureManager.h"
 #include <utility>
 
+using namespace Engine;
 using namespace TransitionEffectUtil;
 
 // 演出を種類ごとに1つずつ生成しておき、切り替えるたびに作り直さないようにする

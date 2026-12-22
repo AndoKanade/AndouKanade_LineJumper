@@ -4,7 +4,9 @@
 #include <string>
 
 // 前方宣言
-class Input;
+namespace Engine{
+	class Input;
+}
 class StartPlatform;
 
 /// <summary>
@@ -43,7 +45,7 @@ public:
 	/// <param name="basePosition">カメラ・プレイヤーの共通の基準位置</param>
 	/// <param name="baseRotation">カメラ・プレイヤーの共通の基準向き</param>
 	/// <param name="target">照準を向ける点</param>
-	void TurnAimToward(const Vector3& basePosition,const Vector3& baseRotation,const Vector3& target);
+	void TurnAimToward(const Engine::Vector3& basePosition,const Engine::Vector3& baseRotation,const Engine::Vector3& target);
 
 	/// <summary>
 	/// 照準を寄せる点(レティクルの近くにいる雑魚敵の中心)を設定する(FPS のようなエイム補正)
@@ -51,7 +53,7 @@ public:
 	/// </summary>
 	/// <param name="hasTarget">照準を寄せる点があるか</param>
 	/// <param name="target">照準を寄せる点</param>
-	void SetAimAssistTarget(bool hasTarget,const Vector3& target);
+	void SetAimAssistTarget(bool hasTarget,const Engine::Vector3& target);
 	// 照準を寄せ始める、レティクルの方向からの角度(ラジアン。調整項目)
 	float GetAimAssistAngle() const;
 	// 照準を寄せる相手を探す、カメラからの距離(調整項目。弾が届かない遠くの敵には寄せない)
@@ -67,16 +69,16 @@ public:
 	/// <param name="deltaTime">経過時間(秒)。基準向きへの追従の速さに使う</param>
 	/// <param name="groundHeight">地面の高さ(カメラがこれより下へめり込まないようにする)</param>
 	/// <param name="startPlatform">スタート台(カメラが台にめり込まないようにする。nullptrなら調べない)</param>
-	void Update(const Vector3& basePosition,const Vector3& baseRotation,bool isInputEnabled,Input* input,float deltaTime,float groundHeight,const StartPlatform* startPlatform);
+	void Update(const Engine::Vector3& basePosition,const Engine::Vector3& baseRotation,bool isInputEnabled,Engine::Input* input,float deltaTime,float groundHeight,const StartPlatform* startPlatform);
 
 	// カメラの位置を取得
-	const Vector3& GetPosition() const{ return position_; }
+	const Engine::Vector3& GetPosition() const{ return position_; }
 	// カメラの向き(基準向き+照準オフセット)を取得
-	const Vector3& GetRotation() const{ return rotation_; }
+	const Engine::Vector3& GetRotation() const{ return rotation_; }
 	// カメラの前方ベクトルを取得
-	const Vector3& GetForward() const{ return forward_; }
+	const Engine::Vector3& GetForward() const{ return forward_; }
 	// カメラの右方向ベクトルを取得
-	const Vector3& GetRight() const{ return right_; }
+	const Engine::Vector3& GetRight() const{ return right_; }
 
 private:
 	/// <summary>
@@ -89,10 +91,10 @@ private:
 	/// <param name="outYaw">左右の向き(Y軸回転)</param>
 	/// <param name="outPitch">上下の向き(X軸回転)</param>
 	/// <returns>向きが求まったときtrue(点が回転の中心と重なっているときはfalse)</returns>
-	bool ComputeAimAngles(const Vector3& basePosition,float heightOffset,const Vector3& target,float& outYaw,float& outPitch) const;
+	bool ComputeAimAngles(const Engine::Vector3& basePosition,float heightOffset,const Engine::Vector3& target,float& outYaw,float& outPitch) const;
 
 	// 照準を寄せる点があれば、レティクルがその点に近いほど強く照準オフセットを寄せる(追従させた向きを求めた後に呼ぶ)
-	void ApplyAimAssist(const Vector3& basePosition,float heightOffset,float aimPitchLimit,float deltaTime);
+	void ApplyAimAssist(const Engine::Vector3& basePosition,float heightOffset,float aimPitchLimit,float deltaTime);
 
 	// 調整項目を登録したGlobalVariablesのグループ名
 	std::string paramGroup_;
@@ -102,11 +104,11 @@ private:
 	float aimPitchOffset_ = 0.0f; // 上下(X軸回転)
 
 	// 照準を寄せる点(レティクルの近くにいる雑魚敵の中心)と、このフレームで設定されたか
-	Vector3 aimAssistTarget_ = {0.0f, 0.0f, 0.0f};
+	Engine::Vector3 aimAssistTarget_ = {0.0f, 0.0f, 0.0f};
 	bool hasAimAssistTarget_ = false;
 
 	// 基準向きに遅れて追従させた向き(レールの曲がりで画面が急に回らないようにする)
-	Vector3 followRotation_ = {0.0f, 0.0f, 0.0f};
+	Engine::Vector3 followRotation_ = {0.0f, 0.0f, 0.0f};
 	// 次の更新で追従の遅れなしに基準向きへ合わせるかどうか(リセット直後・初回に使う)
 	bool isFollowSnapRequested_ = true;
 	// 前の更新での基準向きの左右(曲がる速さを求めるのに使う)
@@ -116,10 +118,10 @@ private:
 	float baseYawSpeed_ = 0.0f;
 
 	// 計算結果
-	Vector3 position_ = {0.0f, 0.0f, 0.0f}; // カメラの位置
-	Vector3 rotation_ = {0.0f, 0.0f, 0.0f}; // カメラの向き
-	Vector3 forward_ = {0.0f, 0.0f, 1.0f};  // 前方ベクトル
-	Vector3 right_ = {1.0f, 0.0f, 0.0f};    // 右方向ベクトル
+	Engine::Vector3 position_ = {0.0f, 0.0f, 0.0f}; // カメラの位置
+	Engine::Vector3 rotation_ = {0.0f, 0.0f, 0.0f}; // カメラの向き
+	Engine::Vector3 forward_ = {0.0f, 0.0f, 1.0f};  // 前方ベクトル
+	Engine::Vector3 right_ = {1.0f, 0.0f, 0.0f};    // 右方向ベクトル
 
 	// 調整項目の初期値(保存済みJSONがあればそちらが優先される)
 	// 三人称視点用に、カメラをレールそのものより少し上に置くオフセット
@@ -156,9 +158,9 @@ private:
 	static constexpr float kCollisionRadius = 0.3f;
 
 	// 回転前の前方ベクトル
-	static constexpr Vector3 kBaseForward = {0.0f, 0.0f, 1.0f};
+	static constexpr Engine::Vector3 kBaseForward = {0.0f, 0.0f, 1.0f};
 	// 回転前の右方向ベクトル
-	static constexpr Vector3 kBaseRight = {1.0f, 0.0f, 0.0f};
+	static constexpr Engine::Vector3 kBaseRight = {1.0f, 0.0f, 0.0f};
 	// 照準を向ける点が回転の中心と重なっているとみなす距離(向きが定まらないため照準を変えない)
 	static constexpr float kMinAimTargetDistance = 0.001f;
 	// 円周率(角度の差を -π〜π に収めるために使う)

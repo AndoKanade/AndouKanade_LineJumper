@@ -6,6 +6,8 @@
 #include <cmath>
 #include <string>
 
+using namespace Engine;
+
 namespace{
 	// 中央が濃く両端が消える、横長の白い線のテクスチャ
 	const std::string kSpeedLineTexture = "resource/UI/speedLine.png";

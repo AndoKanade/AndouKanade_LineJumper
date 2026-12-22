@@ -1,10 +1,12 @@
 #include "CameraManager.h"
 #include <DXCommon.h>
 
+namespace Engine{
+
 /// <summary>
 /// シングルトンインスタンスの取得
 /// Meyers Singleton パターンを採用。
-/// 初回呼び出し時に static 変数が初期化され、プログラム終了時に自動でデストラクタが呼ばれます。
+/// 初回呼び出し時に static 変数が初期化され、プログラム終了時に自動でデストラクタが呼ばれる。
 /// </summary>
 CameraManager* CameraManager::GetInstance(){
 	static CameraManager instance;
@@ -88,3 +90,5 @@ Camera* CameraManager::GetCamera(const std::string& name) const{
 	}
 	return nullptr;
 }
+
+} // namespace Engine

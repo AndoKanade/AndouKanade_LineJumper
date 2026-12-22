@@ -6,8 +6,10 @@
 #include <vector>
 
 // 前方宣言
-class Obj3D;
-class Obj3dCommon;
+namespace Engine{
+	class Obj3D;
+	class Obj3dCommon;
+}
 class CloudWave;
 
 /// <summary>
@@ -30,7 +32,7 @@ public:
 	/// <param name="startPosition">格子の位置の基準(レール開始地点。この位置にタイルの中心が来るように格子をそろえる)</param>
 	/// <param name="forward">格子の向きの基準(レール開始地点での向き)</param>
 	/// <param name="paramGroup">霧の濃さの調整項目を登録するGlobalVariablesのグループ名</param>
-	void Initialize(Obj3dCommon* objCommon,const Vector3& startPosition,const Vector3& forward,const std::string& paramGroup);
+	void Initialize(Engine::Obj3dCommon* objCommon,const Engine::Vector3& startPosition,const Engine::Vector3& forward,const std::string& paramGroup);
 
 	/// <summary>
 	/// 更新処理(カメラの真下を中心にタイルを並べ直す・カメラ切り替えへの追従・行列の更新・雲の起伏のうねり・霧のUVスクロール)
@@ -56,7 +58,7 @@ private:
 	/// <param name="height">タイルを敷くY座標</param>
 	/// <param name="thicknessScale">板の厚み方向(モデルのZ方向)の拡大率</param>
 	/// <param name="tiles">生成したタイルの格納先</param>
-	void CreateTiles(Obj3dCommon* objCommon,const std::string& modelPath,float height,float thicknessScale,std::vector<std::unique_ptr<Obj3D>>& tiles);
+	void CreateTiles(Engine::Obj3dCommon* objCommon,const std::string& modelPath,float height,float thicknessScale,std::vector<std::unique_ptr<Engine::Obj3D>>& tiles);
 
 	/// <summary>
 	/// 指定した格子のマスを中心に、タイルを前後左右へ kTileCountRadius 枚ずつ並べる(高さは生成時のまま変えない)
@@ -64,28 +66,28 @@ private:
 	/// <param name="tiles">並べるタイル</param>
 	/// <param name="centerDepthIndex">中心のマスの、基準の位置から進行方向へ何マス目か</param>
 	/// <param name="centerWidthIndex">中心のマスの、基準の位置から右方向へ何マス目か</param>
-	void PlaceTiles(std::vector<std::unique_ptr<Obj3D>>& tiles,int centerDepthIndex,int centerWidthIndex);
+	void PlaceTiles(std::vector<std::unique_ptr<Engine::Obj3D>>& tiles,int centerDepthIndex,int centerWidthIndex);
 
 	// カメラの真下のマスが変わったら、雲と霧のタイルをそのマスを中心に並べ直す
-	void RecenterTiles(const Vector3& cameraPosition);
+	void RecenterTiles(const Engine::Vector3& cameraPosition);
 
 	// タイルをアクティブなカメラに追従させる(行列はタイルを並べ直したときだけ PlaceTiles() で更新する)
-	void UpdateTiles(std::vector<std::unique_ptr<Obj3D>>& tiles);
+	void UpdateTiles(std::vector<std::unique_ptr<Engine::Obj3D>>& tiles);
 
 	// アクティブなカメラに映るマスを求めて isTileVisible_ に入れる(映らないマスのタイルは雲も霧も描かない)
 	void UpdateTileVisibility();
 
 	// 起伏のある雲のタイル
-	std::vector<std::unique_ptr<Obj3D>> cloudTiles_;
+	std::vector<std::unique_ptr<Engine::Obj3D>> cloudTiles_;
 	// 雲と霧の起伏をうねらせる(全タイルで同じモデルを使うため1つで足りる)
 	std::unique_ptr<CloudWave> cloudWave_;
 
 	// 雲の上に重ねる半透明の霧の層1枚分
 	struct FogLayer{
 		// 層のタイル
-		std::vector<std::unique_ptr<Obj3D>> tiles;
+		std::vector<std::unique_ptr<Engine::Obj3D>> tiles;
 		// 霧のテクスチャをずらしている量(UV座標)
-		Vector2 uvOffset = {0.0f, 0.0f};
+		Engine::Vector2 uvOffset = {0.0f, 0.0f};
 	};
 	// 霧の層(下の層から順に並べ、描画も下から行う)
 	std::vector<FogLayer> fogLayers_;
@@ -94,10 +96,10 @@ private:
 	std::string paramGroup_;
 
 	// 格子の基準の位置(レール開始地点。この位置がマス(0, 0)の中心になる)
-	Vector3 gridOrigin_ = {0.0f, 0.0f, 0.0f};
+	Engine::Vector3 gridOrigin_ = {0.0f, 0.0f, 0.0f};
 	// 格子の進行方向・右方向(どちらも水平な単位ベクトル。タイルはこの2方向へ並べる)
-	Vector3 gridForward_ = {0.0f, 0.0f, 1.0f};
-	Vector3 gridRight_ = {1.0f, 0.0f, 0.0f};
+	Engine::Vector3 gridForward_ = {0.0f, 0.0f, 1.0f};
+	Engine::Vector3 gridRight_ = {1.0f, 0.0f, 0.0f};
 	// 今タイルを並べている中心のマス(カメラの真下のマスが変わったときだけ並べ直すために覚えておく)
 	int centerDepthIndex_ = 0;
 	int centerWidthIndex_ = 0;

@@ -1,7 +1,7 @@
 #include "Player.h"
 #include "PlayerState.h"
 #include "Obj3D.h"
-#include "Obj3dCommon.h"
+#include "Obj3DCommon.h"
 #include "ModelManager.h"
 #include "CameraManager.h"
 #include "Camera.h"
@@ -11,6 +11,8 @@
 #include "Editor/RailEditor.h"
 #include "objects/StartPlatform.h"
 #include "Easing.h"
+
+using namespace Engine;
 
 namespace{
 	// プレイヤーの表示に使用するモデル(インクタンクを背負い、ブラスターを構えたキャラクター)

@@ -8,6 +8,11 @@
 #include <optional>
 #include <vector>
 
+// 前方宣言
+namespace EditorPicking{
+	struct PickRay;
+}
+
 /// <summary>
 /// 的の配置エディター
 ///
@@ -18,13 +23,13 @@ class TargetEditor : public IEditorDocument{
 public:
 	// 配置された的1個分のデータ
 	struct TargetPoint{
-		Vector3 position; // 的のワールド座標
+		Engine::Vector3 position; // 的のワールド座標
 		// 壊すと出るレールのインデックス(-1: 鍵の的ではない。同じレールを指定した的をすべて壊すとレールが出る)
 		int unlockRailIndex = -1;
 		// カメラの方を向き続けるか(false のときは rotation の向きで固定する)
 		bool facesCamera = true;
 		// facesCamera が false のときの向き(ラジアン。X: 上下の傾き、Y: 左右の向き、Z: ひねり)
-		Vector3 rotation = {0.0f, 0.0f, 0.0f};
+		Engine::Vector3 rotation = {0.0f, 0.0f, 0.0f};
 
 		// 編集履歴で、変更があったかを比べるのに使う
 		bool operator==(const TargetPoint&) const = default;
@@ -37,25 +42,25 @@ public:
 	~TargetEditor() override;
 
 	// 初期化処理(保存済みJSONがあれば読み込む)
-	void Initialize();
+	void Initialize(int initialStageIndex);
 	// 更新処理(ImGuiでの編集UIとマウスドラッグによる移動)
 	void Update();
 
 	// 配置されている的の個数を取得
 	int GetTargetCount() const;
 	// 指定インデックスの的の座標を取得
-	Vector3 GetTargetPosition(int index) const;
+	Engine::Vector3 GetTargetPosition(int index) const;
 	// 指定インデックスの的を壊すと出るレールのインデックスを取得(-1: 鍵の的ではない)
 	int GetUnlockRailIndex(int index) const;
 	// 指定インデックスの的がカメラの方を向き続けるかを取得
 	bool IsTargetFacingCamera(int index) const;
 	// 指定インデックスの的の固定した向きを取得(ラジアン。カメラの方を向き続けないときに使う)
-	Vector3 GetTargetRotation(int index) const;
+	Engine::Vector3 GetTargetRotation(int index) const;
 	// 指定ステージに配置されている的の配列を取得(今のステージ以外のレールの出方を求めるのに使う)
 	const std::vector<TargetPoint>& GetStageTargetPoints(int stageIndex) const{ return GetStageTargets(stageIndex); }
 
 	// 指定座標に的を1個追加する(初回起動時の初期配置生成用)
-	void AddTargetAt(const Vector3& position);
+	void AddTargetAt(const Engine::Vector3& position);
 
 	// 選択中の的のインデックスを取得(-1は未選択)
 	int GetSelectedIndex() const;
@@ -63,7 +68,7 @@ public:
 	void SetSelectedIndex(int index);
 
 	// 「Focus」の操作があれば、選択中の的の位置を返す(1回読むと消える)
-	bool ConsumeFocusRequest(Vector3& outPosition);
+	bool ConsumeFocusRequest(Engine::Vector3& outPosition);
 
 	// 選択中の的の編集欄の下に、配置データ以外の項目(生存フラグなど)のUIを足す(引数は選択中の的のインデックス)
 	void SetSelectedTargetExtraUI(std::function<void(int)> drawer);
@@ -88,12 +93,6 @@ public:
 	bool IsModified() const override{ return history_.IsModified(); }
 
 private:
-	// マウス位置から画面奥へ伸びるレイ
-	struct PickRay{
-		Vector3 origin;    // レイの始点(ニアクリップ面上の点)
-		Vector3 direction; // レイの正規化された方向
-	};
-
 	// 現在のカメラの前方に的を1個追加する(Add Targetボタン用)
 	void AddTargetInFrontOfCamera();
 	// 選択中の的を、カメラの右方向へ少しずらして複製する(Duplicateボタン・Ctrl+D用)
@@ -109,17 +108,13 @@ private:
 	// Sceneビュー操作中のキーボードショートカット(Delete・Ctrl+D・F)の処理
 	void UpdateShortcuts();
 	// スナップがONなら、座標をグリッドに合わせる(高さを保つ移動中は高さはそのままにする)
-	Vector3 ApplySnap(const Vector3& position,bool keepsHeight) const;
-	// Editモード中にゲーム画面が実際に描かれている矩形(レターボックス適用後)を求める
-	bool ComputeGameViewportRect(float& outX,float& outY,float& outW,float& outH) const;
-	// 現在のマウス位置から伸びるレイを求める(画面外・カメラ未取得のときはfalse)
-	bool ComputeMouseRay(PickRay& outRay) const;
+	Engine::Vector3 ApplySnap(const Engine::Vector3& position,bool keepsHeight) const;
 	// レイに最も近い的のインデックスを求める(掴める距離に無ければ-1)
-	int PickTargetIndex(const PickRay& ray) const;
+	int PickTargetIndex(const EditorPicking::PickRay& ray) const;
 	// マウスドラッグによる的の移動処理
 	void UpdateMouseDrag();
 	// 指定の的を掴んで、マウスドラッグでの移動を始める
-	void StartDrag(int index,const PickRay& ray);
+	void StartDrag(int index,const EditorPicking::PickRay& ray);
 	// 選んでいないときに、Sceneビューで的をクリックしたかを調べ、掴めたらTarget Editorへの切り替えの候補として報告する
 	void ReportScenePickWhileInactive();
 	// 編集履歴に残す、全ステージ分の配置(並びはステージの番号と同じ)
@@ -166,9 +161,9 @@ private:
 	bool isDragging_ = false;                        // ドラッグ中かどうか
 	bool isDraggingHeightOnly_ = false;              // 高さだけを動かすドラッグか(Shiftを押しながら掴んだとき)
 	bool isDraggingKeepsHeight_ = false;             // 高さを保つドラッグか(掴んだ瞬間のKeep Heightの状態)
-	Vector3 dragPlaneNormal_ = {0.0f, 0.0f, 1.0f};   // ドラッグ面の法線(掴んだ瞬間のレイ方向)
-	Vector3 dragPlanePoint_ = {0.0f, 0.0f, 0.0f};    // ドラッグ面が通る点(掴んだ瞬間の的の座標)
-	Vector3 dragOffset_ = {0.0f, 0.0f, 0.0f};        // 掴んだ位置と的の座標とのずれ(掴み直しの跳びを防ぐ)
+	Engine::Vector3 dragPlaneNormal_ = {0.0f, 0.0f, 1.0f};   // ドラッグ面の法線(掴んだ瞬間のレイ方向)
+	Engine::Vector3 dragPlanePoint_ = {0.0f, 0.0f, 0.0f};    // ドラッグ面が通る点(掴んだ瞬間の的の座標)
+	Engine::Vector3 dragOffset_ = {0.0f, 0.0f, 0.0f};        // 掴んだ位置と的の座標とのずれ(掴み直しの跳びを防ぐ)
 
 	// 新規追加時にカメラ前方へ置く距離
 	static constexpr float kSpawnDistance = 15.0f;

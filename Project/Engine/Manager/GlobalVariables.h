@@ -6,6 +6,8 @@
 #include <filesystem>
 #include <chrono>
 
+namespace Engine{
+
 /// <summary>
 /// 汎用調整項目マネージャー(シングルトン)
 ///
@@ -76,7 +78,7 @@ private:
 	};
 
 	// グループ名→グループ
-	std::map<std::string, Group> datas_;
+	std::map<std::string, Group> groups_;
 
 	// ファイルの更新時刻はディスクに問い合わせるため1回に 0.3〜2ms ほどかかる。毎フレームではなく、この間隔ごとに調べる
 	static constexpr std::chrono::milliseconds kFileCheckInterval{500};
@@ -93,3 +95,5 @@ private:
 	std::string shownGroupName_;          // 1つに絞って出すグループの名前(空なら全グループを出す)
 	char searchText_[kSearchTextSize] = {}; // 検索欄に入力された文字(空なら絞り込まない)
 };
+
+} // namespace Engine

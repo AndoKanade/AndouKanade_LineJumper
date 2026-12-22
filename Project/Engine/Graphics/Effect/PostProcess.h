@@ -1,10 +1,12 @@
 #pragma once
 #include "DXCommon.h"
-#include "Mymath.h"
+#include "MyMath.h"
 #include <d3d12.h>
 #include <wrl.h>
 #include <map>
 #include <string>
+
+namespace Engine{
 
 class PostProcess{
 public:
@@ -71,3 +73,5 @@ private:
     ComPtr<ID3D12Resource> constBuff_;
     PostProcessData* constMap_ = nullptr;
 };
+
+} // namespace Engine

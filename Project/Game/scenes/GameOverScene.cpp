@@ -11,13 +11,15 @@
 // 操作説明
 #include "UI/HelpOverlay.h"
 
-// コンティニューで再開する位置(GameSceneがゲームオーバー直前に書き込む)
-#include "objects/ContinuePoint.h"
+// シーンをまたいで残す値(コンティニューで再開する位置を、GameSceneがゲームオーバー直前に書き込む)
+#include "systems/GameContext.h"
 
 // ImGui (マクロ定義がある場合のみ)
 #ifdef USE_IMGUI
 #include "ImGuiManager.h"
 #endif
+
+using namespace Engine;
 
 // 定数定義 (ファイルパスやパラメータ)
 namespace{
@@ -140,7 +142,7 @@ void GameOverScene::Update(){
 	// どちらを選んでもゲームシーンを作り直す。コンティニューなら最後に通ったチェックポイントから、
 	// タイトルへならゲームシーン内の開始演出(タイトル)から始める
 	if(input_->TriggerKey(DIK_SPACE)){
-		ContinuePoint::isRequested = (selectedOption_ == kOptionContinue);
+		gameContext_->continuePoint.isRequested = (selectedOption_ == kOptionContinue);
 		SceneManager::GetInstance()->ChangeScene("GAME");
 	}
 }

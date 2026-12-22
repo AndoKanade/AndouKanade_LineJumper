@@ -3,7 +3,7 @@
 #include "ImGuiManager.h"
 #include "imgui.h"
 #include "Obj3D.h"
-#include "Obj3dCommon.h"
+#include "Obj3DCommon.h"
 #include "ModelManager.h"
 #include "EditorWidgets.h"
 #include "EditorContext.h"
@@ -17,6 +17,7 @@
 // RailEditorのうち、編集の操作(パネルのUI・制御点やレールの追加・ステージやレールの選択・Sceneビューでのドラッグ)をまとめたファイル
 // 描画と管のメッシュ作りはRailEditorDraw.cpp、曲線の計算はRailEditorCurve.cpp、保存・読み込みと編集履歴はRailEditorData.cppにある
 
+using namespace Engine;
 using namespace RailEditorInternal;
 
 namespace{
@@ -236,14 +237,14 @@ bool RailEditor::ConsumeStageChangeRequest(int& outStageIndex){
 }
 
 // エディターの初期化処理
-void RailEditor::Initialize(Obj3dCommon* objCommon){
+void RailEditor::Initialize(Obj3dCommon* objCommon,int initialStageIndex){
 	objCommon_ = objCommon;
 
 	// 制御点の目印のモデルをロード
 	ModelManager::GetInstance()->LoadModel(kControlPointModelPath);
 
 	// 前のシーンで編集・プレイしていたステージから始める
-	stageIndex_ = StageInfo::IsValidStageIndex(StageInfo::currentStageIndex)?StageInfo::currentStageIndex:0;
+	stageIndex_ = StageInfo::IsValidStageIndex(initialStageIndex)?initialStageIndex:0;
 
 	// 全ステージのレールを、保存済みのJSONから読み込む(ファイルが無いステージは制御点1つだけのレールを1本用意する)
 	LoadRailsFromFiles();

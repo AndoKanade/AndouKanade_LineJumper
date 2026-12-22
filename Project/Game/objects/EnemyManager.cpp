@@ -6,16 +6,18 @@
 #include "Editor/EnemyEditor.h"
 #include <cmath>
 
+using namespace Engine;
+
 EnemyManager::EnemyManager() = default;
 EnemyManager::~EnemyManager() = default;
 
 // 初期化処理
-void EnemyManager::Initialize(Obj3dCommon* objCommon){
+void EnemyManager::Initialize(Obj3dCommon* objCommon,int initialStageIndex){
 	objCommon_ = objCommon;
 
 	// 敵の配置エディターの生成と初期化(保存済みJSONがあればここで読み込まれる)
 	editor_ = std::make_unique<EnemyEditor>();
-	editor_->Initialize();
+	editor_->Initialize(initialStageIndex);
 
 	// 配置エディターの内容をシーンの敵リストへ反映する
 	SyncFromEditor();

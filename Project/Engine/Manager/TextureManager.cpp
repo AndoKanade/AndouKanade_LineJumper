@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <memory>
 
+namespace Engine{
+
 // 静的メンバ変数の初期化
 uint32_t TextureManager::kSRVIndexTop = 1;
 
@@ -18,18 +20,18 @@ TextureManager* TextureManager::GetInstance(){
 void TextureManager::Initialize(DXCommon* dxCommon,SrvManager* srvManager){
 	this->dxCommon_ = dxCommon;
 	this->srvManager_ = srvManager;
-	textureDatas_.reserve(SrvManager::kMaxSRVCount);
+	textures_.reserve(SrvManager::kMaxSRVCount);
 }
 
 // 終了処理
 void TextureManager::Finalize(){
-	textureDatas_.clear();
+	textures_.clear();
 }
 
 // テクスチャの読み込み
 void TextureManager::LoadTexture(const std::string& filePath){
 	// 読み込み済みなら早期リターン
-	if(textureDatas_.contains(filePath)){
+	if(textures_.contains(filePath)){
 		return;
 	}
 	assert(srvManager_->CanAllocate());
@@ -80,13 +82,13 @@ void TextureManager::LoadTexture(const std::string& filePath){
 	);
 
 	// 管理マップに追加
-	textureDatas_[filePath] = std::move(textureData);
+	textures_[filePath] = std::move(textureData);
 }
 
 // メタデータの取得
 const DirectX::TexMetadata& TextureManager::GetMetaData(const std::string& filePath){
-	auto it = textureDatas_.find(filePath);
-	if(it != textureDatas_.end()){
+	auto it = textures_.find(filePath);
+	if(it != textures_.end()){
 		return it->second->metadata;
 	}
 	assert(0 && "Texture not found.");
@@ -96,8 +98,8 @@ const DirectX::TexMetadata& TextureManager::GetMetaData(const std::string& fileP
 
 // SRVインデックスの取得
 uint32_t TextureManager::GetSrvIndex(const std::string& filePath){
-	auto it = textureDatas_.find(filePath);
-	if(it != textureDatas_.end()){
+	auto it = textures_.find(filePath);
+	if(it != textures_.end()){
 		return it->second->srvIndex;
 	}
 	assert(0 && "Texture not found.");
@@ -106,8 +108,8 @@ uint32_t TextureManager::GetSrvIndex(const std::string& filePath){
 
 // GPUハンドルの取得
 D3D12_GPU_DESCRIPTOR_HANDLE TextureManager::GetSrvHandleGPU(const std::string& filePath){
-	auto it = textureDatas_.find(filePath);
-	if(it != textureDatas_.end()){
+	auto it = textures_.find(filePath);
+	if(it != textures_.end()){
 		return it->second->srvHandleGPU;
 	}
 	assert(0 && "Texture not found.");
@@ -116,3 +118,5 @@ D3D12_GPU_DESCRIPTOR_HANDLE TextureManager::GetSrvHandleGPU(const std::string& f
 
 // 解放処理 (空の関数として維持)
 void TextureManager::Destroy(){}
+
+} // namespace Engine

@@ -2,15 +2,18 @@
 #include <string>
 #include <Windows.h>
 
+namespace Engine{
+
 #pragma comment(lib, "Dbghelp.lib")
 
-// namespace ではなく class にします
+// ログの出力と、クラッシュ時のダンプファイルの書き出しを行うクラス(状態を持たないため、関数はすべて static にする)
 class Logger{
 public:
-    // static メンバ関数にすることで、インスタンスを作らずに
-    // Logger::Log() のように呼べるようになります
+    // Visual Studioの出力ウィンドウにメッセージを出す
     static void Log(const std::string& message);
 
-    // こちらも static メンバ関数にします
+    // 例外が起きたときの状態をダンプファイル(./Dumps/)に書き出す(SetUnhandledExceptionFilterに登録して使う)
     static LONG WINAPI ExportDump(EXCEPTION_POINTERS* exception);
 };
+
+} // namespace Engine

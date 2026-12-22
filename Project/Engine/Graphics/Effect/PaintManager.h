@@ -6,6 +6,8 @@
 #include <string>
 #include <unordered_map>
 
+namespace Engine{
+
 // 前方宣言
 class DXCommon;
 
@@ -62,3 +64,5 @@ private:
 	// 何も塗られていない塗りテクスチャ
 	std::unique_ptr<PaintCanvas> emptyCanvas_;
 };
+
+} // namespace Engine

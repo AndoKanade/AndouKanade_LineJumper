@@ -4,6 +4,7 @@
 #include "SceneManager.h"
 #include "Application.h"
 #include "GlobalVariables.h"
+#include "systems/GameContext.h"
 
 // レールエディター
 #include "Editor/RailEditor.h"
@@ -28,8 +29,6 @@
 #include "objects/EnemyManager.h"
 #include "objects/InkEffectManager.h"
 #include "objects/ComboCounter.h"
-#include "objects/ContinuePoint.h"
-#include "objects/StageResult.h"
 #include "objects/StageInfo.h"
 #include "objects/FrameChoice.h"
 // カメラ
@@ -51,6 +50,7 @@
 
 // GameSceneのうち、ゲームの流れ(始め直し・レールへの乗り込み・チェックポイント・ミスと残機・ステージの切り替えと鍵のレール・出発と帰還・クリア・壁を壊す演出)をまとめたファイル
 
+using namespace Engine;
 using namespace GameSceneInternal;
 
 namespace{
@@ -153,7 +153,7 @@ void GameScene::ResetForEdit(){
 
 	// クリアしたステージを忘れ、通路の壁・ゲートのランプを元に戻す
 	// 台のインクを消すときに、クリアしたゲートの前の床を塗り直さないよう、インクを消すより先に忘れる
-	StageInfo::ResetProgress();
+	gameContext_->stageProgress.Reset();
 
 	// 的・敵・レールの塗りと出方・プレイヤーの位置などを初期状態に戻す
 	ResetPlayState();
@@ -182,17 +182,18 @@ void GameScene::StartPlaySequence(){
 // ResetPlayState()でレールを0番へ戻し、的もすべて復活させているため、その後に呼ぶ
 void GameScene::StartFromContinuePoint(){
 	// 1回使ったら下ろし、タイトルからやり直したときなどに同じ位置から始めないようにする
-	ContinuePoint::isRequested = false;
+	ContinuePoint& continuePoint = gameContext_->continuePoint;
+	continuePoint.isRequested = false;
 	startSequence_->Start(true);
 
 	// 再開した後にまたレールから落ちたときも、同じチェックポイントからやり直せるよう覚え直す
-	checkpoint_.railIndex = ContinuePoint::railIndex;
-	checkpoint_.pointIndex = ContinuePoint::pointIndex;
-	checkpoint_.targetAliveStates = ContinuePoint::targetAliveStates;
+	checkpoint_.railIndex = continuePoint.railIndex;
+	checkpoint_.pointIndex = continuePoint.pointIndex;
+	checkpoint_.targetAliveStates = continuePoint.targetAliveStates;
 	if(checkpoint_.railIndex >= 0){
 		RespawnAtCheckpoint();
 		// 壊した的と同じく、残機が尽きるまでの最大連鎖数も引き継ぐ
-		comboCounter_->RestoreMaxCombo(ContinuePoint::maxCombo);
+		comboCounter_->RestoreMaxCombo(continuePoint.maxCombo);
 	} else{
 		// チェックポイントを通る前に残機が尽きたときは、レールの始点から始める
 		player_->BoardRailStart();
@@ -301,12 +302,13 @@ void GameScene::LoseLife(){
 	}
 
 	// ゲームオーバー画面でコンティニューを選んだら最後に通ったチェックポイントから始められるよう、シーンが作り直される前に書き込んでおく
-	ContinuePoint::railIndex = checkpoint_.railIndex;
-	ContinuePoint::pointIndex = checkpoint_.pointIndex;
-	ContinuePoint::targetAliveStates = checkpoint_.targetAliveStates;
-	ContinuePoint::maxCombo = comboCounter_->GetMaxCombo();
+	ContinuePoint& continuePoint = gameContext_->continuePoint;
+	continuePoint.railIndex = checkpoint_.railIndex;
+	continuePoint.pointIndex = checkpoint_.pointIndex;
+	continuePoint.targetAliveStates = checkpoint_.targetAliveStates;
+	continuePoint.maxCombo = comboCounter_->GetMaxCombo();
 	// コンティニューでは、残機が尽きたときのボスの形態の最初から戦い直せるようにする
-	ContinuePoint::bossPhase = boss_->GetPhase();
+	continuePoint.bossPhase = boss_->GetPhase();
 	// すぐに切り替えず、やられ演出で「やられた」ことを見せてからゲームオーバー画面へ移る
 	StartDefeat();
 }
@@ -376,7 +378,7 @@ void GameScene::SwitchStage(int stageIndex){
 	}
 
 	// シーンが作り直されても同じステージから始めるよう、シーンをまたいで残る値にも書き込む
-	StageInfo::currentStageIndex = stageIndex;
+	gameContext_->stageProgress.currentStageIndex = stageIndex;
 	railEditor_->SetStageIndex(stageIndex);
 	targetManager_->SetStageIndex(stageIndex);
 	enemyManager_->SetStageIndex(stageIndex);
@@ -580,15 +582,15 @@ void GameScene::UpdateBossRingAttack(bool isOnBossLoop,float deltaTime){
 
 // クリア画面で出す結果を書き込む(クリアしたときに残したステージごとの結果の合計にする)
 void GameScene::WriteStageResult(){
-	StageResult::CalculateTotal();
+	gameContext_->stageResult.CalculateTotal();
 }
 
 // 今のステージをクリアしたことにし、そのステージの結果を残す
 // クリアした後は的・連鎖数を初期状態に戻して次のステージを始めるため、戻す前のこの時点の値を残しておく
 void GameScene::RecordStageClear(){
 	const int stageIndex = railEditor_->GetStageIndex();
-	StageInfo::clearedStages[stageIndex] = true;
-	StageResult::RecordStage(stageIndex,targetManager_->GetDestroyedCount(),targetManager_->GetTotalCount(),comboCounter_->GetMaxCombo());
+	gameContext_->stageProgress.clearedStages[stageIndex] = true;
+	gameContext_->stageResult.RecordStage(stageIndex,targetManager_->GetDestroyedCount(),targetManager_->GetTotalCount(),comboCounter_->GetMaxCombo());
 }
 
 // 最後のステージへ続く通路の壁が壊れた瞬間の演出

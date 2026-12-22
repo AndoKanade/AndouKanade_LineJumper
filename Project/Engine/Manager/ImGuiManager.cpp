@@ -19,6 +19,8 @@
 // フォントのファイルがあるかを調べる
 #include <filesystem>
 
+namespace Engine{
+
 #ifdef USE_IMGUI
 namespace{
 	// ImGui の標準フォントに無い日本語の文字を描くフォント(エディターの小さい文字でも読みやすいゴシック体。ライセンスは同じフォルダの NotoSansJP-OFL.txt)
@@ -189,7 +191,7 @@ void ImGuiManager::Draw(){
 	ID3D12GraphicsCommandList* commandList = dxCommon_->GetCommandList();
 
 	// ディスクリプタヒープのセット
-	// ※SrvManager管理の共通ヒープを使用する (ゲーム内テクスチャと共存させるため)
+	// SrvManager管理の共通ヒープを使用する (ゲーム内テクスチャと共存させるため)
 	ID3D12DescriptorHeap* ppHeaps[] = {SrvManager::GetInstance()->GetDescriptorHeap()};
 	commandList->SetDescriptorHeaps(_countof(ppHeaps),ppHeaps);
 
@@ -209,3 +211,5 @@ void ImGuiManager::Finalize(){
 	ImGui::DestroyContext();
 #endif
 }
+
+} // namespace Engine

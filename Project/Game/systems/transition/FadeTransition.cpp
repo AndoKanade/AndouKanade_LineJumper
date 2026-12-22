@@ -2,6 +2,7 @@
 #include "systems/transition/TransitionEffectUtil.h"
 #include "Easing.h"
 
+using namespace Engine;
 using namespace TransitionEffectUtil;
 
 // 画面全体を覆うスプライトを受け取る(Fade はこのスプライトだけを使うため、自分のスプライトは作らない)

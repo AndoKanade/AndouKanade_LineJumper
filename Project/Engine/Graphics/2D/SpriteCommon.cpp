@@ -2,6 +2,8 @@
 #include"Logger.h"
 #include <d3dx12.h>
 
+namespace Engine{
+
 void SpriteCommon::Initialize(DXCommon* dxCommon){
 	SpriteCommon::dxCommon_ = dxCommon;
 	CreatePipelineState();
@@ -33,21 +35,17 @@ void SpriteCommon::CreateRootSignature(){
 		D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
 
 	// --- ルートパラメータの設定 ---
-	// スプライトは通常3つあれば十分です
+	// スプライトはライティングを行わないため、次の3つだけを渡す
 	// [0]: マテリアル (Pixel Shader / b0)
-	// [1]: 座標変換行列 (Vertex Shader / b0)
+	// [1]: 座標変換行列 (Vertex Shader / b1)
 	// [2]: テクスチャ (Pixel Shader / t0)
-
-	// ★重要：SpriteCommon.h で rootParameters のサイズが [3] 以上あるか確認してください！
-	// D3D12_ROOT_PARAMETER rootParameters[3]; // ← ヘッダーを確認！
 
 	// [0] Material (b0)
 	rootParameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
 	rootParameters[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
 	rootParameters[0].Descriptor.ShaderRegister = 0;
 
-	// [1] Transform (b0)
-	// ★修正点: Registerは 1 ではなく 0 です
+	// [1] Transform (b1)
 	rootParameters[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
 	rootParameters[1].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
 	rootParameters[1].Descriptor.ShaderRegister = 1;
@@ -59,12 +57,9 @@ void SpriteCommon::CreateRootSignature(){
 	rootParameters[2].DescriptorTable.NumDescriptorRanges =
 		_countof(descriptorRange);
 
-	// ※ [3] (Light) はスプライトでは通常使わないため削除しました。
-	// もし使う場合は、ヘッダーの配列サイズを [4] に増やしてください。
-
-	// パラメータ配列をセット (要素数は 3 に設定)
+	// パラメータ配列をセット
 	descriptionRootSignature.pParameters = rootParameters;
-	descriptionRootSignature.NumParameters = 3; // _countof(rootParameters) でも可ですが、3で固定します
+	descriptionRootSignature.NumParameters = _countof(rootParameters);
 
 
 	// --- サンプラーの設定 ---
@@ -136,7 +131,7 @@ void SpriteCommon::CreatePipelineState(){
 
 #pragma endregion
 
-#pragma region RasterrizerStateを生成する
+#pragma region RasterizerStateを生成する
 
 	rasterizerDesc.CullMode = D3D12_CULL_MODE_NONE;
 	rasterizerDesc.FillMode = D3D12_FILL_MODE_SOLID;
@@ -170,7 +165,7 @@ void SpriteCommon::CreatePipelineState(){
 	graphicsPipelineStateDesc.DepthStencilState = depthStencilDesc;
 	graphicsPipelineStateDesc.DSVFormat = DXGI_FORMAT_D24_UNORM_S8_UINT;
 
-	// 利用する形状のタイプ(今回は三角形)
+	// 利用する形状のタイプ(三角形)
 	graphicsPipelineStateDesc.PrimitiveTopologyType =
 		D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
 	//  どのような画面に色を打ち込むかの設定
@@ -185,3 +180,5 @@ void SpriteCommon::CreatePipelineState(){
 
 
 }
+
+} // namespace Engine

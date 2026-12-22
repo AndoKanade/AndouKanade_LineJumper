@@ -6,7 +6,7 @@
 
 /// <summary>
 /// 具体的なシーン生成工場クラス
-/// アプリケーション固有のシーン（GameScene, ClearSceneなど）を生成する役割を持ちます。
+/// アプリケーション固有のシーン（GameScene, ClearSceneなど）を生成する役割を持つ。
 /// </summary>
 class SceneFactory : public AbstractSceneFactory{
 public:
@@ -15,7 +15,7 @@ public:
 
     /// <summary>
     /// シーン生成関数
-    /// 文字列(sceneName)に対応するシーンクラスを生成して返します。
+    /// 文字列(sceneName)に対応するシーンクラスを生成して返す。
     /// </summary>
     /// <param name="sceneName">生成するシーンの名前（例: "GAME", "CLEAR"）</param>
     /// <returns>生成されたシーンのユニークポインタ。該当なしの場合はnullptr</returns>

@@ -6,9 +6,11 @@
 #include <memory>
 
 // 前方宣言
-class Input;
-class Obj3dCommon;
-class SpriteCommon;
+namespace Engine{
+	class Input;
+	class Obj3dCommon;
+	class SpriteCommon;
+}
 class TitleLogo;
 class TitleUI;
 class StageIntroUI;
@@ -37,7 +39,7 @@ public:
 	/// <param name="spriteCommon">スプライト共通設定</param>
 	/// <param name="input">入力</param>
 	/// <param name="startPlatform">出発ゲートを開け閉めするスタート台(GameScene が持つ)</param>
-	void Initialize(Obj3dCommon* object3dCommon,SpriteCommon* spriteCommon,Input* input,StartPlatform* startPlatform);
+	void Initialize(Engine::Obj3dCommon* object3dCommon,Engine::SpriteCommon* spriteCommon,Engine::Input* input,StartPlatform* startPlatform);
 
 	/// <summary>
 	/// タイトルから始める(Playに入った瞬間に呼ぶ)
@@ -58,7 +60,7 @@ public:
 	/// </summary>
 	/// <param name="deltaTime">経過時間(秒)</param>
 	/// <param name="playerPosition">プレイヤーの座標(出発ゲートの前にいるかの判定に使う)</param>
-	void Update(float deltaTime,const Vector3& playerPosition);
+	void Update(float deltaTime,const Engine::Vector3& playerPosition);
 
 	// プレイヤーがレールに乗り込んだことを伝える(Boarding・Departure 中なら「GO!」を出してプレイを始める)
 	void NotifyBoarded();
@@ -80,7 +82,7 @@ public:
 	/// </summary>
 	/// <param name="pivot">基準にするプレイヤーの座標</param>
 	/// <param name="gameplayRotate">プレイ用カメラの向き</param>
-	void UpdateLogo(const Vector3& pivot,const Vector3& gameplayRotate);
+	void UpdateLogo(const Engine::Vector3& pivot,const Engine::Vector3& gameplayRotate);
 
 	// 3D描画処理(タイトルロゴのモデル)
 	void Draw3D();
@@ -114,7 +116,7 @@ public:
 	/// <param name="gameplayRotate">プレイ用カメラの向き</param>
 	/// <param name="outPosition">演出中のカメラ座標</param>
 	/// <param name="outRotate">演出中のカメラの向き</param>
-	void CalculateCamera(const Vector3& pivot,const Vector3& gameplayPosition,const Vector3& gameplayRotate,Vector3& outPosition,Vector3& outRotate) const;
+	void CalculateCamera(const Engine::Vector3& pivot,const Engine::Vector3& gameplayPosition,const Engine::Vector3& gameplayRotate,Engine::Vector3& outPosition,Engine::Vector3& outRotate) const;
 
 	// 出発ゲートを開ける様子を映すカメラで、プレイ用カメラを上書きしている最中か
 	bool IsGateCameraActive() const{ return gateCameraDirector_.IsActive(); }
@@ -205,7 +207,7 @@ private:
 	// BGMの小さくし方を止め、音もすぐ止める
 	void StopBgm(BgmFade& bgm);
 
-	Input* input_ = nullptr;
+	Engine::Input* input_ = nullptr;
 
 	// 現在の段階
 	std::unique_ptr<State> state_;
@@ -261,6 +263,6 @@ private:
 	// ゲートを映す画のカメラ座標と注目する座標の初期値
 	// (ゲートの中央の根元を原点にした、台の向きでの座標。x: 右、y: 上、z: 前(レールの方向))
 	// プレイヤーの右斜め後ろの低めの位置から、床を走るインク・柱・遮断棒がすべて入るようにゲートを見上げる
-	static constexpr Vector3 kDefaultGateCameraPosition = {2.2f, 1.0f, -2.8f};
-	static constexpr Vector3 kDefaultGateCameraTarget = {-0.2f, 0.75f, 0.0f};
+	static constexpr Engine::Vector3 kDefaultGateCameraPosition = {2.2f, 1.0f, -2.8f};
+	static constexpr Engine::Vector3 kDefaultGateCameraTarget = {-0.2f, 0.75f, 0.0f};
 };

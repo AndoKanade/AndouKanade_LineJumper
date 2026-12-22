@@ -5,6 +5,8 @@
 #include <cstdint>
 #include <vector>
 
+namespace Engine{
+
 // 前方宣言
 class DXCommon;
 class Obj3D;
@@ -96,3 +98,5 @@ private:
 	// 1滴ごとに輪郭の形を変えるため、塗った数を数えて乱数の種にする
 	uint32_t splatSerial_ = 0;
 };
+
+} // namespace Engine

@@ -8,8 +8,10 @@
 #include <vector>
 
 // 前方宣言
-class Obj3D;
-class Obj3dCommon;
+namespace Engine{
+	class Obj3D;
+	class Obj3dCommon;
+}
 class InkEffectManager;
 class TargetManager;
 class GoalTarget;
@@ -38,7 +40,7 @@ public:
 	/// </summary>
 	/// <param name="objCommon">3Dオブジェクト共通設定</param>
 	/// <param name="paramGroup">調整項目を登録するGlobalVariablesのグループ名</param>
-	void Initialize(Obj3dCommon* objCommon,const std::string& paramGroup);
+	void Initialize(Engine::Obj3dCommon* objCommon,const std::string& paramGroup);
 
 	// 飛んでいる弾から垂れるインクの粒と、壊れていた的に着いたときのしぶきを出す演出を設定する(設定しなければ出さない)
 	void SetInkEffect(InkEffectManager* inkEffect){ inkEffect_ = inkEffect; }
@@ -56,7 +58,7 @@ public:
 	/// <param name="enemies">狙う雑魚敵(生きているものだけ狙う)</param>
 	/// <param name="railEditor">レール(分かれ道の反対側の道の的を外すのに使う)</param>
 	/// <returns>撃ったとき true</returns>
-	bool Fire(const Vector3& playerPosition,const Vector3& cameraForward,const Matrix4x4& viewProjection,const TargetManager& targets,const GoalTarget& goalTarget,const EnemyManager& enemies,const RailEditor& railEditor);
+	bool Fire(const Engine::Vector3& playerPosition,const Engine::Vector3& cameraForward,const Engine::Matrix4x4& viewProjection,const TargetManager& targets,const GoalTarget& goalTarget,const EnemyManager& enemies,const RailEditor& railEditor);
 
 	/// <summary>
 	/// 弾を進め、着いた弾の的を壊す・ゴールの的と雑魚敵の体力を減らす(的の Update() の後、ゴールの的の Update() の前に呼ぶ)
@@ -87,9 +89,9 @@ private:
 	// 1発の弾
 	struct Shot{
 		// 描画用の3Dオブジェクト(初期化時に一度だけ生成する)
-		std::unique_ptr<Obj3D> obj;
+		std::unique_ptr<Engine::Obj3D> obj;
 		// 進路の3次ベジェ曲線の制御点(始点: 背中のタンク、終点: 狙った的の中心)
-		std::array<Vector3,4> controlPoints;
+		std::array<Engine::Vector3,4> controlPoints;
 		// 狙った的
 		AimTarget target;
 		// 撃ってからの経過時間(秒)
@@ -102,9 +104,9 @@ private:
 
 	// 1発の進路を決めるときに使う、撃つ瞬間の向き
 	struct LaunchFrame{
-		Vector3 origin;    // 背中のタンクの位置(進路の始点)
-		Vector3 backward;  // 背中の向き(水平。カメラの前方の逆)
-		Vector3 right;     // 右の向き(水平)
+		Engine::Vector3 origin;    // 背中のタンクの位置(進路の始点)
+		Engine::Vector3 backward;  // 背中の向き(水平。カメラの前方の逆)
+		Engine::Vector3 right;     // 右の向き(水平)
 	};
 
 	/// <summary>
@@ -118,7 +120,7 @@ private:
 	/// <param name="enemies">雑魚敵</param>
 	/// <param name="railEditor">レール(分かれ道の反対側の道の的を外すのに使う)</param>
 	/// <param name="outTargets">選んだ的(近い順。最大で1回に撃つ弾の数)</param>
-	void SelectTargets(const Vector3& playerPosition,const Matrix4x4& viewProjection,const TargetManager& targets,const GoalTarget& goalTarget,const EnemyManager& enemies,const RailEditor& railEditor,std::vector<AimTarget>& outTargets) const;
+	void SelectTargets(const Engine::Vector3& playerPosition,const Engine::Matrix4x4& viewProjection,const TargetManager& targets,const GoalTarget& goalTarget,const EnemyManager& enemies,const RailEditor& railEditor,std::vector<AimTarget>& outTargets) const;
 
 	/// <summary>
 	/// 1発の進路(3次ベジェ曲線の制御点)を決める
@@ -132,7 +134,7 @@ private:
 	/// <param name="goalTarget">ゴールの的(よける的を調べるのに使う)</param>
 	/// <param name="enemies">雑魚敵(狙う敵の位置を求めるのに使う)</param>
 	/// <returns>進路の制御点</returns>
-	std::array<Vector3,4> PlanPath(const LaunchFrame& frame,float slotAngle,const AimTarget& aim,const TargetManager& targets,const GoalTarget& goalTarget,const EnemyManager& enemies) const;
+	std::array<Engine::Vector3,4> PlanPath(const LaunchFrame& frame,float slotAngle,const AimTarget& aim,const TargetManager& targets,const GoalTarget& goalTarget,const EnemyManager& enemies) const;
 
 	/// <summary>
 	/// 進路が、狙っていない生きている的(ゴールの的を含む)の近くを通る数を数える
@@ -142,18 +144,18 @@ private:
 	/// <param name="targets">的</param>
 	/// <param name="goalTarget">ゴールの的</param>
 	/// <returns>近くを通る的の数</returns>
-	int CountPathObstacles(const std::array<Vector3,4>& controlPoints,const AimTarget& aim,const TargetManager& targets,const GoalTarget& goalTarget) const;
+	int CountPathObstacles(const std::array<Engine::Vector3,4>& controlPoints,const AimTarget& aim,const TargetManager& targets,const GoalTarget& goalTarget) const;
 
 	// 狙う的の今の中心の座標を取得する
-	static Vector3 GetAimPosition(const AimTarget& aim,const TargetManager& targets,const GoalTarget& goalTarget,const EnemyManager& enemies);
+	static Engine::Vector3 GetAimPosition(const AimTarget& aim,const TargetManager& targets,const GoalTarget& goalTarget,const EnemyManager& enemies);
 
 	// 進路の進行度 t(0〜1)の位置を求める
-	static Vector3 EvaluatePath(const std::array<Vector3,4>& controlPoints,float t);
+	static Engine::Vector3 EvaluatePath(const std::array<Engine::Vector3,4>& controlPoints,float t);
 	// 進路の進行度 t(0〜1)での進む向き(正規化していない)を求める
-	static Vector3 EvaluatePathTangent(const std::array<Vector3,4>& controlPoints,float t);
+	static Engine::Vector3 EvaluatePathTangent(const std::array<Engine::Vector3,4>& controlPoints,float t);
 
 	// 弾の描画用の行列を更新する(球を進む向きへ少し伸ばす)
-	void UpdateShotTransform(Shot& shot,const Vector3& position,const Vector3& direction);
+	void UpdateShotTransform(Shot& shot,const Engine::Vector3& position,const Engine::Vector3& direction);
 
 	/// <summary>
 	/// 1発が当たったときに与えるダメージを、倍率を掛けて求める(メインの弾と同じく、整数にならない端数は次の弾へ持ち越す)
@@ -162,7 +164,7 @@ private:
 	/// <returns>与えるダメージ</returns>
 	int ConsumeDamage(int baseDamage);
 
-	Obj3dCommon* objCommon_ = nullptr;
+	Engine::Obj3dCommon* objCommon_ = nullptr;
 
 	// 調整項目を登録したGlobalVariablesのグループ名
 	std::string paramGroup_;

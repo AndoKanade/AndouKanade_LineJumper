@@ -5,9 +5,11 @@
 #include <filesystem>
 #include <Windows.h>
 
-// 変更箇所: exeを直接起動してもシェーダーやリソースの相対パス("Engine/..."等)を解決できるように、
+using namespace Engine;
+
+// exeを直接起動してもシェーダーやリソースの相対パス("Engine/..."等)を解決できるように、
 // exeの場所から上位ディレクトリとその直下のフォルダをたどり、"Engine"と"resource"フォルダが
-// 揃うプロジェクトルート(ビルド出力先とはsibling関係にある)を探してカレントディレクトリに設定する
+// 揃うプロジェクトルート(ビルド出力先のフォルダと同じ階層にある)を探してカレントディレクトリに設定する
 namespace{
 	constexpr int kMaxParentSearchDepth = 8;
 

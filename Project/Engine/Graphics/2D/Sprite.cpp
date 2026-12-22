@@ -3,6 +3,8 @@
 #include "TextureManager.h"
 #include"SrvManager.h"
 
+namespace Engine{
+
 void Sprite::Initialize(SpriteCommon* spriteCommon,std::string textureFilePath){
 	this->spriteCommon = spriteCommon;
 
@@ -34,7 +36,7 @@ void Sprite::Update(){
 		bottom = -bottom;
 	}
 
-	// ★追加: テクスチャのメタデータを取得してUV座標を計算
+	// テクスチャのメタデータを取得してUV座標を計算
 	const DirectX::TexMetadata& metadata =
 		TextureManager::GetInstance()->GetMetaData(textureFilePath_);
 
@@ -49,26 +51,25 @@ void Sprite::Update(){
 
 	// 1. 左上 (Top-Left)
 	vertexData[0].position = {left, top, 0.0f, 1.0f};
-	vertexData[0].texcoord = {tex_left, tex_top}; // ★ここを変更
+	vertexData[0].texcoord = {tex_left, tex_top};
 	vertexData[0].normal = {0.0f, 0.0f, -1.0f};
 
 	// 2. 左下 (Bottom-Left)
 	vertexData[1].position = {left, bottom, 0.0f, 1.0f};
-	vertexData[1].texcoord = {tex_left, tex_bottom}; // ★ここを変更
+	vertexData[1].texcoord = {tex_left, tex_bottom};
 	vertexData[1].normal = {0.0f, 0.0f, -1.0f};
 
 	// 3. 右上 (Top-Right)
 	vertexData[2].position = {right, top, 0.0f, 1.0f};
-	vertexData[2].texcoord = {tex_right, tex_top}; // ★ここを変更
+	vertexData[2].texcoord = {tex_right, tex_top};
 	vertexData[2].normal = {0.0f, 0.0f, -1.0f};
 
 	// 4. 右下 (Bottom-Right)
 	vertexData[3].position = {right, bottom, 0.0f, 1.0f};
-	vertexData[3].texcoord = {tex_right, tex_bottom}; // ★ここを変更
+	vertexData[3].texcoord = {tex_right, tex_bottom};
 	vertexData[3].normal = {0.0f, 0.0f, -1.0f};
 
-	// (Mapの解除はデストラクタ等で自動で行われない場合は Unmap が必要ですが、
-	//  この書き方なら書き込みっぱなしでOKな設定になっている前提です)
+	// 頂点リソースはUPLOADヒープにあり、Mapしたまま書き込み続けられるため、Unmapは行わない
 
 
 	// インデックスデータの更新
@@ -184,3 +185,5 @@ void Sprite::AdjustTextureSize(){
 	textureSize.y = static_cast<float>(metadata.height);
 	size = textureSize;
 }
+
+} // namespace Engine

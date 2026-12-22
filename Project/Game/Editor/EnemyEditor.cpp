@@ -5,52 +5,20 @@
 #include "Camera.h"
 #include "EditorWidgets.h"
 #include "EditorContext.h"
-#include "WinAPI.h"
+#include "EditorPicking.h"
 #include "EditorJson.h"
 #include "externals/json.hpp"
-#include <cmath>
 #include <cstdio>
 #include <fstream>
 #include <filesystem>
 #include <iomanip>
 #include <string>
 
+using namespace Engine;
+
 namespace{
 	// 敵の配置データの保存先(ステージのフォルダの中のファイル名)
 	const std::string kSaveFileName = "enemy.json";
-
-	// レイと平面が平行かどうかを判定するしきい値(内積の絶対値がこの値未満なら平行とみなす)
-	constexpr float kRayPlaneEpsilon = 1e-6f;
-
-	// 座標に行列を掛け、同次座標のwで割る(NDCからワールド座標への逆変換に使用)
-	Vector3 TransformWithDivide(const Vector3& v,const Matrix4x4& m){
-		float x = v.x * m.m[0][0] + v.y * m.m[1][0] + v.z * m.m[2][0] + m.m[3][0];
-		float y = v.x * m.m[0][1] + v.y * m.m[1][1] + v.z * m.m[2][1] + m.m[3][1];
-		float z = v.x * m.m[0][2] + v.y * m.m[1][2] + v.z * m.m[2][2] + m.m[3][2];
-		float w = v.x * m.m[0][3] + v.y * m.m[1][3] + v.z * m.m[2][3] + m.m[3][3];
-
-		// wが0に近い異常値のときは割らずにそのまま返す
-		if(std::fabs(w) < kRayPlaneEpsilon){
-			return {x, y, z};
-		}
-		return {x / w, y / w, z / w};
-	}
-
-	// レイと平面の交点を求める(平行、または平面がレイの後方にある場合はfalse)
-	bool IntersectRayPlane(const Vector3& origin,const Vector3& direction,const Vector3& planePoint,const Vector3& planeNormal,Vector3& outPos){
-		float denom = Dot(direction,planeNormal);
-		if(std::fabs(denom) < kRayPlaneEpsilon){
-			return false;
-		}
-
-		float t = Dot(planePoint - origin,planeNormal) / denom;
-		if(t < 0.0f){
-			return false;
-		}
-
-		outPos = origin + direction * t;
-		return true;
-	}
 }
 
 EnemyEditor::EnemyEditor() = default;
@@ -69,9 +37,9 @@ EnemyEditor::~EnemyEditor(){
 }
 
 // 初期化処理(保存済みJSONがあれば読み込む)
-void EnemyEditor::Initialize(){
+void EnemyEditor::Initialize(int initialStageIndex){
 	// 前のシーンで編集・プレイしていたステージから始める
-	stageIndex_ = StageInfo::IsValidStageIndex(StageInfo::currentStageIndex)?StageInfo::currentStageIndex:0;
+	stageIndex_ = StageInfo::IsValidStageIndex(initialStageIndex)?initialStageIndex:0;
 
 	// 全ステージの配置を、保存済みのJSONから読み込む
 	for(int stage = 0; stage < StageInfo::kStageCount; ++stage){
@@ -262,76 +230,8 @@ void EnemyEditor::AddEnemyAt(const Vector3& position,const Vector3& patrolDirect
 	selectedIndex_ = static_cast<int>(enemies_.size()) - 1;
 }
 
-// Editモード中にゲーム画面が実際に描かれている矩形(レターボックス適用後)を求める
-// Application.cppのビューポート計算と同じ手順で求めることで、マウス座標と描画結果を一致させる
-bool EnemyEditor::ComputeGameViewportRect(float& outX,float& outY,float& outW,float& outH) const{
-	const EditorRect& sceneRect = EditorContext::GetInstance()->GetSceneViewRect();
-	if(sceneRect.w <= 0.0f || sceneRect.h <= 0.0f){
-		return false;
-	}
-
-	const float targetAspect = static_cast<float>(WinAPI::kClientWidth) / static_cast<float>(WinAPI::kClientHeight);
-	const float rectAspect = sceneRect.w / sceneRect.h;
-
-	float viewWidth = 0.0f;
-	float viewHeight = 0.0f;
-	if(rectAspect > targetAspect){
-		// 領域が横長 → 高さを合わせて左右をレターボックス
-		viewHeight = sceneRect.h;
-		viewWidth = viewHeight * targetAspect;
-	} else{
-		// 領域が縦長 → 幅を合わせて上下をレターボックス
-		viewWidth = sceneRect.w;
-		viewHeight = viewWidth / targetAspect;
-	}
-
-	outX = sceneRect.x + (sceneRect.w - viewWidth) * 0.5f;
-	outY = sceneRect.y + (sceneRect.h - viewHeight) * 0.5f;
-	outW = viewWidth;
-	outH = viewHeight;
-	return true;
-}
-
-// 現在のマウス位置から伸びるレイを求める(画面外・カメラ未取得のときはfalse)
-bool EnemyEditor::ComputeMouseRay(PickRay& outRay) const{
-#ifdef USE_IMGUI
-	float viewX = 0.0f, viewY = 0.0f, viewW = 0.0f, viewH = 0.0f;
-	if(!ComputeGameViewportRect(viewX,viewY,viewW,viewH)){
-		return false;
-	}
-
-	// ゲーム画面の外にマウスがあるときは対象外
-	ImVec2 mousePos = ImGui::GetMousePos();
-	if(mousePos.x < viewX || mousePos.x > viewX + viewW || mousePos.y < viewY || mousePos.y > viewY + viewH){
-		return false;
-	}
-
-	Camera* camera = CameraManager::GetInstance()->GetActiveCamera();
-	if(!camera){
-		return false;
-	}
-
-	// ビューポート内のマウス位置を正規化デバイス座標(NDC)へ変換する
-	float ndcX = (mousePos.x - viewX) / viewW * 2.0f - 1.0f;
-	float ndcY = 1.0f - (mousePos.y - viewY) / viewH * 2.0f;
-
-	// ビュープロジェクション行列の逆行列で、NDCの near/far 2点をワールド座標へ戻す
-	// DirectXの深度範囲は 0(ニアクリップ面)〜1(ファークリップ面)
-	Matrix4x4 invViewProjection = Inverse(camera->GetViewProjectionMatrix());
-	Vector3 nearPos = TransformWithDivide({ndcX, ndcY, 0.0f},invViewProjection);
-	Vector3 farPos = TransformWithDivide({ndcX, ndcY, 1.0f},invViewProjection);
-
-	outRay.origin = nearPos;
-	outRay.direction = Normalize(farPos - nearPos);
-	return true;
-#else
-	(void)outRay;
-	return false;
-#endif
-}
-
 // レイに最も近い敵のインデックスを求める(掴める距離に無ければ-1)
-int EnemyEditor::PickEnemyIndex(const PickRay& ray) const{
+int EnemyEditor::PickEnemyIndex(const EditorPicking::PickRay& ray) const{
 	int bestIndex = -1;
 	float bestDistanceAlongRay = 0.0f;
 
@@ -374,8 +274,8 @@ void EnemyEditor::UpdateMouseDrag(){
 		isDragging_ = false;
 	}
 
-	PickRay ray{};
-	if(!ComputeMouseRay(ray)){
+	EditorPicking::PickRay ray{};
+	if(!EditorPicking::ComputeMouseRay(ray)){
 		return;
 	}
 
@@ -402,7 +302,7 @@ void EnemyEditor::UpdateMouseDrag(){
 
 		// 掴んだ位置と敵の座標とのずれを保持し、掴んだ瞬間に敵が跳ばないようにする
 		Vector3 hitPos{};
-		if(IntersectRayPlane(ray.origin,ray.direction,dragPlanePoint_,dragPlaneNormal_,hitPos)){
+		if(EditorPicking::IntersectRayPlane(ray,dragPlanePoint_,dragPlaneNormal_,hitPos)){
 			dragOffset_ = enemies_[grabIndex].position - hitPos;
 		} else{
 			dragOffset_ = {0.0f, 0.0f, 0.0f};
@@ -412,7 +312,7 @@ void EnemyEditor::UpdateMouseDrag(){
 	// ドラッグ中は、掴んだときの平面とレイの交点へ敵を移動させる
 	if(isDragging_ && selectedIndex_ >= 0 && selectedIndex_ < static_cast<int>(enemies_.size())){
 		Vector3 hitPos{};
-		if(IntersectRayPlane(ray.origin,ray.direction,dragPlanePoint_,dragPlaneNormal_,hitPos)){
+		if(EditorPicking::IntersectRayPlane(ray,dragPlanePoint_,dragPlaneNormal_,hitPos)){
 			enemies_[selectedIndex_].position = hitPos + dragOffset_;
 		}
 	}
@@ -427,8 +327,8 @@ void EnemyEditor::ReportScenePickWhileInactive(){
 		return;
 	}
 
-	PickRay ray{};
-	if(!ComputeMouseRay(ray)){
+	EditorPicking::PickRay ray{};
+	if(!EditorPicking::ComputeMouseRay(ray)){
 		return;
 	}
 	int hitIndex = PickEnemyIndex(ray);

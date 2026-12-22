@@ -4,8 +4,10 @@
 #include "Camera/CameraPose.h"
 
 // 前方宣言
-class Input;
-class Obj3dCommon;
+namespace Engine{
+	class Input;
+	class Obj3dCommon;
+}
 
 /// <summary>
 /// レール全体を確認するためのデバッグカメラ
@@ -18,10 +20,10 @@ public:
 	~DebugTopCamera();
 
 	// カメラの生成と初期位置の設定
-	void Initialize(Obj3dCommon* objCommon);
+	void Initialize(Engine::Obj3dCommon* objCommon);
 
 	// 有効な間の移動処理(WASDで向いている方向基準の平面移動、QEで高さ、右ドラッグで向きの変更)
-	void UpdateMove(Input* input);
+	void UpdateMove(Engine::Input* input);
 
 	// 俯瞰デバッグカメラが有効かどうかを取得
 	bool IsEnabled() const{ return isEnabled_; }
@@ -33,7 +35,7 @@ public:
 	void Disable();
 
 	// 俯瞰デバッグカメラをONにして、今の向きのままtargetPositionの手前へ寄せる(レールエディターの「Focus」用)
-	void FocusOnPoint(const Vector3& targetPosition);
+	void FocusOnPoint(const Engine::Vector3& targetPosition);
 
 	// カメラの位置と向きを指定した画に合わせる(右ドラッグで変える向きもその画の向きから始める)
 	void SetPose(const CameraPose& pose);
@@ -45,7 +47,7 @@ private:
 	// マウスカーソルがゲーム画面の上にあるか(編集パネルの上で右ボタンを押したときに回転させないための判定)
 	bool IsMouseOnGameView() const;
 
-	Obj3dCommon* objCommon_ = nullptr;
+	Engine::Obj3dCommon* objCommon_ = nullptr;
 
 	// 俯瞰デバッグカメラON/OFF状態
 	bool isEnabled_ = false;

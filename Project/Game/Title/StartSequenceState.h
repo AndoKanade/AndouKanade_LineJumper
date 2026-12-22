@@ -22,7 +22,7 @@ public:
 	/// <param name="deltaTime">経過時間(秒)</param>
 	/// <param name="playerPosition">プレイヤーの座標(出発ゲートの前にいるかの判定に使う)</param>
 	/// <returns>次の段階へ進むときはその段階、この段階を続けるときは nullptr</returns>
-	virtual std::unique_ptr<State> Update(StartSequence& owner,float deltaTime,const Vector3& playerPosition) = 0;
+	virtual std::unique_ptr<State> Update(StartSequence& owner,float deltaTime,const Engine::Vector3& playerPosition) = 0;
 
 	// プレイヤーがレールに乗り込んだと知らされたときの処理(進む段階を返す。受け付けない段階では nullptr)
 	virtual std::unique_ptr<State> OnBoarded(StartSequence& owner){ (void)owner; return nullptr; }
@@ -59,7 +59,7 @@ public:
 /// </summary>
 class StartSequence::IdleState : public StartSequence::State{
 public:
-	std::unique_ptr<State> Update(StartSequence& owner,float deltaTime,const Vector3& playerPosition) override;
+	std::unique_ptr<State> Update(StartSequence& owner,float deltaTime,const Engine::Vector3& playerPosition) override;
 	void Draw2D(StartSequence& owner) override;
 	bool IsRunning() const override{ return false; }
 	bool IsIntroRunning() const override{ return false; }
@@ -71,7 +71,7 @@ public:
 class StartSequence::TitleState : public StartSequence::State{
 public:
 	void Enter(StartSequence& owner) override;
-	std::unique_ptr<State> Update(StartSequence& owner,float deltaTime,const Vector3& playerPosition) override;
+	std::unique_ptr<State> Update(StartSequence& owner,float deltaTime,const Engine::Vector3& playerPosition) override;
 	void Draw3D(StartSequence& owner) override;
 	void Draw2D(StartSequence& owner) override;
 	bool IsControllingCamera() const override{ return true; }
@@ -83,7 +83,7 @@ public:
 class StartSequence::CameraTurnState : public StartSequence::State{
 public:
 	void Enter(StartSequence& owner) override;
-	std::unique_ptr<State> Update(StartSequence& owner,float deltaTime,const Vector3& playerPosition) override;
+	std::unique_ptr<State> Update(StartSequence& owner,float deltaTime,const Engine::Vector3& playerPosition) override;
 	void Draw3D(StartSequence& owner) override;
 	void Draw2D(StartSequence& owner) override;
 	bool IsControllingCamera() const override{ return true; }
@@ -95,7 +95,7 @@ public:
 class StartSequence::StandbyState : public StartSequence::State{
 public:
 	void Enter(StartSequence& owner) override;
-	std::unique_ptr<State> Update(StartSequence& owner,float deltaTime,const Vector3& playerPosition) override;
+	std::unique_ptr<State> Update(StartSequence& owner,float deltaTime,const Engine::Vector3& playerPosition) override;
 	bool IsPlayerMovable() const override{ return true; }
 };
 
@@ -109,7 +109,7 @@ public:
 	explicit GateOpenState(int gateIndex) : gateIndex_(gateIndex){}
 
 	void Enter(StartSequence& owner) override;
-	std::unique_ptr<State> Update(StartSequence& owner,float deltaTime,const Vector3& playerPosition) override;
+	std::unique_ptr<State> Update(StartSequence& owner,float deltaTime,const Engine::Vector3& playerPosition) override;
 	std::unique_ptr<State> OnDepartureBegan(StartSequence& owner) override;
 	bool IsOpeningGate() const override{ return true; }
 
@@ -125,7 +125,7 @@ private:
 class StartSequence::BoardingState : public StartSequence::State{
 public:
 	void Enter(StartSequence& owner) override;
-	std::unique_ptr<State> Update(StartSequence& owner,float deltaTime,const Vector3& playerPosition) override;
+	std::unique_ptr<State> Update(StartSequence& owner,float deltaTime,const Engine::Vector3& playerPosition) override;
 	std::unique_ptr<State> OnBoarded(StartSequence& owner) override;
 	std::unique_ptr<State> OnDepartureBegan(StartSequence& owner) override;
 	bool IsPlayerMovable() const override{ return true; }
@@ -137,7 +137,7 @@ public:
 /// </summary>
 class StartSequence::DepartureState : public StartSequence::State{
 public:
-	std::unique_ptr<State> Update(StartSequence& owner,float deltaTime,const Vector3& playerPosition) override;
+	std::unique_ptr<State> Update(StartSequence& owner,float deltaTime,const Engine::Vector3& playerPosition) override;
 	std::unique_ptr<State> OnBoarded(StartSequence& owner) override;
 	bool IsDeparting() const override{ return true; }
 };
@@ -148,7 +148,7 @@ public:
 class StartSequence::PlayingState : public StartSequence::State{
 public:
 	void Enter(StartSequence& owner) override;
-	std::unique_ptr<State> Update(StartSequence& owner,float deltaTime,const Vector3& playerPosition) override;
+	std::unique_ptr<State> Update(StartSequence& owner,float deltaTime,const Engine::Vector3& playerPosition) override;
 	bool IsIntroRunning() const override{ return false; }
 	bool IsPlayable() const override{ return true; }
 };

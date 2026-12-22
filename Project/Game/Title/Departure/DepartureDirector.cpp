@@ -5,6 +5,8 @@
 #include "Title/Departure/CatapultDeparture.h"
 #include "Title/Departure/CountdownFlipDeparture.h"
 
+using namespace Engine;
+
 DepartureDirector::DepartureDirector() = default;
 DepartureDirector::~DepartureDirector() = default;
 

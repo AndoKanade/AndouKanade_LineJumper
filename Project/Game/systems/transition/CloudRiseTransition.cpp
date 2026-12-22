@@ -4,6 +4,7 @@
 #include "Easing.h"
 #include <iterator>
 
+using namespace Engine;
 using namespace TransitionEffectUtil;
 
 namespace{

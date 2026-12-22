@@ -12,7 +12,7 @@ public:
 	InkDripTransition();
 	~InkDripTransition() override;
 
-	void Initialize(SpriteCommon* spriteCommon,Sprite* fadeSprite) override;
+	void Initialize(Engine::SpriteCommon* spriteCommon,Engine::Sprite* fadeSprite) override;
 	void Finalize() override;
 	float GetCoverDuration() const override{ return kDripCoverDuration; }
 	float GetRevealDuration() const override{ return kDripRevealDuration; }
@@ -21,12 +21,12 @@ public:
 
 private:
 	// 画面全体を覆うスプライト(SceneTransition が持つ。暗い色にして画面を暗くするのに使う)
-	Sprite* fadeSprite_ = nullptr;
+	Engine::Sprite* fadeSprite_ = nullptr;
 	// InkDrip の、垂れるインクの本体と先の丸み(差し色の縁取り用と、本体の色用の2層)
-	std::vector<std::unique_ptr<Sprite>> dripRimSprites_;
-	std::vector<std::unique_ptr<Sprite>> dripRimTipSprites_;
-	std::vector<std::unique_ptr<Sprite>> dripSprites_;
-	std::vector<std::unique_ptr<Sprite>> dripTipSprites_;
+	std::vector<std::unique_ptr<Engine::Sprite>> dripRimSprites_;
+	std::vector<std::unique_ptr<Engine::Sprite>> dripRimTipSprites_;
+	std::vector<std::unique_ptr<Engine::Sprite>> dripSprites_;
+	std::vector<std::unique_ptr<Engine::Sprite>> dripTipSprites_;
 
 	// InkDrip の調整項目
 	// 画面を覆いきる・戻しきるまでの時間(秒。重さを出すため覆う側を長めにする)

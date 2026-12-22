@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <cmath>
 
+using namespace Engine;
+
 namespace{
 	// 度からラジアンへ変換する係数
 	constexpr float kDegreeToRadian = 3.14159265f / 180.0f;

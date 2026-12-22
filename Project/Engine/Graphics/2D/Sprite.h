@@ -4,13 +4,15 @@
 #include <d3d12.h>
 #include <string>
 
+namespace Engine{
+
 // 前方宣言
 class SpriteCommon;
 
 class Sprite{
 public: // --- 公開する定義・関数 ---
 
-	// 構造体定義（外部からも参照できるようにPublicのままにします）
+	// シェーダーへ渡すデータの構造体
 	struct VertexData{
 		Vector4 position;
 		Vector2 texcoord;
@@ -96,7 +98,7 @@ private: // --- 内部でのみ使用する関数・変数 ---
 	uint32_t textureIndex = 0;
 	std::string textureFilePath_;
 
-	// --- DirectXリソース (外部から触る必要がないのでPrivateへ) ---
+	// --- DirectXリソース ---
 
 	// 頂点関連
 	Microsoft::WRL::ComPtr<ID3D12Resource> vertexResource;
@@ -136,3 +138,5 @@ private: // --- 内部でのみ使用する関数・変数 ---
 	Vector2 textureLeftTop = {0.0f, 0.0f};
 	Vector2 textureSize = {100.0f, 100.0f};
 };
+
+} // namespace Engine

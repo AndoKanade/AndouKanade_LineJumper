@@ -75,7 +75,7 @@ public:
 	/// このフレームでレールに乗せ終え、「GO!」を出す瞬間を迎えたかを受け取る(受け取ったら false に戻る)
 	/// </summary>
 	/// <param name="outPosition">乗せた位置</param>
-	bool ConsumeBoarded(Vector3& outPosition);
+	bool ConsumeBoarded(Engine::Vector3& outPosition);
 
 	// 演出を進めている最中か
 	bool IsRunning() const{ return runningDeparture_ != nullptr; }
@@ -100,5 +100,5 @@ private:
 
 	// レールに乗せ終えた知らせをまだ受け取られていないか、と乗せた位置
 	bool isBoardedPending_ = false;
-	Vector3 boardedPosition_ = {0.0f, 0.0f, 0.0f};
+	Engine::Vector3 boardedPosition_ = {0.0f, 0.0f, 0.0f};
 };

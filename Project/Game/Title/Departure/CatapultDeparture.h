@@ -45,11 +45,11 @@ private:
 	int chargeBeatCount_ = 0;
 
 	// 線を越えた位置と、飛び出すレールの始点
-	Vector3 startPosition_ = {0.0f, 0.0f, 0.0f};
-	Vector3 launchPosition_ = {0.0f, 0.0f, 0.0f};
+	Engine::Vector3 startPosition_ = {0.0f, 0.0f, 0.0f};
+	Engine::Vector3 launchPosition_ = {0.0f, 0.0f, 0.0f};
 	// レールの始点での水平な前方向・右方向と、モデルを前へ向ける Y 回転
-	Vector3 forward_ = {0.0f, 0.0f, 1.0f};
-	Vector3 right_ = {1.0f, 0.0f, 0.0f};
+	Engine::Vector3 forward_ = {0.0f, 0.0f, 1.0f};
+	Engine::Vector3 right_ = {1.0f, 0.0f, 0.0f};
 	float yaw_ = 0.0f;
 
 	// 始めた瞬間に映っていたカメラと、このフレームの演出のカメラ

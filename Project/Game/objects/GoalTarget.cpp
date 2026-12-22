@@ -1,7 +1,7 @@
 #include "GoalTarget.h"
 #include "PlayerBulletManager.h"
 #include "Obj3D.h"
-#include "Obj3dCommon.h"
+#include "Obj3DCommon.h"
 #include "ModelManager.h"
 #include "CameraManager.h"
 #include "Camera.h"
@@ -10,6 +10,8 @@
 #include "Editor/RailEditor.h"
 #include <algorithm>
 #include <cmath>
+
+using namespace Engine;
 
 namespace{
 	// 的の表示に使用するモデル(普通の的と同じ円盤に、王冠ととげの付いた白黒の模様の画像を貼ったもの)

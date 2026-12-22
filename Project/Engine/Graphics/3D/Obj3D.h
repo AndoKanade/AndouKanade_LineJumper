@@ -10,6 +10,8 @@
 #include <wrl.h>
 #include <memory>
 
+namespace Engine{
+
 class Obj3dCommon;
 class Model;
 class Camera;
@@ -62,7 +64,7 @@ public:
 	const Matrix4x4& GetWorldMatrix() const{ return worldMatrix_; }
 	Model* GetModel() const{ return model; }
 	Model::Material* GetMaterial() const{ return materialData; }
-	Skeleton& GetSkeleton(){ return skeleton_; }
+	const Skeleton& GetSkeleton() const{ return skeleton_; }
 
 	/// <summary>
 	/// モデルの境界球をワールド座標系へ変換して取得する(当たり判定用)
@@ -110,3 +112,5 @@ private:
 	uint32_t drawStartIndex_ = 0;
 	uint32_t drawIndexCount_ = Model::kDrawAllIndices;
 };
+
+} // namespace Engine

@@ -2,6 +2,8 @@
 #include "DXCommon.h"
 #include "ModelCommon.h"
 
+namespace Engine{
+
 ModelManager* ModelManager::GetInstance(){
     static ModelManager instance;
     return &instance;
@@ -53,3 +55,5 @@ void ModelManager::UpdateLightGui(){
     ImGui::End();
 #endif
 }
+
+} // namespace Engine

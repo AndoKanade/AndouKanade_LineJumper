@@ -1,7 +1,7 @@
 #include "Ground.h"
 #include "CloudWave.h"
 #include "Obj3D.h"
-#include "Obj3dCommon.h"
+#include "Obj3DCommon.h"
 #include "ModelManager.h"
 #include "CameraManager.h"
 #include "Camera.h"
@@ -10,6 +10,8 @@
 #include <array>
 #include <cmath>
 #include <string>
+
+using namespace Engine;
 
 namespace{
 	// 雲に使用するモデルのパス(継ぎ目なく並べられる起伏をつけた板に雲海のテクスチャを貼ったもの)

@@ -4,7 +4,9 @@
 #include <string>
 
 // 前方宣言
-struct DirectionalLight;
+namespace Engine{
+	struct DirectionalLight;
+}
 
 /// <summary>
 /// 太陽(見た目は持たない光源)
@@ -19,21 +21,21 @@ public:
 	/// </summary>
 	/// <param name="paramGroup">調整項目を登録するGlobalVariablesのグループ名</param>
 	/// <param name="referenceForward">方角の基準にする向き(レール開始地点の進行方向)</param>
-	void Initialize(const std::string& paramGroup,const Vector3& referenceForward);
+	void Initialize(const std::string& paramGroup,const Engine::Vector3& referenceForward);
 
 	// 更新処理(調整項目の最新値から平行光源を設定する)
 	void Update();
 
 private:
 	// 設定先の平行光源(3Dオブジェクト共通で使われているもの)
-	DirectionalLight* light_ = nullptr;
+	Engine::DirectionalLight* light_ = nullptr;
 
 	// 調整項目を登録しているグループ名
 	std::string paramGroup_;
 
 	// 方角の基準にする水平な前方向と右方向
-	Vector3 referenceForward_ = {0.0f, 0.0f, 1.0f};
-	Vector3 referenceRight_ = {1.0f, 0.0f, 0.0f};
+	Engine::Vector3 referenceForward_ = {0.0f, 0.0f, 1.0f};
+	Engine::Vector3 referenceRight_ = {1.0f, 0.0f, 0.0f};
 
 	// 太陽の高さの初期値(地平線からの角度・度)。低めにして雲の起伏に陰影が出やすくする
 	static constexpr float kDefaultElevationDegree = 25.0f;
@@ -42,7 +44,7 @@ private:
 	// 光の明るさの初期値(太陽が低いと上向きの面が暗くなるため、1より強めにする)
 	static constexpr float kDefaultIntensity = 1.5f;
 	// 光の色の初期値(少し暖かい日差しの色)
-	static constexpr Vector3 kDefaultColor = {1.0f, 0.92f, 0.8f};
+	static constexpr Engine::Vector3 kDefaultColor = {1.0f, 0.92f, 0.8f};
 	// 光が当たらない面の明るさの下限の初期値(光が真正面から当たる面を 1 としたときの割合)
 	// 0 だと真っ暗になって形が見えにくいため少し持ち上げるが、太陽が低く日が当たる面でも 0.5 ほどなので、それより十分低くする
 	static constexpr float kDefaultShadowBrightness = 0.2f;

@@ -17,6 +17,8 @@
 #pragma comment(lib, "d3d12.lib")
 #pragma comment(lib, "dxgi.lib")
 
+namespace Engine{
+
 using namespace Microsoft::WRL;
 using namespace StringUtility;
 
@@ -35,7 +37,7 @@ void DXCommon::Initialize(WinAPI* winApi){
 	CreateDepthBuffer();
 	CreateDescriptorHeaps();
 	InitRenderTargetView();
-	InitDepthStancilView();
+	InitDepthStencilView();
 	InitFence();
 	InitViewportRect();
 	InitScissorRect();
@@ -179,8 +181,8 @@ void DXCommon::CreateDescriptorHeaps(){
 	descriptorSizeRTV = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
 	descriptorSizeDSV = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_DSV);
 
-	rtvDescriptorHeap = CreateDiscriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE_RTV,50,false);
-	dsvDescriptorHeap = CreateDiscriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE_DSV,1,false);
+	rtvDescriptorHeap = CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE_RTV,50,false);
+	dsvDescriptorHeap = CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE_DSV,1,false);
 }
 
 void DXCommon::InitRenderTargetView(){
@@ -203,7 +205,7 @@ void DXCommon::InitRenderTargetView(){
 	currentRtvIndex_ = kNumBackBuffers;
 }
 
-void DXCommon::InitDepthStancilView(){
+void DXCommon::InitDepthStencilView(){
 	dsvHandle = dsvDescriptorHeap->GetCPUDescriptorHandleForHeapStart();
 
 	D3D12_DEPTH_STENCIL_VIEW_DESC dsvDesc{};
@@ -338,7 +340,7 @@ void DXCommon::PostDraw(){
 // ユーティリティ関数
 //=============================================================================
 
-ComPtr<ID3D12DescriptorHeap> DXCommon::CreateDiscriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE heapType,UINT numDescriptors,bool shaderVisible){
+ComPtr<ID3D12DescriptorHeap> DXCommon::CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE heapType,UINT numDescriptors,bool shaderVisible){
 	ComPtr<ID3D12DescriptorHeap> descriptorHeap = nullptr;
 	D3D12_DESCRIPTOR_HEAP_DESC descriptorHeapDesc{};
 	descriptorHeapDesc.Type = heapType;
@@ -354,7 +356,7 @@ ComPtr<ID3D12DescriptorHeap> DXCommon::CreateDiscriptorHeap(D3D12_DESCRIPTOR_HEA
 ComPtr<IDxcBlob> DXCommon::CompileShader(const std::wstring& filePath,const wchar_t* profile){
 	Logger::Log(std::format("Begin CompileShader: {}\n",ConvertString(filePath)));
 
-	// 変更箇所: assert内で呼び出すとReleaseビルドで呼び出し自体が消えるため、呼び出しとチェックを分離
+	// assert内で呼び出すとReleaseビルドで呼び出し自体が消えるため、呼び出しとチェックを分ける
 	ComPtr<IDxcBlobEncoding> shaderSource = nullptr;
 	HRESULT hrLoadFile = dxcUtils->LoadFile(filePath.c_str(),nullptr,&shaderSource);
 	assert(SUCCEEDED(hrLoadFile));
@@ -384,7 +386,7 @@ ComPtr<IDxcBlob> DXCommon::CompileShader(const std::wstring& filePath,const wcha
 		assert(false);
 	}
 
-	// 変更箇所: assert内で呼び出すとReleaseビルドで呼び出し自体が消えるため、呼び出しとチェックを分離
+	// assert内で呼び出すとReleaseビルドで呼び出し自体が消えるため、呼び出しとチェックを分ける
 	ComPtr<IDxcBlob> shaderBlob = nullptr;
 	HRESULT hrGetOutput = shaderResult->GetOutput(DXC_OUT_OBJECT,IID_PPV_ARGS(&shaderBlob),nullptr);
 	assert(SUCCEEDED(hrGetOutput));
@@ -465,3 +467,5 @@ D3D12_CPU_DESCRIPTOR_HANDLE DXCommon::AllocateRtvDescriptor(){
 
 	return handle;
 }
+
+} // namespace Engine

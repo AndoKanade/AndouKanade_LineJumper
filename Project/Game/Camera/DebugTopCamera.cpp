@@ -1,11 +1,13 @@
 #include "DebugTopCamera.h"
 #include "CameraManager.h"
 #include "Camera.h"
-#include "Obj3dCommon.h"
+#include "Obj3DCommon.h"
 #include "Input.h"
 #include "ImGuiManager.h"
 #include "EditorContext.h"
 #include <cmath>
+
+using namespace Engine;
 
 namespace{
 	// プレイ用カメラの名前

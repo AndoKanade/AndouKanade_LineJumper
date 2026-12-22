@@ -1,7 +1,7 @@
 #include "Enemy.h"
 #include "EnemyAttackState.h"
 #include "Obj3D.h"
-#include "Obj3dCommon.h"
+#include "Obj3DCommon.h"
 #include "ModelManager.h"
 #include "CameraManager.h"
 #include "Camera.h"
@@ -9,6 +9,8 @@
 #include <algorithm>
 #include <cmath>
 #include <string>
+
+using namespace Engine;
 
 namespace{
 	// 雑魚敵の表示に使用するモデル(プレイヤーと区別できるよう、4本脚で一つ目のロボットにする)

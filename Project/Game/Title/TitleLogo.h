@@ -5,8 +5,10 @@
 #include <memory>
 
 // 前方宣言
-class Obj3D;
-class Obj3dCommon;
+namespace Engine{
+	class Obj3D;
+	class Obj3dCommon;
+}
 
 /// <summary>
 /// タイトルロゴ(立体文字のモデル resource/Title/title.obj)
@@ -21,14 +23,14 @@ public:
 	~TitleLogo();
 
 	// モデルの読み込みと調整項目の登録
-	void Initialize(Obj3dCommon* object3dCommon);
+	void Initialize(Engine::Obj3dCommon* object3dCommon);
 
 	/// <summary>
 	/// プレイヤーの位置と向きを基準にロゴを配置する
 	/// </summary>
 	/// <param name="pivot">基準にするプレイヤーの座標</param>
 	/// <param name="gameplayRotate">プレイ用カメラの向き(ヨーだけを使う)</param>
-	void Update(const Vector3& pivot,const Vector3& gameplayRotate);
+	void Update(const Engine::Vector3& pivot,const Engine::Vector3& gameplayRotate);
 
 	// 描画処理(消え終わった後は描画しない)
 	void Draw();
@@ -58,7 +60,7 @@ private:
 	// 登場演出の進行度(0で落ち始め、1で着地して止まった状態)
 	float GetAppearProgress() const;
 
-	std::unique_ptr<Obj3D> obj_;
+	std::unique_ptr<Engine::Obj3D> obj_;
 
 	// 登場演出の経過時間(秒、落ち始めるまでの待ち時間も含む)
 	float appearTimer_ = 0.0f;
@@ -82,7 +84,7 @@ private:
 
 	// 置く位置の初期値(プレイヤーから見て x: 右、y: 上、z: 後ろ への距離)
 	// プレイ用カメラ(プレイヤーの約6後ろ)より後ろに置き、回り込み後に映らないようにする
-	static constexpr Vector3 kDefaultOffset = {0.0f, 4.0f, 10.0f};
+	static constexpr Engine::Vector3 kDefaultOffset = {0.0f, 4.0f, 10.0f};
 	// 表示スケールの初期値
 	static constexpr float kDefaultScale = 1.5f;
 	// 消え方の初期値

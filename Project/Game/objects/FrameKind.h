@@ -22,7 +22,7 @@ namespace FrameKind{
 	inline constexpr const char* kNames[Count] = {"Power", "Guard", "Rapid"};
 
 	// 種類ごとの色(枠の縁・画面の色づけに使う)
-	inline constexpr Vector4 kColors[Count] = {
+	inline constexpr Engine::Vector4 kColors[Count] = {
 		{1.0f, 0.32f, 0.32f, 1.0f}, // 攻撃は赤
 		{0.32f, 0.62f, 1.0f, 1.0f}, // 防御は青
 		{1.0f, 0.84f, 0.2f, 1.0f}   // 速さは黄

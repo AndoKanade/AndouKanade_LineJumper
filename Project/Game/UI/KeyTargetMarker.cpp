@@ -8,6 +8,8 @@
 #include <cmath>
 #include <string>
 
+using namespace Engine;
+
 namespace{
 	// tools/generate_key_target_arrow.py で生成した画像(下向きの三角)
 	const std::string kArrowTexture = "resource/UI/keyTargetArrow.png";

@@ -16,7 +16,7 @@ public:
 	/// 初期化(モデルの頂点を元に、毎フレームの計算に使う値を前もって求める)
 	/// </summary>
 	/// <param name="models">うねらせる板モデル(XY平面で-1〜1の範囲、高さはZ)。全て同じ格子の頂点であること</param>
-	void Initialize(const std::vector<Model*>& models);
+	void Initialize(const std::vector<Engine::Model*>& models);
 
 	/// <summary>
 	/// 波の時間を進めて頂点の高さと法線を更新する
@@ -29,10 +29,10 @@ private:
 	void ApplyWaves();
 
 	// うねらせる対象のモデル(1回計算した頂点データをすべてに書き込む)
-	std::vector<Model*> models_;
+	std::vector<Engine::Model*> models_;
 
 	// 頂点バッファへ書き込む頂点データ(位置のXYとUVは読み込み時のまま、高さと法線だけ書き換える)
-	std::vector<Model::VertexData> vertices_;
+	std::vector<Engine::Model::VertexData> vertices_;
 
 	// 頂点ごと・波ごとの「位置で決まる位相」のsinとcos
 	// 毎フレームは時間で決まる位相との加法定理で計算し、頂点ごとの三角関数の計算を省く

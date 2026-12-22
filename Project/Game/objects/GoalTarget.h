@@ -7,8 +7,10 @@
 #include <string>
 
 // 前方宣言
-class Obj3D;
-class Obj3dCommon;
+namespace Engine{
+	class Obj3D;
+	class Obj3dCommon;
+}
 class RailEditor;
 class PlayerBulletManager;
 class InkEffectManager;
@@ -29,7 +31,7 @@ public:
 	/// </summary>
 	/// <param name="objCommon">3Dオブジェクト共通設定</param>
 	/// <param name="paramGroup">調整項目を登録するGlobalVariablesのグループ名</param>
-	void Initialize(Obj3dCommon* objCommon,const std::string& paramGroup);
+	void Initialize(Engine::Obj3dCommon* objCommon,const std::string& paramGroup);
 
 	// 弾が当たったときの火花を出す演出を設定する(設定しなければ火花を出さない)
 	void SetInkEffect(InkEffectManager* inkEffect){ inkEffect_ = inkEffect; }
@@ -46,7 +48,7 @@ public:
 	/// <param name="cameraPosition">カメラの位置(的の模様の面をカメラへ向けるのに使う)</param>
 	/// <param name="bullets">当たり判定を行うプレイヤーの弾</param>
 	/// <param name="deltaTime">経過時間(秒)。0を渡すと揺れを止める</param>
-	void Update(const RailEditor* railEditor,float playerRailT,bool isOnGoalRail,const Vector3& cameraPosition,PlayerBulletManager& bullets,float deltaTime);
+	void Update(const RailEditor* railEditor,float playerRailT,bool isOnGoalRail,const Engine::Vector3& cameraPosition,PlayerBulletManager& bullets,float deltaTime);
 
 	/// <summary>
 	/// レティクルの方向が当たり判定の球を通っているかを調べる
@@ -57,7 +59,7 @@ public:
 	/// <param name="minDistance">カメラの前方ベクトルに沿った距離の下限(これより手前にあるときは狙えていないものとする)</param>
 	/// <param name="outDistance">カメラからこの的までの、前方ベクトルに沿った距離</param>
 	/// <returns>狙えているときtrue</returns>
-	bool FindAimed(const Vector3& cameraPosition,const Vector3& cameraForward,float minDistance,float& outDistance) const;
+	bool FindAimed(const Engine::Vector3& cameraPosition,const Engine::Vector3& cameraForward,float minDistance,float& outDistance) const;
 
 	// 現れていて、まだ壊れていないときに描画する
 	void Draw();
@@ -67,7 +69,7 @@ public:
 	// ゴールのレールに乗って現れたかどうか(現れた瞬間に「撃ちまくれ!!!」を出すのに使う)
 	bool IsAppeared() const{ return isAppeared_; }
 	// 現在の座標を取得(壊れたときの破片の演出の発生位置に使う)
-	const Vector3& GetPosition() const{ return position_; }
+	const Engine::Vector3& GetPosition() const{ return position_; }
 	// 現れていて、まだ壊れていないか(サブウェポンで狙えるか)
 	bool IsShootable() const{ return isAppeared_ && !isDestroyed_; }
 	// 当たり判定の球の半径を取得(サブウェポンの弾が、この的をよける進路を選ぶのに使う)
@@ -79,7 +81,7 @@ public:
 	/// </summary>
 	/// <param name="damage">減らす体力</param>
 	/// <param name="splashDirection">しぶきを跳ねさせる向き(正規化済み)</param>
-	void TakeHit(int damage,const Vector3& splashDirection);
+	void TakeHit(int damage,const Engine::Vector3& splashDirection);
 
 private:
 	/// <summary>
@@ -90,23 +92,23 @@ private:
 	/// <param name="playerRailT">プレイヤーのレールの進行度</param>
 	/// <param name="outForward">求めた位置での進行方向</param>
 	/// <returns>レールの上の、並走する距離だけ先の位置(高さ・揺れを足す前)</returns>
-	Vector3 ComputeAheadPosition(const RailEditor* railEditor,float playerRailT,Vector3& outForward) const;
+	Engine::Vector3 ComputeAheadPosition(const RailEditor* railEditor,float playerRailT,Engine::Vector3& outForward) const;
 
 	// 当たり判定に使う、モデルから求めたワールド座標系の境界球を取得
-	Model::BoundingSphere GetHitSphere() const;
+	Engine::Model::BoundingSphere GetHitSphere() const;
 
 	// 描画用の3Dオブジェクト
-	std::unique_ptr<Obj3D> obj_;
+	std::unique_ptr<Engine::Obj3D> obj_;
 	// 弾が当たったときの火花を出す演出(GameScene が持つものを借りる)
 	InkEffectManager* inkEffect_ = nullptr;
 	// 的に使う円盤モデル(当たり判定で境界球を求めるのに使う)
-	Model* model_ = nullptr;
+	Engine::Model* model_ = nullptr;
 
 	// 調整項目を登録したGlobalVariablesのグループ名
 	std::string paramGroup_;
 
 	// 現在の座標
-	Vector3 position_ = {0.0f, 0.0f, 0.0f};
+	Engine::Vector3 position_ = {0.0f, 0.0f, 0.0f};
 	// 体力の最大値(Reset()で調整項目から読み直す)と、現在の体力
 	int maxHp_ = kDefaultMaxHp;
 	int hp_ = kDefaultMaxHp;
@@ -142,8 +144,8 @@ private:
 	// 表示スケール(普通の的(0.4)より大きくして、最後の的だと分かるようにする)
 	static constexpr float kScale = 1.0f;
 	// 体力が満タンのときと、残りわずかのときの色(当てるほど赤くなり、効いていることが分かるようにする)
-	static constexpr Vector4 kFullHpColor = {1.0f, 0.85f, 0.2f, 1.0f};
-	static constexpr Vector4 kLowHpColor = {1.0f, 0.2f, 0.25f, 1.0f};
+	static constexpr Engine::Vector4 kFullHpColor = {1.0f, 0.85f, 0.2f, 1.0f};
+	static constexpr Engine::Vector4 kLowHpColor = {1.0f, 0.2f, 0.25f, 1.0f};
 	// カメラと的が重なっているとみなす距離(向きが定まらないため模様の面を向けない)
 	static constexpr float kMinFaceDistance = 0.001f;
 };

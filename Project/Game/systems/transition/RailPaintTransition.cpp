@@ -3,6 +3,7 @@
 #include "TextureManager.h"
 #include "Easing.h"
 
+using namespace Engine;
 using namespace TransitionEffectUtil;
 
 RailPaintTransition::RailPaintTransition() = default;

@@ -33,7 +33,7 @@ public:
 	/// <param name="shotTarget">ゲートを映す画で注目する座標</param>
 	/// <param name="gameplayCamera">プレイ用カメラの位置と向き</param>
 	/// <returns>演出中のカメラの位置と向き</returns>
-	CameraPose Calculate(const Vector3& shotPosition,const Vector3& shotTarget,const CameraPose& gameplayCamera) const;
+	CameraPose Calculate(const Engine::Vector3& shotPosition,const Engine::Vector3& shotTarget,const CameraPose& gameplayCamera) const;
 
 private:
 	// カメラの動きの段階

@@ -1,6 +1,8 @@
 #pragma once
 #include <string>
 
+namespace Engine{
+
 /// <summary>
 /// エディタの状態を保持するシングルトン(ヘッダーオンリー)
 ///
@@ -30,7 +32,7 @@ public:
 	void SetPlayMode(bool play){ isPlayMode_ = play; }
 	void TogglePlayMode(){ isPlayMode_ = !isPlayMode_; }
 
-	// Editモードでゲーム画面を縮小表示する倍率(1.0で原寸)。※Sceneパネル方式では未使用だが将来用に残す
+	// Editモードでゲーム画面を縮小表示する倍率(1.0で原寸)。Sceneパネルの領域に合わせて描くため、今は使っていない
 	float GetEditViewScale() const{ return editViewScale_; }
 	void SetEditViewScale(float scale){ editViewScale_ = scale; }
 
@@ -91,3 +93,5 @@ private:
 	std::string pickedPanel_;          // 選んでいないエディターのうち、一番手前の物を掴んだエディターのパネル名(空なら無し)
 	float pickedDistance_ = 0.0f;      // pickedPanel_ が掴んだ物までの、レイに沿った距離
 };
+
+} // namespace Engine

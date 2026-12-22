@@ -32,7 +32,7 @@ private:
 	/// 飛んでいる途中の位置を求める(出発台からレールの始点へ水平に進みながら、放物線で上下する)
 	/// </summary>
 	/// <param name="progress">飛び始めてからの進み具合(0〜1)</param>
-	Vector3 GetFlightPosition(float progress) const;
+	Engine::Vector3 GetFlightPosition(float progress) const;
 
 	DepartureContext context_;
 	State state_ = State::Finished;
@@ -40,17 +40,17 @@ private:
 	float timer_ = 0.0f;
 
 	// 線を越えた位置・出発台の中央・着地するレールの始点
-	Vector3 startPosition_ = {0.0f, 0.0f, 0.0f};
-	Vector3 padPosition_ = {0.0f, 0.0f, 0.0f};
-	Vector3 landPosition_ = {0.0f, 0.0f, 0.0f};
+	Engine::Vector3 startPosition_ = {0.0f, 0.0f, 0.0f};
+	Engine::Vector3 padPosition_ = {0.0f, 0.0f, 0.0f};
+	Engine::Vector3 landPosition_ = {0.0f, 0.0f, 0.0f};
 	// レールの始点での水平な前方向・右方向と、モデルを前へ向ける Y 回転
-	Vector3 forward_ = {0.0f, 0.0f, 1.0f};
-	Vector3 right_ = {1.0f, 0.0f, 0.0f};
+	Engine::Vector3 forward_ = {0.0f, 0.0f, 1.0f};
+	Engine::Vector3 right_ = {1.0f, 0.0f, 0.0f};
 	float yaw_ = 0.0f;
 
 	// 始めた瞬間に映っていたカメラ・打ち上がる様子を見上げるカメラの位置
 	CameraPose startCamera_;
-	Vector3 watchPosition_ = {0.0f, 0.0f, 0.0f};
+	Engine::Vector3 watchPosition_ = {0.0f, 0.0f, 0.0f};
 	// このフレームの演出のカメラ
 	CameraPose cameraPose_;
 	bool isControllingCamera_ = false;

@@ -5,6 +5,7 @@
 
 // RailEditorのうち、曲線の計算(レール上の位置・向き・速さ、一番近いレール、距離で進める処理)と、制御点・チェックポイント・統計の問い合わせをまとめたファイル
 
+using namespace Engine;
 using namespace RailEditorInternal;
 
 namespace{

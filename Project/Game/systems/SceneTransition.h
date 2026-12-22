@@ -6,8 +6,10 @@
 #include <memory>
 
 class ITransitionEffect;
-class Sprite;
-class SpriteCommon;
+namespace Engine{
+	class Sprite;
+	class SpriteCommon;
+}
 
 /// <summary>
 /// 画面のつながりが切れる瞬間(シーンの切り替え・落下リスタートなど)を隠すための暗転
@@ -36,7 +38,7 @@ public:
 	~SceneTransition();
 
 	// 画面全体を覆うスプライトを生成する
-	void Initialize(SpriteCommon* spriteCommon);
+	void Initialize(Engine::SpriteCommon* spriteCommon);
 
 	// スプライトを解放する(SceneManager はプログラム終了まで残るため、DirectX の終了前に呼ぶ)
 	void Finalize();
@@ -77,10 +79,10 @@ private:
 	// 画面を覆い終わったときに呼ぶ処理
 	std::function<void()> onCovered_;
 
-	SpriteCommon* spriteCommon_ = nullptr;
+	Engine::SpriteCommon* spriteCommon_ = nullptr;
 	// 画面全体を覆う黒のスプライト(Fade の暗転と、RetryCutIn で画面を暗くするのに使う)
 	// 別の色を掛けて使う演出(InkBurst・InkDrip・GoalStamp・CloudRise)もあるため、各演出の Initialize() にも渡す
-	std::unique_ptr<Sprite> fadeSprite_;
+	std::unique_ptr<Engine::Sprite> fadeSprite_;
 	// 演出ごとの見た目(Style の番号順に1つずつ持つ)
 	std::array<std::unique_ptr<ITransitionEffect>,kStyleCount> effects_;
 };

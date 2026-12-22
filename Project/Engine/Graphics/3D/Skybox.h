@@ -5,6 +5,8 @@
 #include "MyMath.h"
 #include "Camera.h"
 
+namespace Engine{
+
 class SkyboxCommon;
 
 class Skybox{
@@ -46,3 +48,5 @@ private:
 	Microsoft::WRL::ComPtr<ID3D12Resource> wvpResource_;
 	SkyboxTransformationMatrix* wvpData_ = nullptr;
 };
+
+} // namespace Engine

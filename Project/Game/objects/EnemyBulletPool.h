@@ -5,8 +5,10 @@
 #include <vector>
 
 // クラスの前方宣言
-class Obj3D;
-class Obj3dCommon;
+namespace Engine{
+	class Obj3D;
+	class Obj3dCommon;
+}
 class InkEffectManager;
 
 /// <summary>
@@ -23,7 +25,7 @@ public:
 		float scale = 1.0f;                           // 弾の表示スケール(当たり判定の球にも使う)
 		float lifeTime = 0.0f;                        // 弾が消滅するまでの生存時間(秒)
 		float homingTurnRate = 0.0f;                  // 追尾弾が1秒あたりにプレイヤー方向へ向きを補正する割合(大きいほど急に曲がる)
-		Vector4 color = {1.0f, 1.0f, 1.0f, 1.0f};     // 弾の色
+		Engine::Vector4 color = {1.0f, 1.0f, 1.0f, 1.0f};     // 弾の色
 	};
 
 	EnemyBulletPool();
@@ -34,7 +36,7 @@ public:
 	/// </summary>
 	/// <param name="objCommon">3Dオブジェクト共通設定</param>
 	/// <param name="settings">弾の作り</param>
-	void Initialize(Obj3dCommon* objCommon,const Settings& settings);
+	void Initialize(Engine::Obj3dCommon* objCommon,const Settings& settings);
 
 	// 発射済みの弾をすべて未使用に戻す
 	void Clear();
@@ -44,7 +46,7 @@ public:
 	/// </summary>
 	/// <param name="playerPosition">プレイヤーの座標(追尾弾の向き補正に使う)</param>
 	/// <param name="deltaTime">経過時間(秒)。0なら動かずに表示だけ更新する</param>
-	void Update(const Vector3& playerPosition,float deltaTime);
+	void Update(const Engine::Vector3& playerPosition,float deltaTime);
 
 	/// <summary>
 	/// 指定した方向へ弾を1発発射する(未使用の弾が無いときは何もしない)
@@ -54,7 +56,7 @@ public:
 	/// <param name="speed">移動速度(1秒あたりの移動量)</param>
 	/// <param name="isHoming">追尾するかどうか</param>
 	/// <param name="damage">当たったときに減らす体力の量(弾ごとに変えないときは省略できる)</param>
-	void Fire(const Vector3& spawnPosition,const Vector3& direction,float speed,bool isHoming,float damage = 0.0f);
+	void Fire(const Engine::Vector3& spawnPosition,const Engine::Vector3& direction,float speed,bool isHoming,float damage = 0.0f);
 
 	/// <summary>
 	/// 発射済みの弾とプレイヤーの当たり判定(弾とプレイヤーの境界球が重なったら、その弾を未使用に戻す)
@@ -62,7 +64,7 @@ public:
 	/// <param name="playerSphere">プレイヤーのワールド座標系の境界球</param>
 	/// <param name="outMaxDamage">命中した弾のうち、一番大きいダメージを入れる先(いらないときは nullptr)</param>
 	/// <returns>命中した弾の数</returns>
-	int CheckHitToPlayer(const Model::BoundingSphere& playerSphere,float* outMaxDamage = nullptr);
+	int CheckHitToPlayer(const Engine::Model::BoundingSphere& playerSphere,float* outMaxDamage = nullptr);
 
 	// 発射中の弾を描画する
 	void Draw();
@@ -79,9 +81,9 @@ public:
 private:
 	// 弾1発分のデータ
 	struct Bullet{
-		std::unique_ptr<Obj3D> obj;            // 描画用の3Dオブジェクト(初期化時に一度だけ生成する)
-		Vector3 position = {0.0f, 0.0f, 0.0f}; // 現在のワールド座標
-		Vector3 velocity = {0.0f, 0.0f, 0.0f}; // 1秒あたりの移動量
+		std::unique_ptr<Engine::Obj3D> obj;            // 描画用の3Dオブジェクト(初期化時に一度だけ生成する)
+		Engine::Vector3 position = {0.0f, 0.0f, 0.0f}; // 現在のワールド座標
+		Engine::Vector3 velocity = {0.0f, 0.0f, 0.0f}; // 1秒あたりの移動量
 		float lifeTime = 0.0f;                 // 発射してからの経過時間(秒)
 		bool isAlive = false;                  // 使用中かどうか(falseなら未使用=再利用できる)
 		float speed = 0.0f;                    // 移動速度(向きを変えても速さを保つために保持する)
@@ -93,7 +95,7 @@ private:
 	// 弾の作り
 	Settings settings_;
 	// 弾のモデル(当たり判定で弾の境界球を求めるのに使う)
-	Model* bulletModel_ = nullptr;
+	Engine::Model* bulletModel_ = nullptr;
 	// 使い回す弾の実体(サイズはsettings_.countで固定)
 	std::vector<Bullet> bullets_;
 	// 軌跡の粒を出す演出(GameScene が持つものを、弾を撃つ雑魚敵・ボスから借りる)

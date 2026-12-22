@@ -6,6 +6,8 @@
 #include "imgui.h"
 #endif
 
+namespace Engine{
+
 /// <summary>
 /// エディタ用の共通ImGuiウィジェット(ヘッダーオンリー)
 ///
@@ -196,3 +198,5 @@ namespace EditorWidgets{
 	}
 
 } // namespace EditorWidgets
+
+} // namespace Engine

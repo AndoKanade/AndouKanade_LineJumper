@@ -6,8 +6,10 @@
 #include <vector>
 
 // 前方宣言
-class Sprite;
-class SpriteCommon;
+namespace Engine{
+	class Sprite;
+	class SpriteCommon;
+}
 
 /// <summary>
 /// 画面の中心から外側へ流れる白いスピード線
@@ -19,7 +21,7 @@ public:
 	~SpeedLines();
 
 	// テクスチャの読み込みとスプライトの生成
-	void Initialize(SpriteCommon* spriteCommon);
+	void Initialize(Engine::SpriteCommon* spriteCommon);
 
 	// すべての線を置き直し、表示の濃さを0に戻す
 	void Reset();
@@ -37,7 +39,7 @@ public:
 private:
 	// 線1本分
 	struct Line{
-		std::unique_ptr<Sprite> sprite;
+		std::unique_ptr<Engine::Sprite> sprite;
 		float angle = 0.0f;    // 画面の中心から見た向き(ラジアン)
 		float distance = 0.0f; // 画面の中心からの距離(ピクセル)
 		float speed = 0.0f;    // 外側へ流れる速さ(1秒あたりのピクセル)
@@ -51,7 +53,7 @@ private:
 	// 指定した範囲の乱数を返す
 	float RandomRange(float min,float max);
 
-	SpriteCommon* spriteCommon_ = nullptr;
+	Engine::SpriteCommon* spriteCommon_ = nullptr;
 
 	std::vector<Line> lines_;
 
@@ -82,5 +84,5 @@ private:
 	// 円周率(線の向きを一周の範囲で決めるのに使う)
 	static constexpr float kPi = 3.14159265f;
 	// 線の根元(中心側の端)を基準点にするアンカー
-	static constexpr Vector2 kLineAnchor = {0.0f, 0.5f};
+	static constexpr Engine::Vector2 kLineAnchor = {0.0f, 0.5f};
 };

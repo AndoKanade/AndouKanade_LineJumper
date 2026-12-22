@@ -11,6 +11,7 @@
 #include <cmath>
 #include <utility>
 
+using namespace Engine;
 using namespace StartSequenceInternal;
 
 // 最初は演出を行っていない段階(Edit 中)から始める

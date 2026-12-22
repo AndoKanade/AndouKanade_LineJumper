@@ -14,15 +14,17 @@
 #include <limits>
 
 // クラスの前方宣言
-class Obj3D;
-class Obj3dCommon;
+namespace Engine{
+	class Obj3D;
+	class Obj3dCommon;
+}
 
 class RailEditor : public IEditorDocument{
 public:
 	// レールの制御点を表す構造体
 	struct ControlPoint{
-		Vector3 position; // 制御点の3D座標
-		Vector3 rotation; // 通過時のカメラの角度
+		Engine::Vector3 position; // 制御点の3D座標
+		Engine::Vector3 rotation; // 通過時のカメラの角度
 		float speed;      // 次の点への移動速度
 
 		// レール間分岐移動用のデータ
@@ -49,25 +51,25 @@ public:
 
 		// 最近傍点のワールド座標
 		// 着地判定で水平距離と高さを別々に見るために使う(呼び出し側での再計算を避けるため、探索時の値をそのまま返す)
-		Vector3 position = {0.0f, 0.0f, 0.0f};
+		Engine::Vector3 position = {0.0f, 0.0f, 0.0f};
 	};
 
 	RailEditor();
 	~RailEditor() override;
 
 	// 初期化処理
-	void Initialize(Obj3dCommon* objCommon);
+	void Initialize(Engine::Obj3dCommon* objCommon,int initialStageIndex);
 	// 更新処理（ImGuiでの編集など）
 	void Update();
 	// デバッグ用の描画処理
 	void Draw();
 
 	// レール上の座標を取得 (t: 0〜1)。対象はアクティブなレール
-	Vector3 GetPositionOnRail(float t) const;
+	Engine::Vector3 GetPositionOnRail(float t) const;
 	// レール上の回転を取得 (t: 0〜1)。対象はアクティブなレール
-	Vector3 GetRotationOnRail(float t) const;
+	Engine::Vector3 GetRotationOnRail(float t) const;
 	// レール上の正規化された進行方向を取得 (t: 0〜1)。対象はアクティブなレール
-	Vector3 GetForwardOnRail(float t) const;
+	Engine::Vector3 GetForwardOnRail(float t) const;
 	// レール上の速度(各制御点のSpeed値を補間したもの)を取得 (t: 0〜1)。対象はアクティブなレール
 	float GetSpeedOnRail(float t) const;
 	// 進行度tの位置からレールに沿ってdistance(ワールド座標の距離)だけ進んだ先の進行度を取得。対象はアクティブなレール
@@ -77,7 +79,7 @@ public:
 	// 全レールの中から、指定したワールド座標に最も近いレール・進行度・距離を求める(着地先レールの探索用)
 	// excludeRailIndexに指定したレールは探索対象から外す(-1: 除外なし。並走レールへの乗り換えで今のレールを外すのに使う)
 	// 鍵の的が残っていて出ていないレールも探索対象から外す
-	NearestRailResult FindNearestRail(const Vector3& worldPos,int excludeRailIndex = -1) const;
+	NearestRailResult FindNearestRail(const Engine::Vector3& worldPos,int excludeRailIndex = -1) const;
 
 	// 編集・プレイするステージを切り替える(切り替えた先のステージの0番のレールをアクティブにする)
 	// ステージごとのレールはすべて読み込んであり、切り替えても保存していない変更は消えない
@@ -109,7 +111,7 @@ public:
 	bool FindEndTransfer(int railIndex,int& outRailIndex,float& outT) const;
 	// 指定したワールド座標が、分かれ道の反対側の道にあるか(アクティブなレールより、終点で同じレールへ合流するほかのレールに近ければ true)
 	// 分かれ道でないレールでは、いつも false を返す
-	bool IsOnOppositeRoute(const Vector3& worldPos) const;
+	bool IsOnOppositeRoute(const Engine::Vector3& worldPos) const;
 
 	// アクティブなレールの制御点数を取得
 	int GetControlPointCount() const;
@@ -131,7 +133,7 @@ public:
 
 	// 「Focus」で選択中の制御点にカメラを寄せる操作があれば、その位置をoutPositionに入れてtrueを返す(1回読むと消える)
 	// カメラはGameSceneが持っているため、寄せる処理はGameScene側で行う
-	bool ConsumeFocusRequest(Vector3& outPosition);
+	bool ConsumeFocusRequest(Engine::Vector3& outPosition);
 
 	// レールの全長から走り切るまでの秒数を求めるときの、全体の速さ(Playerの調整項目railSpeed)を設定する
 	// 調整項目はGameScene側で読むため、同じ値を二重に持たないよう外から渡してもらう
@@ -151,7 +153,7 @@ public:
 	/// <param name="railIndex">色を変えるレール</param>
 	/// <param name="color">寄せる先の色</param>
 	/// <param name="rate">寄せる割合(0で元の色、1で指定した色)</param>
-	void SetRailTint(int railIndex,const Vector4& color,float rate);
+	void SetRailTint(int railIndex,const Engine::Vector4& color,float rate);
 	// 全ステージの全レールの管の色を元に戻す
 	void ClearRailTints();
 
@@ -172,9 +174,9 @@ public:
 	/// <param name="railIndex">調べるレール</param>
 	/// <param name="outPosition">伸びている先端の位置</param>
 	/// <returns>管を伸ばしている最中なら true(出ていない・伸ばしきった・管を作っていないときは false)</returns>
-	bool GetGrowingTubeTip(int railIndex,Vector3& outPosition) const;
+	bool GetGrowingTubeTip(int railIndex,Engine::Vector3& outPosition) const;
 	// まだ塗っていないレールの管の色を取得(伸びている先端のしぶきを、レールと同じ色にするのに使う)
-	static Vector4 GetUnpaintedRailColor();
+	static Engine::Vector4 GetUnpaintedRailColor();
 	/// <summary>
 	/// 指定ステージのレールに、出ていないレールをすぐに反映する
 	/// Play中は今のステージ以外のレールもスタート台から見えるよう描くため、そのステージの鍵の的から求めた出方を渡してもらう
@@ -190,7 +192,7 @@ public:
 	void SetLandingRangeRadius(float radius){ landingRangeRadius_ = radius; }
 
 	// アクティブなレールの全制御点の中心座標を取得
-	Vector3 GetControlPointsCenter() const;
+	Engine::Vector3 GetControlPointsCenter() const;
 	// アクティブなレールの全制御点を囲む範囲の半径を取得
 	float GetControlPointsRadius() const;
 
@@ -242,14 +244,14 @@ private:
 		// ループするレールの曲線の計算に使う制御点の並び(RefreshLoopCurvePoints()で作る。ループしないレールでは空)
 		// 最後の制御点を先頭に、最初の2つの制御点を末尾に足した並びにすると、ループしないレールと同じ計算のまま、すべての制御点を通って1周する曲線になる
 		std::vector<ControlPoint> loopCurvePoints;
-		std::vector<std::unique_ptr<Obj3D>> pointObjects;   // 制御点描画用の3Dオブジェクト群
+		std::vector<std::unique_ptr<Engine::Obj3D>> pointObjects;   // 制御点描画用の3Dオブジェクト群
 
 		// Play中にレールの本体として描く管(レールに沿った1本のモデル。BuildTubes()で頂点から作る)
 		// 管を1区間ずつ別のオブジェクトで描くと描画の命令が区間の数だけ増えて重いため、1本のモデルにまとめる
-		std::unique_ptr<Model> tubeModel;
+		std::unique_ptr<Engine::Model> tubeModel;
 		// 管を描くオブジェクト(塗っていない区間用と塗った区間用。同じモデルを、インデックスの範囲を分けて描く)
-		std::unique_ptr<Obj3D> tubeObject;
-		std::unique_ptr<Obj3D> paintedTubeObject;
+		std::unique_ptr<Engine::Obj3D> tubeObject;
+		std::unique_ptr<Engine::Obj3D> paintedTubeObject;
 		// 管の区間数(区間ごとのインデックスの数は同じため、塗った区間をインデックスの範囲に直すのに使う)
 		uint32_t tubeSegmentCount = 0;
 		// 管を作ったときの制御点(変わっていなければ、Playに入り直しても管を作り直さない)
@@ -263,12 +265,12 @@ private:
 		float paintStartT = 0.0f;
 		float paintEndT = 0.0f;
 		// 管の色を一時的に寄せる先の色と、寄せる割合(SetRailTint()で受け取る。0なら元の色)
-		Vector4 tintColor = {1.0f, 1.0f, 1.0f, 1.0f};
+		Engine::Vector4 tintColor = {1.0f, 1.0f, 1.0f, 1.0f};
 		float tintRate = 0.0f;
 
 		// 出ていないレールとして描く点線(管と同じ頂点のうち、点線の区間の三角形だけを持つモデルと、それを描くオブジェクト)
-		std::unique_ptr<Model> dashedTubeModel;
-		std::unique_ptr<Obj3D> dashedTubeObject;
+		std::unique_ptr<Engine::Model> dashedTubeModel;
+		std::unique_ptr<Engine::Obj3D> dashedTubeObject;
 		// 鍵の的が残っていて、レールが出ていないか(着地・乗り換えの対象から外す)
 		bool isLocked = false;
 		// レールが出てから、始点から伸ばした管の長さ(レールに沿った長さ。伸ばす演出をしないときはkFullyGrownLength)
@@ -278,24 +280,24 @@ private:
 
 		// Edit中に曲線を描く細い管(レールに沿った1本のモデル。UpdateEditTubes()で頂点から作る)
 		// 曲線の点を1つずつ別のオブジェクトで描くと描画の命令が点の数だけ増えて重いため、1本のモデルにまとめる
-		std::unique_ptr<Model> curveModel;
-		std::unique_ptr<Obj3D> curveObject;
+		std::unique_ptr<Engine::Model> curveModel;
+		std::unique_ptr<Engine::Obj3D> curveObject;
 		// Edit中に着地できる範囲の境界を描く細い管(レールの左右2本を1つのモデルにまとめ、1回の描画で済ませる)
-		std::unique_ptr<Model> landingRangeModel;
-		std::unique_ptr<Obj3D> landingRangeObject;
+		std::unique_ptr<Engine::Model> landingRangeModel;
+		std::unique_ptr<Engine::Obj3D> landingRangeObject;
 		// Edit中の管を作ったときの制御点と着地できる範囲の距離(変わっていなければ作り直さない)
 		std::vector<ControlPoint> editTubeBuiltControlPoints;
 		float editTubeBuiltLandingRangeRadius = 0.0f;
 	};
 
 	// 制御点の描画用の3Dオブジェクト生成(modelPathで使うモデルを指定する)
-	std::unique_ptr<Obj3D> CreatePointObject(const std::string& modelPath);
+	std::unique_ptr<Engine::Obj3D> CreatePointObject(const std::string& modelPath);
 	// 輪の中心ringCentersを順に通る、半径radiusの管の頂点とインデックスをmodelDataの末尾に足す(Play中の管とEdit中の曲線・着地範囲で共用)
-	static void AppendTubeMesh(const std::vector<Vector3>& ringCenters,float radius,Model::ModelData& modelData);
+	static void AppendTubeMesh(const std::vector<Engine::Vector3>& ringCenters,float radius,Engine::Model::ModelData& modelData);
 	// Edit中の曲線と着地できる範囲の管を、レールの形に合わせて作る(形・着地範囲の距離が前回から変わったときだけ作り直す)
 	void UpdateEditTubes(Rail& rail);
 	// Edit中の管のモデルを新しい頂点に差し替える(頂点の数が同じなら頂点バッファを書き換えるだけにし、GPUのバッファを作り直さない)
-	void ApplyEditTubeModel(std::unique_ptr<Model>& model,std::unique_ptr<Obj3D>& object,Model::ModelData&& data);
+	void ApplyEditTubeModel(std::unique_ptr<Engine::Model>& model,std::unique_ptr<Engine::Obj3D>& object,Engine::Model::ModelData&& data);
 	// Play中のレール本体の管のモデルを、レールに沿った頂点から作る(前回作ったときから形が変わったレールだけ作り直す)
 	// Play中はレールの形が変わらないため、Playに入ってから最初の描画で1回だけ呼ぶ
 	void BuildTubes();
@@ -329,9 +331,9 @@ private:
 	// 全ステージの全レールのloopCurvePointsを作り直す(制御点・ループの設定が変わりうる編集・読み込み・Undoの後に呼ぶ)
 	void RefreshAllLoopCurvePoints();
 	// 進行度tと制御点配列から、レール上の座標を計算する(GetPositionOnRail・全レール描画で共用)
-	Vector3 ComputePositionOnRail(const std::vector<ControlPoint>& controlPoints,float t) const;
+	Engine::Vector3 ComputePositionOnRail(const std::vector<ControlPoint>& controlPoints,float t) const;
 	// 指定ワールド座標に最も近いレール上の進行度tを計算する(粗いサンプリング+三分探索で絞り込み)
-	float ComputeNearestTOnRail(const std::vector<ControlPoint>& controlPoints,const Vector3& worldPos) const;
+	float ComputeNearestTOnRail(const std::vector<ControlPoint>& controlPoints,const Engine::Vector3& worldPos) const;
 	// 進行度tから、Catmull-Romの区間番号と区間内の進行度を求める(制御点4つ以上が前提)
 	// 位置・ロール・速度で同じ区間分けを使い、制御点に設定した値がその制御点の位置で効くようにする
 	void ComputeCurveSegment(size_t pointCount,float t,size_t& outSegment,float& outLocalT) const;
@@ -405,11 +407,11 @@ private:
 	};
 	SpiralSettings spiral_;
 	bool isDragging_ = false;                        // ドラッグ中かどうか
-	Vector3 dragPlaneNormal_ = {0.0f, 1.0f, 0.0f};   // ドラッグ面の法線
-	Vector3 dragPlanePoint_ = {0.0f, 0.0f, 0.0f};    // ドラッグ面が通る点(掴んだ瞬間の制御点の座標)
-	Vector3 dragOffset_ = {0.0f, 0.0f, 0.0f};        // 掴んだ位置と制御点の座標とのずれ(掴んだ瞬間に跳ばないようにする)
+	Engine::Vector3 dragPlaneNormal_ = {0.0f, 1.0f, 0.0f};   // ドラッグ面の法線
+	Engine::Vector3 dragPlanePoint_ = {0.0f, 0.0f, 0.0f};    // ドラッグ面が通る点(掴んだ瞬間の制御点の座標)
+	Engine::Vector3 dragOffset_ = {0.0f, 0.0f, 0.0f};        // 掴んだ位置と制御点の座標とのずれ(掴んだ瞬間に跳ばないようにする)
 
-	Obj3dCommon* objCommon_ = nullptr; // 3Dオブジェクト共通設定へのポインタ
+	Engine::Obj3dCommon* objCommon_ = nullptr; // 3Dオブジェクト共通設定へのポインタ
 
 	// ステージを選び直していないことを表す値
 	static constexpr int kNoStageRequest = -1;

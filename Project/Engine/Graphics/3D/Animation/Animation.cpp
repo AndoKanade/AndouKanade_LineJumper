@@ -8,6 +8,8 @@
 #include <assimp/postprocess.h>
 #include <cassert>
 
+namespace Engine{
+
 // アニメーション制御 (AnimationController)
 
 void AnimationController::Initialize(){
@@ -211,7 +213,7 @@ Animation LoadAnimationFile(const std::string& directoryPath,const std::string& 
 			KeyframeVector3 keyframe;
 			keyframe.time = static_cast<float>(key.mTime / ticksPerSecond);
 
-			// スケールは反転させなくてOK
+			// スケールは座標系の違いに影響されないため、符号を反転せずに使う
 			Vector3 value = {key.mValue.x, key.mValue.y, key.mValue.z};
 
 			keyframe.value = value;
@@ -220,3 +222,5 @@ Animation LoadAnimationFile(const std::string& directoryPath,const std::string& 
 	}
 	return animation;
 }
+
+} // namespace Engine

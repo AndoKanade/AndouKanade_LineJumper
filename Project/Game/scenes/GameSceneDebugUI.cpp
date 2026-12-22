@@ -5,7 +5,7 @@
 #include "ModelManager.h"
 #include "SceneManager.h"
 #include "Input.h"
-#include "Obj3dCommon.h"
+#include "Obj3DCommon.h"
 #include "Application.h"
 #include "GlobalVariables.h"
 #include "EditorWidgets.h"
@@ -37,6 +37,7 @@
 // GameSceneのうち、ImGuiのデバッグ用の画面(状態確認のウィンドウ・各エディターのパネル・下段の選択パネル・調整用のパネル)をまとめたファイル
 // USE_IMGUIが無い構成(Release)では、関数は1つも入らない
 
+using namespace Engine;
 using namespace GameSceneInternal;
 
 #ifdef USE_IMGUI

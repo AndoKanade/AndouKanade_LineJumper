@@ -1,15 +1,17 @@
-#include "Obj3dCommon.h"
+#include "Obj3DCommon.h"
 #include "Logger.h"
 #include <cassert>
 #include <ModelManager.h>
 
+namespace Engine{
+
 using namespace Microsoft::WRL;
 
 // 初期化処理
-void Obj3dCommon::Initialize(DXCommon* dxcommon){
+void Obj3dCommon::Initialize(DXCommon* dxCommon){
 	// DXCommonの存在確認
-	assert(dxcommon);
-	dxCommon_ = dxcommon;
+	assert(dxCommon);
+	dxCommon_ = dxCommon;
 
 	// パイプラインステートの生成
 	CreateGraphicsPipelineState();
@@ -442,3 +444,5 @@ void Obj3dCommon::CreateUAV(ID3D12Device* device,ID3D12Resource* resource,UINT n
 
 	device->CreateUnorderedAccessView(resource,nullptr,&uavDesc,handle);
 }
+
+} // namespace Engine

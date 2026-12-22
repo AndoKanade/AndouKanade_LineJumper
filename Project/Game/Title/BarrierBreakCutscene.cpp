@@ -4,6 +4,8 @@
 #include "objects/StartPlatform.h"
 #include <algorithm>
 
+using namespace Engine;
+
 // 初期化処理
 void BarrierBreakCutscene::Initialize(const std::string& paramGroup){
 	paramGroup_ = paramGroup;

@@ -8,12 +8,14 @@
 #include <vector>
 
 // 前方宣言
-class Camera;
-class Input;
-class Obj3dCommon;
-class SpriteCommon;
-class Skybox;
-class SkyboxCommon;
+namespace Engine{
+	class Camera;
+	class Input;
+	class Obj3dCommon;
+	class SpriteCommon;
+	class Skybox;
+	class SkyboxCommon;
+}
 class RailEditor;
 class StartSequence;
 class Ground;
@@ -65,7 +67,7 @@ public:
 	~GameScene() override;
 
 	// シーンの初期化
-	void Initialize(Obj3dCommon* object3dCommon,Input* input,SpriteCommon* spriteCommon) override;
+	void Initialize(Engine::Obj3dCommon* object3dCommon,Engine::Input* input,Engine::SpriteCommon* spriteCommon) override;
 	// シーンの終了処理
 	void Finalize() override;
 	// シーンの更新処理
@@ -122,26 +124,26 @@ private:
 	/// 歩いて乗り込んだときと、出発の演出がレールへ乗せ終えたときで共通して使う
 	/// </summary>
 	/// <param name="boardedPos">乗り込んだ位置</param>
-	void PlayBoardedEffects(const Vector3& boardedPos);
+	void PlayBoardedEffects(const Engine::Vector3& boardedPos);
 
 	/// <summary>
 	/// 最後のステージ以外のゴールの的を壊して大ジャンプでスタート台へ戻ってきたときに、ステージを始め直し、着地の演出を出す
 	/// 的・敵・レールを初期状態に戻し、タイトルを飛ばしてスタート台の上を動ける段階(次のステージのゲートを選べる)から始める
 	/// </summary>
 	/// <param name="landedPos">着地した位置</param>
-	void RestartFromReturnJump(const Vector3& landedPos);
+	void RestartFromReturnJump(const Engine::Vector3& landedPos);
 
 	/// <summary>
 	/// 大ジャンプでスタート台に着地した瞬間の演出(足元の輪・インクの跡・しぶき、画面の揺れ、放射ブラー)
 	/// </summary>
 	/// <param name="landedPos">着地した位置</param>
-	void PlayReturnLandEffects(const Vector3& landedPos);
+	void PlayReturnLandEffects(const Engine::Vector3& landedPos);
 
 	/// <summary>
 	/// 最後のステージのゴールの的を壊し、大ジャンプでスタート台に着地したときに、着地の演出を出してクリア画面へ移るのを待ち始める
 	/// </summary>
 	/// <param name="landedPos">着地した位置</param>
-	void StartStageClear(const Vector3& landedPos);
+	void StartStageClear(const Engine::Vector3& landedPos);
 	// ボスを倒した瞬間に、倒した演出を出してクリア画面へ移るのを待ち始める
 	void StartBossDefeat();
 	// ボスを倒してから体が消えるまでの演出(体を震わせて小さな破片を続けて出し、最後に大きく弾けさせて「STAGE CLEAR!」を出す)を進める
@@ -170,6 +172,82 @@ private:
 	// プレイ中のゲーム処理(レール進行・カメラ・プレイヤー・敵・弾・的・勝敗判定)
 	void UpdateGameplay();
 
+	// --- UpdateGameplay() から順番に呼ぶ、1フレームのゲーム処理の各段階 ---
+
+	// UpdateGameplay() の1フレームの間だけ、各段階の間で受け渡す値(求めた段階が書き込み、後の段階が読む)
+	struct GameplayFrame{
+		bool isPlayMode = false;         // Playモードか
+		bool isGameplayActive = false;   // レール進行・射撃・勝敗判定を動かす、プレイ中か
+		bool isPlayerMovable = false;    // 開始演出のうち、スタート台の上を自由に動ける段階か
+		float worldDeltaTime = 0.0f;     // ゆっくりにする演出を掛けた、ゲームの中で進める時間(秒)
+		float enemyDeltaTime = 0.0f;     // 雑魚敵・中ボス・ボスを進める時間(秒)
+		bool isRidingRail = false;       // レールを進んでいる間か
+		bool isOnBossLoop = false;       // ボスの周りを回るループするレールに乗っているか
+		bool hasEnemyPower = false;      // 敵に枠の力が付いているか
+		bool hasFiredMainShot = false;   // このフレームでメインの弾を撃ったか
+		bool hasFiredHomingShot = false; // このフレームでサブウェポンを撃ったか
+		bool hasBrokenGoal = false;      // このフレームでゴールの的・中ボスを倒したか
+		bool hasDefeatedBoss = false;    // このフレームでボスを倒したか
+		bool isKeyTargetNear = false;    // レールを進んでいる間に、生きている鍵の的が近くにあるか
+	};
+
+	// Playの開始・終了を見つけて切り替え、確認用のRキーを受け付ける
+	void UpdatePlayModeChange(bool isPlayMode);
+	// Playに入った瞬間に、ゲームを初期状態から始める(コンティニューのときは最後に通ったチェックポイントから始める)
+	void EnterPlayMode();
+	// PlayからEditモードへ戻った瞬間に、進めていた演出・出ていた物を止めて、Play前の編集の状態に戻す
+	void LeavePlayMode();
+	// Play中に、タイトルから最初からやり直す(確認用のRキー)
+	void RestartFromTitle();
+	// 開始演出を進め、出発ゲートを開け始めたらステージの切り替えと出発の演出の準備をする
+	void UpdateStartSequence();
+	// 演出でゲームをゆっくりにする割合をまとめ、ゲームの中で進める時間(秒)を求める
+	float UpdateWorldDeltaTime(bool isGameplayActive);
+	// レールの進行と、通ったところの塗り・チェックポイント・枠・ボスの輪に乗ったときの処理
+	void UpdateRailRiding(GameplayFrame& frame);
+	// 照準とプレイ用カメラの更新
+	void UpdatePlayCamera(const GameplayFrame& frame);
+	// 復活の演出を進め、プレイヤーを今の位置と照準の向きに合わせる
+	void UpdatePlayerPose(const GameplayFrame& frame);
+	// 出発・スタート台へ戻る大ジャンプ・通路の壁を壊す演出と、クリア画面へ移るまでの待ち時間を進める
+	void UpdateCutscenes(bool isPlayMode);
+	// 演出が画を決めている間は、その画でカメラを上書きし、最後に画面の揺れを足す
+	void ApplyDirectedCamera(bool isPlayMode);
+	// 雑魚敵の更新
+	void UpdateEnemies(GameplayFrame& frame);
+	// 敵弾とプレイヤーの当たり判定と、無敵時間・体力の回復
+	void UpdatePlayerDamage();
+	// プレイヤーの移動(ジャンプ+WASD移動)と、落ちたとき・レールへ乗り込んだときの処理
+	void UpdatePlayerMovement(const GameplayFrame& frame);
+	// メインの弾・サブウェポンの発射と、インクタンク・飛んでいる弾の更新
+	void UpdateShooting(GameplayFrame& frame);
+	// メインの弾の発射処理
+	void UpdateMainShot(GameplayFrame& frame);
+	// サブウェポン(Q)の発射処理
+	void UpdateHomingShot(GameplayFrame& frame);
+	// 戦いの途中で出す枠の更新と、選んだ枠・敵に付いた枠の演出
+	void UpdateFrameChoice(const GameplayFrame& frame);
+	// 連鎖数・的・サブウェポンの弾の更新と、壊れた的の演出
+	void UpdateTargets(const GameplayFrame& frame);
+	// ゴールの的・中ボスの更新と、倒したときのクリアの処理
+	void UpdateGoalAndMidBoss(GameplayFrame& frame);
+	// 最後のステージのボスの更新と、形態が変わったとき・倒したときの処理
+	void UpdateBoss(GameplayFrame& frame);
+	// 鍵の的を壊して出たレールの反映と、レールが出たことを見せる演出
+	void UpdateUnlockedRails();
+	// 雑魚敵への被弾判定と、弾が当たったことを伝える演出
+	void UpdateHitResults(const GameplayFrame& frame);
+	// 狙えているものが弾の届く距離にあるかを調べ、レティクルの色に反映する
+	void UpdateReticleAim();
+	// インクの演出・スピード線・体力の表現・インクのゲージの更新
+	void UpdateEffects(const GameplayFrame& frame);
+	// 残機・体力ゲージなどの画面の表示と、鍵の的の目印の更新
+	void UpdateHud(GameplayFrame& frame);
+	// 枠の遊び方の案内と、操作の案内の更新
+	void UpdateTutorial(const GameplayFrame& frame);
+	// 鍵の的を壊して出たレールへの、飛び移り方の案内の更新
+	void UpdateRailSwitchPrompt(const GameplayFrame& frame);
+
 	/// <summary>
 	/// レティクルの線(カメラの前方へ伸ばした線)の上で狙えている的・敵・ゴールの的・ボス・中ボスのうち、一番手前のものの奥行きを求める
 	/// 弾を撃つ点の奥行きと、レティクルの中心を赤くするかの判定で、同じ求め方を使う
@@ -179,7 +257,7 @@ private:
 	/// <param name="minDistance">探すものの、カメラの前方に沿った距離の下限(これより手前のものは無視する)</param>
 	/// <param name="outDistance">一番手前のものの、カメラの前方に沿った距離(ボス・中ボスは体の手前の面まで)</param>
 	/// <returns>どれかを狙えているときtrue</returns>
-	bool FindNearestAimedDistance(const Vector3& cameraPos,const Vector3& cameraForward,float minDistance,float& outDistance) const;
+	bool FindNearestAimedDistance(const Engine::Vector3& cameraPos,const Engine::Vector3& cameraForward,float minDistance,float& outDistance) const;
 
 	/// <summary>
 	/// 最初に飛び移り方の案内を出したときだけ、ゲームをゆっくりにする(前のフレームで案内を出した側から決める)
@@ -198,17 +276,17 @@ private:
 	// 操作するエディターの選択パネル(Undo/Redo・まとめて保存・未保存の一覧も含む)を表示する
 	void ShowEditorSelector();
 	// デバッグ用のメインウィンドウの中身(開始設定・演出の切り替えとプレビュー・カメラ・ライティング)を表示する
-	void ShowDebugPanelContents(Camera* activeCamera);
+	void ShowDebugPanelContents(Engine::Camera* activeCamera);
 #endif
 
 	// 外部から受け取るポインタ
-	Obj3dCommon* object3dCommon_ = nullptr;
-	Input* input_ = nullptr;
-	SpriteCommon* spriteCommon_ = nullptr;
+	Engine::Obj3dCommon* object3dCommon_ = nullptr;
+	Engine::Input* input_ = nullptr;
+	Engine::SpriteCommon* spriteCommon_ = nullptr;
 
 	// スカイボックス
-	std::unique_ptr<SkyboxCommon> skyboxCommon_;
-	std::unique_ptr<Skybox> skybox_;
+	std::unique_ptr<Engine::SkyboxCommon> skyboxCommon_;
+	std::unique_ptr<Engine::Skybox> skybox_;
 
 	// レールエディター
 	std::unique_ptr<RailEditor> railEditor_;

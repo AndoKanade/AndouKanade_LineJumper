@@ -1,11 +1,13 @@
 #include "EnemyBulletPool.h"
 #include "Obj3D.h"
-#include "Obj3dCommon.h"
+#include "Obj3DCommon.h"
 #include "ModelManager.h"
 #include "CameraManager.h"
 #include "Camera.h"
 #include "InkEffectManager.h"
 #include <string>
+
+using namespace Engine;
 
 namespace{
 	// 敵弾の表示に使用するモデル(凹凸の無いなめらかな球。tools/generate_smooth_sphere.ps1 で生成)
@@ -67,7 +69,7 @@ void EnemyBulletPool::Update(const Vector3& playerPosition,float deltaTime){
 				Vector3 currentDirection = Normalize(bullet.velocity);
 				Vector3 targetDirection = Normalize(toPlayer);
 
-				// 1フレームで補正する割合(上限を超えると一気に向き切り替わってしまうため制限する)
+				// 1フレームで補正する割合(上限を超えると一気に向きが切り替わってしまうため制限する)
 				float turnRatio = settings_.homingTurnRate * deltaTime;
 				if(turnRatio > kMaxHomingTurnRatio){
 					turnRatio = kMaxHomingTurnRatio;

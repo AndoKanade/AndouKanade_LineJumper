@@ -3,6 +3,8 @@
 #include "Logger.h"
 #include <cassert>
 
+namespace Engine{
+
 using namespace Microsoft::WRL;
 
 namespace{
@@ -146,3 +148,5 @@ PaintCanvas* PaintManager::GetCanvas(const std::string& name,uint32_t size){
 	canvases_.emplace(name,std::move(canvas));
 	return result;
 }
+
+} // namespace Engine

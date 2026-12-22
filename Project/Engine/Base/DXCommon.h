@@ -10,6 +10,8 @@
 #include <string>
 #include <cstdint>
 
+namespace Engine{
+
 // DirectX 12関連のライブラリリンク
 #pragma comment(lib, "d3d12.lib")
 #pragma comment(lib, "dxgi.lib")
@@ -83,7 +85,7 @@ public:
 	void CreateDepthBuffer();
 	void CreateDescriptorHeaps();
 	void InitRenderTargetView();
-	void InitDepthStancilView();
+	void InitDepthStencilView();
 	void InitDepthShaderResourceView();
 	void InitFence();
 	void InitViewportRect();
@@ -100,7 +102,7 @@ public:
 #pragma region ユーティリティ関数
 public:
 	// ディスクリプタヒープの作成
-	ComPtr<ID3D12DescriptorHeap> CreateDiscriptorHeap(
+	ComPtr<ID3D12DescriptorHeap> CreateDescriptorHeap(
 		D3D12_DESCRIPTOR_HEAP_TYPE heapType,
 		UINT numDescriptors,
 		bool shaderVisible
@@ -155,7 +157,7 @@ private:
 	}
 
 	// GPUディスクリプタハンドルの取得
-	static D3D12_GPU_DESCRIPTOR_HANDLE GetGPUDscriptorHandle(
+	static D3D12_GPU_DESCRIPTOR_HANDLE GetGPUDescriptorHandle(
 		const ComPtr<ID3D12DescriptorHeap>& descriptorHeap,
 		uint32_t descriptorSize,
 		uint32_t index){
@@ -164,3 +166,5 @@ private:
 		return handleGPU;
 	}
 };
+
+} // namespace Engine

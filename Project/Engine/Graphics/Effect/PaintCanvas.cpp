@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <cassert>
 
+namespace Engine{
+
 namespace{
 	// 塗りテクスチャの形式(色と、輪郭で 0.5 になる値を 0〜1 で持つ)
 	constexpr DXGI_FORMAT kCanvasFormat = DXGI_FORMAT_R8G8B8A8_UNORM;
@@ -148,3 +150,5 @@ void PaintCanvas::Transition(D3D12_RESOURCE_STATES before,D3D12_RESOURCE_STATES 
 	barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
 	dxCommon_->GetCommandList()->ResourceBarrier(1,&barrier);
 }
+
+} // namespace Engine

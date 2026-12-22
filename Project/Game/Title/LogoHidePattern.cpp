@@ -2,6 +2,8 @@
 #include "Easing.h"
 #include <algorithm>
 
+using namespace Engine;
+
 namespace{
 	// ---------- 共通 ----------
 

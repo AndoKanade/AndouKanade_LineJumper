@@ -20,7 +20,7 @@ Texture2D<float32_t4> gTexture : register(t0); // 元画像
 Texture2D<float32_t> gDepthTexture : register(t1); // 深度テクスチャ
 
 SamplerState gSampler : register(s0); // Linearサンプラー
-SamplerState gSamplerPoint : register(s1); // Pointサンプラー (追加)
+SamplerState gSamplerPoint : register(s1); // Pointサンプラー
 
 
 // --- 輝度変換関数 ---

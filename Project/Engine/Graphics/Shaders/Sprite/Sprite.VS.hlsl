@@ -25,7 +25,7 @@ VertexShaderOutput main(VertexShaderInput input)
     // UV座標を渡す
     output.texcoord = input.texcoord;
     
-    // ★ normalの計算は削除しました（hlsliから消したため）
+    // ライティングを行わないため、法線はピクセルシェーダーへ渡さない
     
     return output;
 }

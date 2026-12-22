@@ -4,8 +4,10 @@
 #include <memory>
 
 // 前方宣言
-class Sprite;
-class SpriteCommon;
+namespace Engine{
+	class Sprite;
+	class SpriteCommon;
+}
 
 /// <summary>
 /// 場面ごとに画面の上に1つずつ出す操作の案内(チュートリアル)
@@ -20,7 +22,7 @@ public:
 	struct Situation{
 		bool isOnPlatform = false;       // スタート台の上を動ける段階か
 		bool isRiding = false;           // レールを進んでプレイしている最中か
-		Vector3 playerPosition = {0.0f, 0.0f, 0.0f}; // プレイヤーの座標
+		Engine::Vector3 playerPosition = {0.0f, 0.0f, 0.0f}; // プレイヤーの座標
 		bool hasFired = false;           // このフレームで弾を撃ったか
 		bool hasOpenedGate = false;      // このフレームで出発ゲートを開け始めたか
 		bool hasDestroyedTarget = false; // このフレームで的を壊したか
@@ -35,7 +37,7 @@ public:
 	~TutorialHints();
 
 	// テクスチャの読み込みとスプライトの生成
-	void Initialize(SpriteCommon* spriteCommon);
+	void Initialize(Engine::SpriteCommon* spriteCommon);
 	// 最初の案内から出し直す(タイトルから始め直すときに呼ぶ)
 	void Reset();
 
@@ -69,16 +71,16 @@ private:
 	// 指定した段階へ進める(出していた案内は薄くして消す)
 	void AdvanceTo(Step step);
 
-	SpriteCommon* spriteCommon_ = nullptr;
+	Engine::SpriteCommon* spriteCommon_ = nullptr;
 	// 案内ごとのスプライト(並びは Step と同じ)
-	std::array<std::unique_ptr<Sprite>,kHintCount> sprites_;
+	std::array<std::unique_ptr<Engine::Sprite>,kHintCount> sprites_;
 
 	// 今の段階
 	Step step_ = Step::Move;
 	// 今の段階の案内を出し始めてからの経過時間(秒。出す場面にいる間だけ進める)
 	float shownTimer_ = 0.0f;
 	// 移動の案内を出し始めたときのプレイヤーの座標(どれだけ歩いたかを測る)
-	Vector3 moveStartPosition_ = {0.0f, 0.0f, 0.0f};
+	Engine::Vector3 moveStartPosition_ = {0.0f, 0.0f, 0.0f};
 	// 移動の案内を出し始めたか(出し始めた瞬間の座標を覚える)
 	bool hasMoveStarted_ = false;
 	// 試し撃ちの案内を出している間に撃った回数(試し撃ちの案内を消すのに使う)
@@ -112,10 +114,10 @@ private:
 	static constexpr float kDropDistance = 24.0f;
 	static constexpr float kDropDuration = 0.3f;
 	// 画像の大きさ(ピクセル)。生成した画像(1200 × 120)を縮めて表示する
-	static constexpr Vector2 kSize = {720.0f, 72.0f};
+	static constexpr Engine::Vector2 kSize = {720.0f, 72.0f};
 	// 画面上の位置(画面の幅・高さに対する割合)
 	static constexpr float kCenterXRate = 0.5f;
 	static constexpr float kHeightRate = 0.13f;
 	// 画像の中心を基準点にする
-	static constexpr Vector2 kCenterAnchor = {0.5f, 0.5f};
+	static constexpr Engine::Vector2 kCenterAnchor = {0.5f, 0.5f};
 };

@@ -11,6 +11,8 @@
 #include <cmath>
 #include <string>
 
+using namespace Engine;
+
 namespace{
 	// tools/generate_quit_confirm_assets.py で生成した画像
 	const std::string kPanelTexture = "resource/UI/quitConfirm/panel.png";

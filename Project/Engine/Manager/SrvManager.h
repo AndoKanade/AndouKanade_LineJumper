@@ -3,6 +3,8 @@
 #include <wrl.h>
 #include <d3d12.h>
 
+namespace Engine{
+
 // 前方宣言
 class DXCommon;
 
@@ -78,3 +80,5 @@ private: // --- メンバ変数 ---
 	// 次に使用するインデックス
 	uint32_t useIndex = 0;
 };
+
+} // namespace Engine

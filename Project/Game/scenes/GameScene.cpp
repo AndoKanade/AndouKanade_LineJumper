@@ -5,12 +5,13 @@
 #include "Skybox.h"
 #include "SkyboxCommon.h"
 #include "Input.h"
-#include "Obj3dCommon.h"
+#include "Obj3DCommon.h"
 #include "SpriteCommon.h"
 #include "WinAPI.h"
 #include "Application.h"
 #include "GlobalVariables.h"
 #include "EditorContext.h"
+#include "systems/GameContext.h"
 
 // レールエディター
 #include "Editor/RailEditor.h"
@@ -37,7 +38,6 @@
 #include "objects/EnemyManager.h"
 #include "objects/InkEffectManager.h"
 #include "objects/ComboCounter.h"
-#include "objects/StageInfo.h"
 #include "objects/FrameChoice.h"
 // カメラ
 #include "Camera/RailCamera.h"
@@ -67,6 +67,7 @@
 // プレイ中のゲーム処理はGameSceneGameplay.cpp、始め直し・チェックポイント・ステージの切り替え・クリアの流れはGameSceneFlow.cpp、
 // ImGuiのデバッグ用の画面はGameSceneDebugUI.cppにある
 
+using namespace Engine;
 using namespace GameSceneInternal;
 
 namespace{
@@ -118,7 +119,7 @@ void GameScene::Initialize(Obj3dCommon* object3dCommon,Input* input,SpriteCommon
 
 	// レールエディターの生成と初期化
 	railEditor_ = std::make_unique<RailEditor>();
-	railEditor_->Initialize(object3dCommon_);
+	railEditor_->Initialize(object3dCommon_,gameContext_->stageProgress.currentStageIndex);
 
 	// 着地できる範囲の可視化に、着地判定で使っている許容距離をそのまま渡す
 	railEditor_->SetLandingRangeRadius(Player::kOnRailHorizontalThreshold);
@@ -129,7 +130,7 @@ void GameScene::Initialize(Obj3dCommon* object3dCommon,Input* input,SpriteCommon
 
 	// スタート台の生成(ワールドに固定した位置に置き、各ステージのレールの始点は台の辺に合わせて作る)
 	startPlatform_ = std::make_unique<StartPlatform>();
-	startPlatform_->Initialize(object3dCommon_);
+	startPlatform_->Initialize(object3dCommon_,&gameContext_->stageProgress);
 
 	// 調整項目(GlobalVariables)のグループを作成する
 	// 各クラスがこのグループに自分の調整項目を登録する
@@ -179,7 +180,7 @@ void GameScene::Initialize(Obj3dCommon* object3dCommon,Input* input,SpriteCommon
 
 	// 的の生成(保存済みの配置が無い初回起動時はレール沿いに自動配置する)
 	targetManager_ = std::make_unique<TargetManager>();
-	targetManager_->Initialize(object3dCommon_,kGameSceneGroup);
+	targetManager_->Initialize(object3dCommon_,kGameSceneGroup,gameContext_->stageProgress.currentStageIndex);
 
 	// ゴールの的の生成(ゴールのレールに乗るまでは出さない)
 	goalTarget_ = std::make_unique<GoalTarget>();
@@ -195,7 +196,7 @@ void GameScene::Initialize(Obj3dCommon* object3dCommon,Input* input,SpriteCommon
 
 	// 雑魚敵の生成(保存済みの配置が無い初回起動時はレールの中間地点に自動配置する)
 	enemyManager_ = std::make_unique<EnemyManager>();
-	enemyManager_->Initialize(object3dCommon_);
+	enemyManager_->Initialize(object3dCommon_,gameContext_->stageProgress.currentStageIndex);
 
 	// 画面中央固定のレティクルを生成
 	reticle_ = std::make_unique<Reticle>();
@@ -318,7 +319,7 @@ void GameScene::Finalize(){
 // シーンの更新処理
 void GameScene::Update(){
 	// プレイ会用の設定かを、調整項目の今の値に合わせる(ゲートを開けられるか・クリアの後の流れに使う)
-	StageInfo::isPlaySessionMode = GlobalVariables::GetInstance()->GetBoolValue(kGameSceneGroup,kPlaySessionModeKey);
+	gameContext_->stageProgress.isPlaySessionMode = GlobalVariables::GetInstance()->GetBoolValue(kGameSceneGroup,kPlaySessionModeKey);
 
 	// 操作説明の開閉(H キー)
 	// Editモードでは ImGui の文字入力で H を打っても開かないよう、Play中だけ開けるようにする

@@ -7,8 +7,10 @@
 #include <memory>
 
 // 前方宣言
-class Obj3D;
-class Obj3dCommon;
+namespace Engine{
+	class Obj3D;
+	class Obj3dCommon;
+}
 class RailEditor;
 class PlayerBulletManager;
 class InkEffectManager;
@@ -29,7 +31,7 @@ public:
 	/// 初期化処理(モデルと弾の生成、調整項目のGlobalVariablesへの登録)
 	/// </summary>
 	/// <param name="objCommon">3Dオブジェクト共通設定</param>
-	void Initialize(Obj3dCommon* objCommon);
+	void Initialize(Engine::Obj3dCommon* objCommon);
 
 	// 弾が当たったときの火花・予備動作の光の粒・撃った弾の軌跡を出す演出を設定する(設定しなければ出さない)
 	void SetInkEffect(InkEffectManager* inkEffect){
@@ -51,7 +53,7 @@ public:
 	/// <param name="bullets">当たり判定を行うプレイヤーの弾</param>
 	/// <param name="canBeHit">弾が当たるか(プレイ可能な間だけ true)</param>
 	/// <param name="deltaTime">経過時間(秒)。0を渡すと揺れ・弾・攻撃を止める</param>
-	void Update(bool isMidBossStage,const RailEditor* railEditor,float playerRailT,bool isOnGoalRail,const Vector3& playerPosition,PlayerBulletManager& bullets,bool canBeHit,float deltaTime);
+	void Update(bool isMidBossStage,const RailEditor* railEditor,float playerRailT,bool isOnGoalRail,const Engine::Vector3& playerPosition,PlayerBulletManager& bullets,bool canBeHit,float deltaTime);
 
 	/// <summary>
 	/// レティクルの方向が当たり判定の球を通っているかを調べる
@@ -62,14 +64,14 @@ public:
 	/// <param name="minDistance">カメラの前方ベクトルに沿った距離の下限(これより手前にあるときは狙えていないものとする)</param>
 	/// <param name="outDistance">カメラから中ボスの手前の面までの、前方ベクトルに沿った距離</param>
 	/// <returns>狙えているときtrue</returns>
-	bool FindAimed(const Vector3& cameraPosition,const Vector3& cameraForward,float minDistance,float& outDistance) const;
+	bool FindAimed(const Engine::Vector3& cameraPosition,const Engine::Vector3& cameraForward,float minDistance,float& outDistance) const;
 
 	/// <summary>
 	/// 中ボスの弾とプレイヤーの当たり判定(当たった弾は消える)
 	/// </summary>
 	/// <param name="playerSphere">プレイヤーのワールド座標系の境界球</param>
 	/// <returns>命中した弾のダメージ(同時に複数当たったときは一番大きいもの。当たっていなければ 0)</returns>
-	float CheckHitToPlayer(const Model::BoundingSphere& playerSphere);
+	float CheckHitToPlayer(const Engine::Model::BoundingSphere& playerSphere);
 
 	// 中ボスのいるステージで、現れていて、まだ消えていないときに本体を描画し、撃った弾を描画する
 	void Draw();
@@ -81,7 +83,7 @@ public:
 	// 体力が0になって倒されたかどうか
 	bool IsDefeated() const{ return isDefeated_; }
 	// 現在の座標(体の中心)を取得(倒したときの破片・枠の力が付いたときの演出の発生位置に使う)
-	const Vector3& GetPosition() const{ return position_; }
+	const Engine::Vector3& GetPosition() const{ return position_; }
 	// 現在の体力と、体力の最大値を取得(体力の表示に使う)
 	int GetHp() const{ return hp_; }
 	int GetMaxHp() const{ return maxHp_; }
@@ -102,29 +104,29 @@ private:
 	/// <param name="playerRailT">プレイヤーのレールの進行度</param>
 	/// <param name="outForward">求めた位置での進行方向</param>
 	/// <returns>レールの上の、先を飛ぶ距離だけ先の位置(高さ・揺れを足す前)</returns>
-	Vector3 ComputeAheadPosition(const RailEditor* railEditor,float playerRailT,Vector3& outForward) const;
+	Engine::Vector3 ComputeAheadPosition(const RailEditor* railEditor,float playerRailT,Engine::Vector3& outForward) const;
 	// 撃った弾を消して、攻撃を最初の待ち時間からやり直す
 	void ResetAttack();
 	// 当たり判定に使う、体の球をワールド座標系に置いた球を取得
-	Model::BoundingSphere GetHitSphere() const;
+	Engine::Model::BoundingSphere GetHitSphere() const;
 	// プレイヤーの水平方向の速さを、前のフレームからの移動量で求める(先読みに使う)
-	void UpdatePlayerVelocity(const Vector3& playerPosition,float deltaTime);
+	void UpdatePlayerVelocity(const Engine::Vector3& playerPosition,float deltaTime);
 	// 攻撃の待ち時間を進め、時間が来たら今の種類の攻撃を撃つ
-	void UpdateAttack(const Vector3& playerPosition,bool canAttack,float deltaTime);
+	void UpdateAttack(const Engine::Vector3& playerPosition,bool canAttack,float deltaTime);
 	// 速さbulletSpeedの弾が届くころにプレイヤーがいる位置(先読みした狙う点)を求める
-	Vector3 ComputeLeadTarget(const Vector3& playerPosition,float bulletSpeed) const;
+	Engine::Vector3 ComputeLeadTarget(const Engine::Vector3& playerPosition,float bulletSpeed) const;
 	// 体の表面から、狙う点へ向かう向きを左右にyawOffset(ラジアン)だけずらして、ダメージdamageの弾を1発撃つ
-	void FireToward(const Vector3& target,float yawOffset,float speed,bool isHoming,float damage);
+	void FireToward(const Engine::Vector3& target,float yawOffset,float speed,bool isHoming,float damage);
 
 	// 描画用の3Dオブジェクト
-	std::unique_ptr<Obj3D> obj_;
+	std::unique_ptr<Engine::Obj3D> obj_;
 	// 弾が当たったときの火花を出す演出(GameScene が持つものを借りる)
 	InkEffectManager* inkEffect_ = nullptr;
 	// 使い回す弾(移動・追尾・寿命・当たり判定・描画を任せる。雑魚敵・ボスと共用のクラス)
 	EnemyBulletPool bulletPool_;
 
 	// 現在の座標(体の中心)
-	Vector3 position_ = {0.0f, 0.0f, 0.0f};
+	Engine::Vector3 position_ = {0.0f, 0.0f, 0.0f};
 	// 表示スケール(Update()で調整項目から読む。当たり判定の球にも使う)
 	float scale_ = kDefaultScale;
 	// 体力の最大値(Reset()で調整項目から読み直す)と、現在の体力
@@ -146,8 +148,8 @@ private:
 	// 連射の途中で、まだ撃っていない残りの弾数(0なら連射の途中ではない)
 	int burstShotsLeft_ = 0;
 	// 前のフレームのプレイヤーの座標と、そこから求めた水平方向の速さ(1秒あたりの移動量)
-	Vector3 previousPlayerPosition_ = {0.0f, 0.0f, 0.0f};
-	Vector3 playerVelocity_ = {0.0f, 0.0f, 0.0f};
+	Engine::Vector3 previousPlayerPosition_ = {0.0f, 0.0f, 0.0f};
+	Engine::Vector3 playerVelocity_ = {0.0f, 0.0f, 0.0f};
 	// 前のフレームのプレイヤーの座標を覚えているか(覚える前は速さを求められない)
 	bool hasPreviousPlayerPosition_ = false;
 	// 弾を撃つ前の予備動作の進み具合(0: していない 〜 1: 撃つ直前。体をふくらませて白く光らせるのに使う)
@@ -204,13 +206,13 @@ private:
 
 	// 予備動作で、撃つ直前に体をふくらませる量(表示スケールに対する割合)と、体の色を寄せる先の色・寄せる割合の上限
 	static constexpr float kTelegraphScaleRate = 0.18f;
-	static constexpr Vector4 kTelegraphColor = {1.0f, 1.0f, 1.0f, 1.0f};
+	static constexpr Engine::Vector4 kTelegraphColor = {1.0f, 1.0f, 1.0f, 1.0f};
 	static constexpr float kTelegraphColorRate = 0.8f;
 	// 予備動作の間に、周りから体へ吸い込まれる光の粒を出す間隔(秒)
 	static constexpr float kChargeEmitInterval = 0.03f;
 	// 体力が満タンのときと、残りわずかのときの色(最後のステージのボスの黄色・紫と見分けられるよう緑にする。残りわずかの色はボスと同じ赤)
-	static constexpr Vector4 kFullHpColor = {0.35f, 0.95f, 0.55f, 1.0f};
-	static constexpr Vector4 kLowHpColor = {1.0f, 0.2f, 0.25f, 1.0f};
+	static constexpr Engine::Vector4 kFullHpColor = {0.35f, 0.95f, 0.55f, 1.0f};
+	static constexpr Engine::Vector4 kLowHpColor = {1.0f, 0.2f, 0.25f, 1.0f};
 
 	// モデルの体の球の半径(tools/generate_boss_assets.py の BODY_RADIUS と合わせる。当たり判定に使う)
 	static constexpr float kModelBodyRadius = 1.0f;
@@ -221,7 +223,7 @@ private:
 	// プレイヤーと中ボスが重なっているとみなす距離(向きが定まらないため正面を向け直さない・弾を撃たない)
 	static constexpr float kMinFaceDistance = 0.001f;
 	// 上方向(揺れ・高さの基準と、当たったときのしぶきを跳ねさせる向きが定まらないときに使う)
-	static constexpr Vector3 kWorldUp = {0.0f, 1.0f, 0.0f};
+	static constexpr Engine::Vector3 kWorldUp = {0.0f, 1.0f, 0.0f};
 
 	// 攻撃を切り替える順番の要素数と、その順番(末尾まで来たら先頭へ戻る)
 	static constexpr size_t kAttackOrderCount = 3;
@@ -237,7 +239,7 @@ private:
 	// 弾が消滅するまでの生存時間(秒)
 	static constexpr float kBulletLifeTime = 4.0f;
 	// 弾の色(敵のインクのピンク)
-	static constexpr Vector4 kBulletColor = {1.0f, 0.25f, 0.55f, 1.0f};
+	static constexpr Engine::Vector4 kBulletColor = {1.0f, 0.25f, 0.55f, 1.0f};
 	// 弾数・弾の速さとして設定できる下限(0以下にすると撃てない・届くまでの時間を求められないため)
 	static constexpr int kMinShotCount = 1;
 	static constexpr float kMinBulletSpeed = 0.1f;

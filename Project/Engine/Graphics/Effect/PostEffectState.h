@@ -2,6 +2,8 @@
 #include "PostProcess.h"
 #include <memory>
 
+namespace Engine{
+
 /// <summary>
 /// ポストエフェクトの動作モード(状態)の基底クラス
 /// 画面全体にかけるポストプロセスの種類と、時間とともに変わる演出(グリッチ・放射ブラー・ディゾルブ)の進め方を、状態ごとのクラスに分ける。
@@ -110,3 +112,5 @@ private:
 	// 今の閾値
 	float threshold_ = 0.0f;
 };
+
+} // namespace Engine

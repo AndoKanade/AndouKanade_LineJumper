@@ -4,7 +4,7 @@
 #include "EnemyManager.h"
 #include "InkEffectManager.h"
 #include "Obj3D.h"
-#include "Obj3dCommon.h"
+#include "Obj3DCommon.h"
 #include "Model.h"
 #include "ModelManager.h"
 #include "CameraManager.h"
@@ -16,6 +16,8 @@
 #include <climits>
 #include <cmath>
 #include <utility>
+
+using namespace Engine;
 
 namespace{
 	// 弾の表示に使用するモデル(メインの弾と同じ、凹凸の無いなめらかな球)

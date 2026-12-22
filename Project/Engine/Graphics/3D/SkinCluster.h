@@ -9,6 +9,8 @@
 #include <vector>
 #include <array>
 
+namespace Engine{
+
 // スキニングクラス
 class SkinCluster{
 public:
@@ -59,3 +61,5 @@ private:
 	uint32_t paletteSize_ = 0;
 	std::vector<Matrix4x4> inverseBindPoseMatrices_;
 };
+
+} // namespace Engine

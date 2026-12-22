@@ -4,6 +4,8 @@
 #include <dxgidebug.h>
 #include <wrl.h>
 
+namespace Engine{
+
 /// <summary>
 /// リソースリークチェッカー
 /// </summary>
@@ -17,3 +19,5 @@ struct D3DResourceLeakChecker{
         }
     }
 };
+
+} // namespace Engine

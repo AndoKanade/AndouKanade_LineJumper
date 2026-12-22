@@ -13,7 +13,7 @@ public:
 	CloudRiseTransition();
 	~CloudRiseTransition() override;
 
-	void Initialize(SpriteCommon* spriteCommon,Sprite* fadeSprite) override;
+	void Initialize(Engine::SpriteCommon* spriteCommon,Engine::Sprite* fadeSprite) override;
 	void Finalize() override;
 	float GetCoverDuration() const override{ return kCloudCoverDuration; }
 	float GetRevealDuration() const override{ return kCloudRevealDuration; }
@@ -22,9 +22,9 @@ public:
 
 private:
 	// 画面全体を覆うスプライト(SceneTransition が持つ。白にして、雲の隙間を塗るのに使う)
-	Sprite* fadeSprite_ = nullptr;
+	Engine::Sprite* fadeSprite_ = nullptr;
 	// CloudRise の雲のかたまり(全面を塗る白は fadeSprite_ に色を掛けて使う)
-	std::vector<std::unique_ptr<Sprite>> cloudSprites_;
+	std::vector<std::unique_ptr<Engine::Sprite>> cloudSprites_;
 
 	// CloudRise の調整項目
 	// 画面を覆いきる・戻しきるまでの時間(秒)
@@ -45,7 +45,7 @@ private:
 	// 画面を戻すときに左右へ割れて動く距離(画面の幅に対する割合)
 	static constexpr float kCloudSplitDistance = 0.8f;
 	// 雲の色(白と、影になったところの薄い水色。数個に1つを影の色にする)
-	static constexpr Vector4 kCloudColor = {1.0f, 1.0f, 1.0f, 1.0f};
-	static constexpr Vector4 kCloudShadeColor = {0.82f, 0.9f, 0.95f, 1.0f};
+	static constexpr Engine::Vector4 kCloudColor = {1.0f, 1.0f, 1.0f, 1.0f};
+	static constexpr Engine::Vector4 kCloudShadeColor = {0.82f, 0.9f, 0.95f, 1.0f};
 	static constexpr int kCloudShadeInterval = 3;
 };

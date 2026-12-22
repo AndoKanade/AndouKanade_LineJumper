@@ -2,6 +2,8 @@
 
 #include <Windows.h>
 
+namespace Engine{
+
 namespace StringUtility {
 std::wstring ConvertString(const std::string &str) {
   if (str.empty()) {
@@ -37,3 +39,5 @@ std::string ConvertString(const std::wstring &str) {
   return result;
 }
 } // namespace StringUtility
+
+} // namespace Engine

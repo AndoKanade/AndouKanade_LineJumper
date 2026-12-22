@@ -4,6 +4,8 @@
 #include <memory>
 #include "Model.h"
 
+namespace Engine{
+
 class DXCommon;
 
 class ModelManager{
@@ -32,3 +34,5 @@ private:
     std::unique_ptr<ModelCommon> modelCommon = nullptr;
     std::map<std::string,std::unique_ptr<Model>> models;
 };
+
+} // namespace Engine

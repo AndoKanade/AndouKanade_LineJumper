@@ -3,6 +3,8 @@
 #include <vector>
 #include "MyMath.h"
 
+namespace Engine{
+
 // JSONから読み込んだオブジェクトのデータを保持する構造体
 struct LevelObjectData{
 	std::string name;
@@ -32,3 +34,5 @@ private:
 	std::string filename_;  // ファイル名
 	std::string directory_; // ディレクトリパス
 };
+
+} // namespace Engine

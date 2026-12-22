@@ -18,15 +18,15 @@ namespace EditorPicking{
 
 	// マウス位置から画面奥へ伸びるレイ
 	struct PickRay{
-		Vector3 origin;    // レイの始点(ニアクリップ面上の点)
-		Vector3 direction; // レイの正規化された方向
+		Engine::Vector3 origin;    // レイの始点(ニアクリップ面上の点)
+		Engine::Vector3 direction; // レイの正規化された方向
 	};
 
 	// レイと平面が平行かどうかを判定するしきい値(内積の絶対値がこの値未満なら平行とみなす)
 	inline constexpr float kRayPlaneEpsilon = 1e-6f;
 
 	// 座標に行列を掛け、同次座標のwで割る(NDCからワールド座標への逆変換に使用)
-	inline Vector3 TransformWithDivide(const Vector3& v,const Matrix4x4& m){
+	inline Engine::Vector3 TransformWithDivide(const Engine::Vector3& v,const Engine::Matrix4x4& m){
 		float x = v.x * m.m[0][0] + v.y * m.m[1][0] + v.z * m.m[2][0] + m.m[3][0];
 		float y = v.x * m.m[0][1] + v.y * m.m[1][1] + v.z * m.m[2][1] + m.m[3][1];
 		float z = v.x * m.m[0][2] + v.y * m.m[1][2] + v.z * m.m[2][2] + m.m[3][2];
@@ -40,7 +40,7 @@ namespace EditorPicking{
 	}
 
 	// レイと平面の交点を求める(平行、または平面がレイの後方にある場合はfalse)
-	inline bool IntersectRayPlane(const PickRay& ray,const Vector3& planePoint,const Vector3& planeNormal,Vector3& outPos){
+	inline bool IntersectRayPlane(const PickRay& ray,const Engine::Vector3& planePoint,const Engine::Vector3& planeNormal,Engine::Vector3& outPos){
 		float denom = Dot(ray.direction,planeNormal);
 		if(std::fabs(denom) < kRayPlaneEpsilon){
 			return false;
@@ -58,12 +58,12 @@ namespace EditorPicking{
 	// Editモード中にゲーム画面が実際に描かれている矩形(レターボックス適用後)を求める
 	// Application.cppのビューポート計算と同じ手順で求めることで、マウス座標と描画結果を一致させる
 	inline bool ComputeGameViewportRect(float& outX,float& outY,float& outW,float& outH){
-		const EditorRect& sceneRect = EditorContext::GetInstance()->GetSceneViewRect();
+		const Engine::EditorRect& sceneRect = Engine::EditorContext::GetInstance()->GetSceneViewRect();
 		if(sceneRect.w <= 0.0f || sceneRect.h <= 0.0f){
 			return false;
 		}
 
-		const float targetAspect = static_cast<float>(WinAPI::kClientWidth) / static_cast<float>(WinAPI::kClientHeight);
+		const float targetAspect = static_cast<float>(Engine::WinAPI::kClientWidth) / static_cast<float>(Engine::WinAPI::kClientHeight);
 		const float rectAspect = sceneRect.w / sceneRect.h;
 
 		float viewWidth = 0.0f;
@@ -99,7 +99,7 @@ namespace EditorPicking{
 			return false;
 		}
 
-		Camera* camera = CameraManager::GetInstance()->GetActiveCamera();
+		Engine::Camera* camera = Engine::CameraManager::GetInstance()->GetActiveCamera();
 		if(!camera){
 			return false;
 		}
@@ -110,9 +110,9 @@ namespace EditorPicking{
 
 		// ビュープロジェクション行列の逆行列で、NDCの near/far 2点をワールド座標へ戻す
 		// DirectXの深度範囲は 0(ニアクリップ面)〜1(ファークリップ面)
-		Matrix4x4 invViewProjection = Inverse(camera->GetViewProjectionMatrix());
-		Vector3 nearPos = TransformWithDivide({ndcX, ndcY, 0.0f},invViewProjection);
-		Vector3 farPos = TransformWithDivide({ndcX, ndcY, 1.0f},invViewProjection);
+		Engine::Matrix4x4 invViewProjection = Inverse(camera->GetViewProjectionMatrix());
+		Engine::Vector3 nearPos = TransformWithDivide({ndcX, ndcY, 0.0f},invViewProjection);
+		Engine::Vector3 farPos = TransformWithDivide({ndcX, ndcY, 1.0f},invViewProjection);
 
 		outRay.origin = nearPos;
 		outRay.direction = Normalize(farPos - nearPos);

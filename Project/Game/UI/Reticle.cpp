@@ -6,6 +6,8 @@
 #include <algorithm>
 #include <string>
 
+using namespace Engine;
+
 namespace{
 	// 外枠のテクスチャ
 	const std::string kOutlineTexture = "resource/Reticle/reticleOutline.png";

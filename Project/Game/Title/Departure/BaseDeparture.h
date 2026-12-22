@@ -57,7 +57,7 @@ public:
 	/// このフレームでレールに乗せ終え、「GO!」を出す瞬間を迎えたかを受け取る(受け取ったら false に戻る)
 	/// </summary>
 	/// <param name="outPosition">乗せた位置</param>
-	bool ConsumeBoarded(Vector3& outPosition){
+	bool ConsumeBoarded(Engine::Vector3& outPosition){
 		if(!isBoardedPending_){
 			return false;
 		}
@@ -76,7 +76,7 @@ protected:
 	}
 
 	// レールに乗せ終えたことを知らせる(次の ConsumeBoarded() で受け取られる)
-	void NotifyBoarded(const Vector3& position){
+	void NotifyBoarded(const Engine::Vector3& position){
 		isBoardedPending_ = true;
 		boardedPosition_ = position;
 	}
@@ -84,5 +84,5 @@ protected:
 	// 乗せ終えた知らせをまだ受け取られていないか
 	bool isBoardedPending_ = false;
 	// 乗せた位置
-	Vector3 boardedPosition_ = {0.0f, 0.0f, 0.0f};
+	Engine::Vector3 boardedPosition_ = {0.0f, 0.0f, 0.0f};
 };

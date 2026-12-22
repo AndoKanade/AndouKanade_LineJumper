@@ -5,6 +5,8 @@
 #include "TextureManager.h"
 #include "WinAPI.h"
 
+using namespace Engine;
+
 namespace{
 	// 説明の本体(操作方法と画面の流れ)
 	const std::string kHelpTexture = "resource/UI/help.png";
