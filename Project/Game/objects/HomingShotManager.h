@@ -14,12 +14,14 @@ class InkEffectManager;
 class TargetManager;
 class GoalTarget;
 class EnemyManager;
+class RailEditor;
 
 /// <summary>
 /// サブウェポン(Q)の弾の管理
 /// Q を押した瞬間に画面に映っている的(普通の的・鍵の的・ゴールの的)と雑魚敵のうち、プレイヤーから近いものを最大3つ選び、背中のタンクから3発の弾を飛ばす。
 /// 的が3つなら1発ずつ、2つなら近い方に2発、1つなら3発ともその的へ飛ばす。
 /// ほかのサブの弾がもう向かっている的は選ばない(ゴールの的・雑魚敵は体力があり、何発も当てる相手のため、向かっている弾があっても選ぶ)。
+/// 分かれ道では、選ばなかった反対側の道の的は選ばない(反対側の道を出すための鍵の的は選ぶ)。
 /// 弾は後ろへ出てから左・上・右へ扇のように開き、曲がって的へ向かう。撃つ瞬間に、狙っていない的の近くを通らない進路を選ぶ。
 /// 決めた時間で必ず的に着く(並走して動くゴールの的・往復して動く雑魚敵は、飛んでいる間も行き先を今の位置に合わせ直す)。
 /// 着いたときに、普通の的・鍵の的は生きていれば壊し、ゴールの的・雑魚敵は体力を減らす。
@@ -52,8 +54,9 @@ public:
 	/// <param name="targets">狙う的(普通の的・鍵の的)</param>
 	/// <param name="goalTarget">狙うゴールの的(現れていて、まだ壊れていないときだけ狙う)</param>
 	/// <param name="enemies">狙う雑魚敵(生きているものだけ狙う)</param>
+	/// <param name="railEditor">レール(分かれ道の反対側の道の的を外すのに使う)</param>
 	/// <returns>撃ったとき true</returns>
-	bool Fire(const Vector3& playerPosition,const Vector3& cameraForward,const Matrix4x4& viewProjection,const TargetManager& targets,const GoalTarget& goalTarget,const EnemyManager& enemies);
+	bool Fire(const Vector3& playerPosition,const Vector3& cameraForward,const Matrix4x4& viewProjection,const TargetManager& targets,const GoalTarget& goalTarget,const EnemyManager& enemies,const RailEditor& railEditor);
 
 	/// <summary>
 	/// 弾を進め、着いた弾の的を壊す・ゴールの的と雑魚敵の体力を減らす(的の Update() の後、ゴールの的の Update() の前に呼ぶ)
@@ -113,8 +116,9 @@ private:
 	/// <param name="targets">的</param>
 	/// <param name="goalTarget">ゴールの的</param>
 	/// <param name="enemies">雑魚敵</param>
+	/// <param name="railEditor">レール(分かれ道の反対側の道の的を外すのに使う)</param>
 	/// <param name="outTargets">選んだ的(近い順。最大で1回に撃つ弾の数)</param>
-	void SelectTargets(const Vector3& playerPosition,const Matrix4x4& viewProjection,const TargetManager& targets,const GoalTarget& goalTarget,const EnemyManager& enemies,std::vector<AimTarget>& outTargets) const;
+	void SelectTargets(const Vector3& playerPosition,const Matrix4x4& viewProjection,const TargetManager& targets,const GoalTarget& goalTarget,const EnemyManager& enemies,const RailEditor& railEditor,std::vector<AimTarget>& outTargets) const;
 
 	/// <summary>
 	/// 1発の進路(3次ベジェ曲線の制御点)を決める

@@ -86,6 +86,8 @@ public:
 
 	// 指定した的が生きていて、近づいて現れているか(範囲外の番号は false。サブウェポンの狙う的を選ぶのに使う)
 	bool IsTargetShootable(int index) const;
+	// 指定した的が、壊すとレールが出る鍵の的か(範囲内の番号を渡す)
+	bool IsKeyTarget(int index) const{ return targets_[index].unlockRailIndex >= 0; }
 	// 指定した的の中心の座標を取得(範囲内の番号を渡す)
 	const Vector3& GetTargetPosition(int index) const{ return targets_[index].position; }
 	// 指定した的の、見た目が一番大きくなったとき(狙えている・鍵の的が脈打って一番ふくらんだとき)の当たり判定の半径(範囲内の番号を渡す)

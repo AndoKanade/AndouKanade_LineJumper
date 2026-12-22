@@ -107,6 +107,9 @@ public:
 	/// <param name="outT">飛び移る先のレールの上で、終点に最も近い位置の進行度</param>
 	/// <returns>飛び移る先があれば true(決めていない・出ていないレール・曲線を作れないレールのときは false)</returns>
 	bool FindEndTransfer(int railIndex,int& outRailIndex,float& outT) const;
+	// 指定したワールド座標が、分かれ道の反対側の道にあるか(アクティブなレールより、終点で同じレールへ合流するほかのレールに近ければ true)
+	// 分かれ道でないレールでは、いつも false を返す
+	bool IsOnOppositeRoute(const Vector3& worldPos) const;
 
 	// アクティブなレールの制御点数を取得
 	int GetControlPointCount() const;

@@ -402,13 +402,15 @@ void GameScene::Update(){
 	// しぶきの着地(UpdateGameplay の中の演出の更新)で塗る分も同じフレームで反映するよう、その後に行う
 	startPlatform_->FlushInk();
 
-	// ImGuiが無い環境でも表示切り替えができるよう、キー操作で各種デバッグ表示をトグルする
+	// キー操作で各種デバッグ表示をトグルする(遊ぶ人が誤って切り替えないよう、ImGuiが無い構成(Release)では受け付けない)
+#ifdef USE_IMGUI
 	if(input_ && input_->TriggerKey(DIK_F4) && railEditor_){
 		railEditor_->ToggleShowControlPointModels();
 	}
 	if(input_ && input_->TriggerKey(DIK_F5) && railEditor_){
 		railEditor_->ToggleShowCurve();
 	}
+#endif
 
 	// Editモード中は俯瞰デバッグカメラをWASD(平面移動)+QE(高さ)+右ドラッグ(向き)で自由に動かせるようにする
 	debugTopCamera_->UpdateMove(input_);

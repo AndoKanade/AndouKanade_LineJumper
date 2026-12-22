@@ -188,6 +188,9 @@ private:
 	// 的を壊した割合と、最大連鎖数の割合の重み(足すと 1 になるようにする)
 	static constexpr float kTargetRateWeight = 0.7f;
 	static constexpr float kComboRateWeight = 0.3f;
+	// 的を壊した割合を満点にする割合
+	// ステージ3は分かれ道のどちらかを選んで進むため、選ばなかった道の的は壊しきれない(片方の道の的をすべて壊すと、全ステージの合計で約 0.76 になる)
+	static constexpr float kFullTargetRate = 0.75f;
 	// 最大連鎖数の割合を満点にする連鎖数
 	// 最大連鎖数は1つのステージの中で続いた数なので、全ステージの的の総数では割らない(的を足すほど満点が遠くなるため)
 	static constexpr int kFullComboCount = 10;

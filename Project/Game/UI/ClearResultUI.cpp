@@ -313,8 +313,10 @@ void ClearResultUI::Draw(){
 ClearResultUI::Rank ClearResultUI::CalculateRank(int destroyedCount,int totalCount,int maxCombo){
 	// 的が1つも無いときは、壊した割合を求められないため最高の値として扱う
 	float targetRate = kProgressMax;
+	// 壊した割合は、満点の割合に届いたら最高の値にする
 	if(totalCount > 0){
-		targetRate = std::clamp(static_cast<float>(destroyedCount) / static_cast<float>(totalCount),kProgressMin,kProgressMax);
+		const float destroyedRate = static_cast<float>(destroyedCount) / static_cast<float>(totalCount);
+		targetRate = std::clamp(destroyedRate / kFullTargetRate,kProgressMin,kProgressMax);
 	}
 	// 最大連鎖数は、満点の連鎖数に届いたら最高の値にする
 	const float comboRate = std::clamp(static_cast<float>(maxCombo) / static_cast<float>(kFullComboCount),kProgressMin,kProgressMax);

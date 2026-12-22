@@ -68,10 +68,13 @@ void Framework::Update(){
 	// 出力デバイスが失われていたら、シーンが音を鳴らす前に作り直しておく
 	SoundManager::GetInstance()->Update();
 
-	// 変更箇所: ImGui無し(Release等)でもF2キーでPlay/Stopを切り替えられるようにする
+	// F2キーでPlay/Stopを切り替える
+	// Editモードの画面はImGuiで出すため、ImGuiが無い構成(Release)では切り替えると操作できなくなる。そのため受け付けない
+#ifdef USE_IMGUI
 	if(input_->TriggerKey(DIK_F2)){
 		EditorContext::GetInstance()->TogglePlayMode();
 	}
+#endif
 
 	// --- ImGui 受付開始 ---
 	// 注意: シーン更新前に Begin() を呼び出す必要がある

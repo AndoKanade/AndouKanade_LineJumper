@@ -79,6 +79,14 @@ void GameScene::UpdateGameplay(){
 	// カメラ位置や的の配置反映などの「表示」は両モードで行い、進行/入力/射撃だけをPlay限定にする。
 	const bool isPlayMode = EditorContext::GetInstance()->IsPlayMode();
 
+	// 確認用のRキー(タイトルからやり直す)を受け付けるか
+	// ImGuiが無い構成(Release)では、遊ぶ人が誤って押して最初からにならないよう、係の人がやり直すプレイ会用の設定のときだけ受け付ける
+#ifdef USE_IMGUI
+	const bool canRestartByKey = true;
+#else
+	const bool canRestartByKey = StageInfo::isPlaySessionMode;
+#endif
+
 	// Playに入った瞬間、ゲームを初期状態から開始する(UnityのPlayと同じく毎回リセットして始まる)。
 	// これでPlayを押すとレール先頭=編集で見えていた画から始まる。
 	// 開始演出もタイトルから始め、Editモードへ戻ったときは止める。
@@ -144,7 +152,7 @@ void GameScene::UpdateGameplay(){
 		debugTopCamera_->Enable();
 		// Play前に編集していたレールと制御点を選び直し、続けて編集できるようにする
 		railEditor_->SelectPoint(editRailIndex_,editPointIndex_);
-	} else if(isPlayMode && input_ && input_->TriggerKey(DIK_R)){
+	} else if(isPlayMode && canRestartByKey && input_ && input_->TriggerKey(DIK_R)){
 		// 確認用の一時的な処理:Play中にRキーでタイトルから最初からやり直す(選んだ制御点から始めているときは、その制御点からやり直す)
 		// 最初からやり直すため、通ったチェックポイントも忘れ、残機も満タンに戻す
 		checkpoint_ = Checkpoint{};
@@ -546,7 +554,7 @@ void GameScene::UpdateGameplay(){
 		if(!inkTank_->CanAfford(homingShotCost)){
 			inkGauge_->NotifyShortage();
 		} else if(Camera* activeCamera = CameraManager::GetInstance()->GetActiveCamera()){
-			hasFiredHomingShot = homingShotManager_->Fire(playerPos,cameraForward,activeCamera->GetViewProjectionMatrix(),*targetManager_,*goalTarget_,*enemyManager_);
+			hasFiredHomingShot = homingShotManager_->Fire(playerPos,cameraForward,activeCamera->GetViewProjectionMatrix(),*targetManager_,*goalTarget_,*enemyManager_,*railEditor_);
 			if(hasFiredHomingShot){
 				inkTank_->TryConsume(homingShotCost);
 			}

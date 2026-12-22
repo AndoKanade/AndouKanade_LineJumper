@@ -500,3 +500,30 @@ bool RailEditor::FindEndTransfer(int railIndex,int& outRailIndex,float& outT) co
 	}
 	return true;
 }
+
+// 指定したワールド座標が、分かれ道の反対側の道にあるか
+// 終点で自動で飛び移る先が同じレールどうしを、分かれて同じレールへ合流する道の組とみなす
+bool RailEditor::IsOnOppositeRoute(const Vector3& worldPos) const{
+	const int mergeRailIndex = rails_[activeRailIndex_].endTransferRailIndex;
+	if(mergeRailIndex == kNoEndTransferRail){
+		return false;
+	}
+
+	// レールの上で一番近い位置までの距離を求める
+	auto computeDistance = [this,&worldPos](const std::vector<ControlPoint>& curvePoints){
+		return Distance(ComputePositionOnRail(curvePoints,ComputeNearestTOnRail(curvePoints,worldPos)),worldPos);
+	};
+
+	const float activeDistance = computeDistance(GetCurvePoints(rails_[activeRailIndex_]));
+	for(int i = 0; i < static_cast<int>(rails_.size()); ++i){
+		// 制御点が足りず曲線を作れないレールは、位置を求められないため調べない
+		const std::vector<ControlPoint>& curvePoints = GetCurvePoints(rails_[i]);
+		if(i == activeRailIndex_ || rails_[i].endTransferRailIndex != mergeRailIndex || curvePoints.size() <= kCatmullRomExtraPointCount){
+			continue;
+		}
+		if(computeDistance(curvePoints) < activeDistance){
+			return true;
+		}
+	}
+	return false;
+}

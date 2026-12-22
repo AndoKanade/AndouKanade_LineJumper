@@ -10,6 +10,7 @@
 #include "CameraManager.h"
 #include "Camera.h"
 #include "GlobalVariables.h"
+#include "Editor/RailEditor.h"
 #include "Camera/CameraPose.h"
 #include <algorithm>
 #include <climits>
@@ -84,7 +85,7 @@ void HomingShotManager::Initialize(Obj3dCommon* objCommon,const std::string& par
 }
 
 // 狙う的を選んで3発撃つ
-bool HomingShotManager::Fire(const Vector3& playerPosition,const Vector3& cameraForward,const Matrix4x4& viewProjection,const TargetManager& targets,const GoalTarget& goalTarget,const EnemyManager& enemies){
+bool HomingShotManager::Fire(const Vector3& playerPosition,const Vector3& cameraForward,const Matrix4x4& viewProjection,const TargetManager& targets,const GoalTarget& goalTarget,const EnemyManager& enemies,const RailEditor& railEditor){
 	// 使い回す弾が1回分残っていなければ撃たない(途中までしか撃てないと、狙った的に弾が足りなくなるため)
 	const int freeCount = static_cast<int>(std::count_if(shots_.begin(),shots_.end(),[](const Shot& shot){ return !shot.isAlive; }));
 	if(freeCount < kShotsPerVolley){
@@ -98,7 +99,7 @@ bool HomingShotManager::Fire(const Vector3& playerPosition,const Vector3& camera
 	}
 
 	std::vector<AimTarget> selectedTargets;
-	SelectTargets(playerPosition,viewProjection,targets,goalTarget,enemies,selectedTargets);
+	SelectTargets(playerPosition,viewProjection,targets,goalTarget,enemies,railEditor,selectedTargets);
 	if(selectedTargets.empty()){
 		return false;
 	}
@@ -141,7 +142,7 @@ bool HomingShotManager::Fire(const Vector3& playerPosition,const Vector3& camera
 }
 
 // 狙う的を選ぶ
-void HomingShotManager::SelectTargets(const Vector3& playerPosition,const Matrix4x4& viewProjection,const TargetManager& targets,const GoalTarget& goalTarget,const EnemyManager& enemies,std::vector<AimTarget>& outTargets) const{
+void HomingShotManager::SelectTargets(const Vector3& playerPosition,const Matrix4x4& viewProjection,const TargetManager& targets,const GoalTarget& goalTarget,const EnemyManager& enemies,const RailEditor& railEditor,std::vector<AimTarget>& outTargets) const{
 	const float range = GlobalVariables::GetInstance()->GetFloatValue(paramGroup_,kRangeKey);
 
 	// ほかの弾がもう向かっている的か(続けて撃ったときに、1発で壊れる的へ重ねて飛ばさないようにする)
@@ -161,9 +162,14 @@ void HomingShotManager::SelectTargets(const Vector3& playerPosition,const Matrix
 		if(!targets.IsTargetShootable(i) || isTargeted(i)){
 			continue;
 		}
-		if(isInReach(targets.GetTargetPosition(i),distance)){
-			candidates.emplace_back(distance,AimTarget{i, false, false});
+		if(!isInReach(targets.GetTargetPosition(i),distance)){
+			continue;
 		}
+		// 道を選ぶ意味がなくならないよう、分かれ道の反対側の道の的は狙わない(鍵の的は、反対側の道を出すための的なので狙う)
+		if(!targets.IsKeyTarget(i) && railEditor.IsOnOppositeRoute(targets.GetTargetPosition(i))){
+			continue;
+		}
+		candidates.emplace_back(distance,AimTarget{i, false, false});
 	}
 	// 雑魚敵も体力があり何発も当てる相手のため、ほかの弾が向かっていても選ぶ
 	for(int i = 0; i < enemies.GetEnemyCount(); ++i){

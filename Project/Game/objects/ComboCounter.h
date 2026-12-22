@@ -10,6 +10,9 @@ public:
 	// 連鎖数・最大連鎖数を0に戻す
 	void Reset();
 
+	// 最大連鎖数だけを、覚えておいた値に戻す(チェックポイントからやり直すときに、それまでの記録を残すのに使う)
+	void RestoreMaxCombo(int maxCombo){ maxCombo_ = maxCombo; }
+
 	// 的を1つ壊したときに呼ぶ(連鎖数を増やし、途切れるまでの時間を最初からにする)
 	void AddHit();
 

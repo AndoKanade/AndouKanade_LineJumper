@@ -191,6 +191,8 @@ void GameScene::StartFromContinuePoint(){
 	checkpoint_.targetAliveStates = ContinuePoint::targetAliveStates;
 	if(checkpoint_.railIndex >= 0){
 		RespawnAtCheckpoint();
+		// 壊した的と同じく、残機が尽きるまでの最大連鎖数も引き継ぐ
+		comboCounter_->RestoreMaxCombo(ContinuePoint::maxCombo);
 	} else{
 		// チェックポイントを通る前に残機が尽きたときは、レールの始点から始める
 		player_->BoardRailStart();
@@ -274,11 +276,14 @@ void GameScene::RespawnAtCheckpoint(){
 // 一瞬で始点へ戻ると何が起きたか分かりにくいため、覆い終わってから戻す
 void GameScene::RestartAfterMiss(){
 	sceneManager_->StartTransition([this](){
+		// ResetPlayState()で最大連鎖数も0に戻るため、その前に覚えておく
+		const int maxCombo = comboCounter_->GetMaxCombo();
 		ResetPlayState();
-		// チェックポイントを通っていれば、そこから始め直す
+		// チェックポイントを通っていれば、そこから始め直す(壊した的と同じく、最大連鎖数もそれまでの記録を残す)
 		// 通っていなくても、選んだ制御点から始めているときは、落ちても同じ制御点から始め直す
 		if(checkpoint_.railIndex >= 0){
 			RespawnAtCheckpoint();
+			comboCounter_->RestoreMaxCombo(maxCombo);
 		} else if(isPlayingFromPoint_){
 			BoardAtPlayStartPoint();
 		}
@@ -299,6 +304,7 @@ void GameScene::LoseLife(){
 	ContinuePoint::railIndex = checkpoint_.railIndex;
 	ContinuePoint::pointIndex = checkpoint_.pointIndex;
 	ContinuePoint::targetAliveStates = checkpoint_.targetAliveStates;
+	ContinuePoint::maxCombo = comboCounter_->GetMaxCombo();
 	// コンティニューでは、残機が尽きたときのボスの形態の最初から戦い直せるようにする
 	ContinuePoint::bossPhase = boss_->GetPhase();
 	// すぐに切り替えず、やられ演出で「やられた」ことを見せてからゲームオーバー画面へ移る
