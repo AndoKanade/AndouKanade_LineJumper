@@ -222,6 +222,10 @@ public:
 	const Engine::Vector3& GetSpawnPosition() const{ return topCenter_; }
 
 private:
+	// 遮断棒の高さ(閉じているとき・開いたとき。Gate の初期値に使うため、Gate より前で宣言する)
+	static constexpr float kBarClosedHeight = 0.45f;
+	static constexpr float kBarOpenedHeight = 1.25f;
+
 	// ゲート1つ分の、置き方と部品
 	struct Gate{
 		// ゲートから出ていく向き(XZ平面の正規化ベクトル)と、その右の向き
@@ -420,9 +424,6 @@ private:
 	static constexpr float kLampSpacing = 0.3f;
 	// 遮断棒の太さ(長さは柱の間をふさぐ長さにする)
 	static constexpr float kBarThickness = 0.08f;
-	// 遮断棒の高さ(閉じているとき・開いたとき)
-	static constexpr float kBarClosedHeight = 0.45f;
-	static constexpr float kBarOpenedHeight = 1.25f;
 	// ゲートを開けるときの各段階の時間(秒)
 	// 目印から柱の根元まで床を走る → 3・2・1 の合図ごとに柱を一段ずつ塗り上がる → 柱の上まで塗り上がって梁の中央まで塗る → 0 の合図で遮断棒が跳ね上がる
 	static constexpr float kInkRunDuration = 0.45f;

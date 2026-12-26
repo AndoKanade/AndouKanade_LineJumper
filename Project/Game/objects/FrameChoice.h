@@ -223,6 +223,9 @@ private:
 	// ゲームの進む速さ(目標の速さへ少しずつ近づける)
 	float timeScale_ = 1.0f;
 
+	// 水平の向きが決まらないときに使う前方(forward_ の初期値に使うため、forward_ より前で宣言する)
+	static constexpr Engine::Vector3 kFallbackForward = {0.0f, 0.0f, 1.0f};
+
 	// 枠を立てた位置(左右の枠の真ん中の足元)と、プレイヤーが来る向き(水平)・プレイヤーから見た右(水平)・板の Y 軸回転
 	Engine::Vector3 anchor_ = {0.0f, 0.0f, 0.0f};
 	Engine::Vector3 forward_ = kFallbackForward;
@@ -335,8 +338,6 @@ private:
 	static constexpr float kMinForwardDistance = 0.5f;
 	// レールの向きが真上・真下で水平の向きが決まらないとみなす長さ
 	static constexpr float kMinHorizontalLength = 0.001f;
-	// 水平の向きが決まらないときに使う前方
-	static constexpr Engine::Vector3 kFallbackForward = {0.0f, 0.0f, 1.0f};
 	// 枠の横の位置(左・右・1つだけのとき)
 	static constexpr float kLeftSide = -1.0f;
 	static constexpr float kRightSide = 1.0f;
